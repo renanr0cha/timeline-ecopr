@@ -3,7 +3,7 @@
 ## Color Palette
 
 ### Primary Colors
-- `maple-red`: #FF1E38 
+- `maple-red`: #D10024 
   - Represents determination and the Canadian identity
   - Used for primary actions and key milestones
   - Conveys energy and progress

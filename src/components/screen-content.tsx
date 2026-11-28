@@ -1,6 +1,6 @@
 import React, { ReactNode } from 'react';
-import { SafeAreaView, ScrollView, View } from 'react-native';
-
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface ScreenContentProps {
   children: ReactNode;
@@ -11,7 +11,8 @@ interface ScreenContentProps {
 }
 
 /**
- * Wrapper component for screen content with consistent styling
+ * Wrapper component for screen content with consistent styling.
+ * Handles safe areas on both platforms and keeps inputs clear of the keyboard.
  */
 export const ScreenContent: React.FC<ScreenContentProps> = ({
   children,
@@ -20,31 +21,27 @@ export const ScreenContent: React.FC<ScreenContentProps> = ({
   gradient = true,
   noSafeArea = false,
 }) => {
-  console.log('Rendering ScreenContent');
-  const ContentWrapper = scrollable ? ScrollView : View;
   const Container = noSafeArea ? View : SafeAreaView;
+  const paddingClass = padded ? 'px-4' : '';
 
   return (
-    <>
-      {gradient ? (
-        <View style={{ flex: 1, backgroundColor: '#f8f9fa' }}>
-          <Container className="flex-1">
-            <ContentWrapper
-              className={`flex-1 ${padded ? 'px-4' : ''}`}
-              contentContainerStyle={scrollable && padded ? { paddingBottom: 20 } : undefined}>
+    <View style={{ flex: 1, backgroundColor: gradient ? '#f8f9fa' : '#ffffff' }}>
+      <Container style={{ flex: 1 }}>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          {scrollable ? (
+            <ScrollView
+              className={`flex-1 ${paddingClass}`}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={padded ? { paddingBottom: 20 } : undefined}>
               {children}
-            </ContentWrapper>
-          </Container>
-        </View>
-      ) : (
-        <Container className="flex-1 bg-white">
-          <ContentWrapper
-            className={`flex-1 ${padded ? 'px-4' : ''}`}
-            contentContainerStyle={scrollable && padded ? { paddingBottom: 20 } : undefined}>
-            {children}
-          </ContentWrapper>
-        </Container>
-      )}
-    </>
+            </ScrollView>
+          ) : (
+            <View className={`flex-1 ${paddingClass}`}>{children}</View>
+          )}
+        </KeyboardAvoidingView>
+      </Container>
+    </View>
   );
 };

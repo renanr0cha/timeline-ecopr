@@ -21,7 +21,7 @@ export const ThemedButton: React.FC<ThemedButtonProps> = ({
   ...props
 }) => {
   const baseClasses = 'flex-row items-center justify-center rounded-full';
-  
+
   const variantClasses = {
     primary: 'bg-maple-red active:bg-hope-red',
     secondary: 'bg-pure-white border border-frost active:bg-snow-white',
@@ -62,4 +62,4 @@ export const ThemedButton: React.FC<ThemedButtonProps> = ({
       )}
     </TouchableOpacity>
   );
-}; 
+};

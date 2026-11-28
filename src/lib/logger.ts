@@ -23,7 +23,10 @@ const formatMessage = (message: string, context?: LogContext): string => {
   }
 
   try {
-    return `${message} ${JSON.stringify(context)}`;
+    // Error objects serialise to "{}" by default; keep their name and message
+    const replacer = (_key: string, value: unknown) =>
+      value instanceof Error ? { name: value.name, message: value.message } : value;
+    return `${message} ${JSON.stringify(context, replacer)}`;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (_) {
     return `${message} [Error serializing context]`;
@@ -53,7 +56,9 @@ export const logger = {
    * @param context - Optional context data
    */
   info(message: string, context?: LogContext): void {
-    console.info(`[INFO] ${formatMessage(message, context)}`);
+    if (__DEV__) {
+      console.info(`[INFO] ${formatMessage(message, context)}`);
+    }
   },
 
   /**

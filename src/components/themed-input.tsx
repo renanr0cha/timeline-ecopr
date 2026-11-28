@@ -23,7 +23,7 @@ export const ThemedInput: React.FC<ThemedInputProps> = ({
   const [isFocused, setIsFocused] = useState(false);
 
   const baseInputClasses = 'bg-pure-white rounded-lg border w-full';
-  
+
   const sizeClasses = {
     sm: 'px-3 py-2 text-sm',
     md: 'px-4 py-3 text-base',
@@ -33,16 +33,12 @@ export const ThemedInput: React.FC<ThemedInputProps> = ({
   const inputStateClasses = error
     ? 'border-maple-red'
     : isFocused
-    ? 'border-maple-red'
-    : 'border-frost';
+      ? 'border-maple-red'
+      : 'border-frost';
 
   return (
     <View className="w-full">
-      {label && (
-        <Text className="text-sm font-medium text-text-primary mb-2">
-          {label}
-        </Text>
-      )}
+      {label && <Text className="mb-2 text-sm font-medium text-text-primary">{label}</Text>}
 
       <TextInput
         className={`
@@ -60,7 +56,7 @@ export const ThemedInput: React.FC<ThemedInputProps> = ({
       {(error || helper) && (
         <Text
           className={`
-            text-xs mt-1
+            mt-1 text-xs
             ${error ? 'text-maple-red' : 'text-text-tertiary'}
           `}>
           {error || helper}
@@ -68,4 +64,4 @@ export const ThemedInput: React.FC<ThemedInputProps> = ({
       )}
     </View>
   );
-}; 
+};

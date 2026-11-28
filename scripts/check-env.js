@@ -1,56 +1,41 @@
 #!/usr/bin/env node
 /**
- * This script checks if all required environment variables are defined in the .env file.
- * Run it using: node scripts/check-env.js
+ * Checks that the public configuration the app needs is present, either in
+ * the environment (EAS builds, CI) or in a local .env file (development).
+ * Run with: node scripts/check-env.js
  */
 
-const dotenv = require('dotenv');
 const fs = require('fs');
 const path = require('path');
 
-console.log('🔍 Checking environment variables...');
+const REQUIRED = ['EXPO_PUBLIC_API_URL'];
 
-// Load the .env file
-const envPath = path.resolve(process.cwd(), '.env');
-let envVars;
+function readDotEnv() {
+  const envPath = path.resolve(process.cwd(), '.env');
+  if (!fs.existsSync(envPath)) return {};
 
-try {
-  if (!fs.existsSync(envPath)) {
-    console.error('❌ .env file not found at:', envPath);
-    console.log('Please create a .env file based on the .env.template file.');
-    process.exit(1);
+  const values = {};
+  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/.exec(line);
+    if (!match) continue;
+    values[match[1]] = match[2].replace(/^(['"])(.*)\1$/, '$2');
   }
+  return values;
+}
 
-  envVars = dotenv.parse(fs.readFileSync(envPath));
-} catch (error) {
-  console.error('❌ Error loading .env file:', error.message);
+const values = { ...readDotEnv(), ...process.env };
+const missing = REQUIRED.filter((name) => !values[name]);
+
+if (missing.length > 0) {
+  console.error('Missing required configuration:');
+  missing.forEach((name) => console.error(`  - ${name}`));
+  console.error('\nCopy .env.example to .env and fill in the values,');
+  console.error('or set them as EAS environment variables for cloud builds.');
   process.exit(1);
 }
 
-// Define required variables
-const requiredVars = ['SUPABASE_URL', 'SUPABASE_ANON_KEY'];
-
-// Check if all required variables are defined
-const missingVars = requiredVars.filter((varName) => !envVars[varName]);
-
-if (missingVars.length > 0) {
-  console.error('❌ Missing required environment variables:');
-  missingVars.forEach((varName) => {
-    console.error(`   - ${varName}`);
-  });
-  console.log('\nPlease add these variables to your .env file.');
-  process.exit(1);
-} else {
-  console.log('✅ All required environment variables are defined!');
-
-  // Additional validation
-  if (!envVars.SUPABASE_URL.includes('supabase.co')) {
-    console.warn('⚠️ Warning: SUPABASE_URL might not be a valid Supabase URL');
-  }
-
-  if (envVars.SUPABASE_ANON_KEY.length < 20) {
-    console.warn('⚠️ Warning: SUPABASE_ANON_KEY seems too short for a valid key');
-  }
-
-  process.exit(0);
+if (!/^https?:\/\//.test(values.EXPO_PUBLIC_API_URL)) {
+  console.warn('Warning: EXPO_PUBLIC_API_URL should start with http:// or https://');
 }
+
+console.log('Configuration looks complete.');

@@ -1,329 +1,261 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
+
+import { Disclaimer } from '../components/disclaimer';
+import { ScreenContent } from '../components/screen-content';
+import { DevMockSignIn } from '../dev/dev-tools';
+import { ApiError } from '../lib/api';
 import {
-  Alert,
-  Animated,
-  KeyboardAvoidingView,
-  Platform,
-  StatusBar,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+  confirmPasswordReset,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  requestPasswordReset,
+  signInWithEmail,
+  signUpWithEmail,
+} from '../lib/auth';
+import { isApiConfigured } from '../lib/env';
 
-import { resetPassword, signInWithEmail, signUpWithEmail } from '../lib/auth';
-import { logger } from '../lib/logger';
-import { supabase } from '../lib/supabase';
-import { AuthState } from '../types';
+type Mode = 'signin' | 'signup' | 'reset' | 'reset-confirm';
 
-// Define the props for the component
-interface LoginScreenProps {
-  onLoginSuccess: () => void;
-  authState: AuthState;
-  setAuthState: React.Dispatch<React.SetStateAction<AuthState>>;
-}
+const SUBTITLES: Record<Mode, string> = {
+  signin: 'Track your permanent residence application',
+  signup: 'Create an account to save your timeline',
+  reset: 'Enter your email and we will send you a reset code',
+  'reset-confirm': 'Enter the 6-digit code from the email and a new password',
+};
+
+const BUTTON_LABELS: Record<Mode, string> = {
+  signin: 'Sign In',
+  signup: 'Create account',
+  reset: 'Send reset code',
+  'reset-confirm': 'Set new password',
+};
+
+const INPUT_CLASS = 'mb-4 w-full rounded-[10px] border border-gray-200 bg-white p-[15px] text-base';
+
+/** Friendlier wording for the errors users can act on */
+const describeError = (error: unknown): string => {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case 'invalid_credentials':
+        return 'Incorrect email or password.';
+      case 'email_taken':
+        return 'An account with this email already exists. Try signing in.';
+      case 'invalid_email':
+        return 'Please enter a valid email address.';
+      case 'weak_password':
+        return `Password must be ${MIN_PASSWORD_LENGTH} to ${MAX_PASSWORD_LENGTH} characters.`;
+      case 'invalid_code':
+        return 'That code is incorrect or has expired. Request a new one.';
+      case 'rate_limited':
+        return 'Too many attempts. Please try again later.';
+    }
+    return error.message;
+  }
+  return 'Something went wrong. Please try again.';
+};
+
+const Link = ({ label, onPress }: { label: string; onPress: () => void }) => (
+  <TouchableOpacity onPress={onPress} accessibilityRole="button" hitSlop={12} className="py-2">
+    <Text className="text-[15px] font-medium text-maple-red">{label}</Text>
+  </TouchableOpacity>
+);
 
 /**
- * Login screen component that provides email sign-in options
+ * Sign in, sign up and password reset. On success the session store
+ * updates and App.tsx switches to the main app.
  */
-export default function LoginScreen({ onLoginSuccess, authState, setAuthState }: LoginScreenProps) {
-  console.log('LoginScreen initializing...', { authState: !!authState });
-
-  // Move hooks OUT of try block - hooks must be at the top level
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export default function LoginScreen() {
+  const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin');
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const submittingRef = useRef(false);
 
-  // Animation values
-  const fadeAnim = useRef(new Animated.Value(1)).current;
-  const slideAnim = useRef(new Animated.Value(0)).current;
-
-  // Handle mode transitions with animations
-  const transitionToMode = (newMode: 'signin' | 'signup' | 'reset') => {
-    // Start fade out
-    Animated.timing(fadeAnim, {
-      toValue: 0,
-      duration: 200,
-      useNativeDriver: true,
-    }).start(() => {
-      // Change mode after fade out
-      setMode(newMode);
-
-      // Reset slide position based on transition direction
-      const slideValue = newMode === 'signin' ? -100 : 100;
-      slideAnim.setValue(slideValue);
-
-      // Start fade in and slide animations
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.timing(slideAnim, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    });
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setError(null);
+    setPassword('');
+    setCode('');
   };
 
-  console.log('LoginScreen states initialized');
+  const handleSubmit = async () => {
+    const trimmedEmail = email.trim();
 
-  useEffect(() => {
-    console.log('LoginScreen useEffect running');
-    // Check if we already have a session
-    console.log('Checking for existing session...');
-    supabase.auth
-      .getSession()
-      .then(({ data: { session } }) => {
-        console.log('Session check result:', { hasSession: !!session });
-        if (session) {
-          setAuthState({
-            session: {
-              access_token: session.access_token,
-              refresh_token: session.refresh_token,
-              expires_at: session.expires_at || 0,
-              user: session.user,
-            },
-            user: session.user,
-          });
-          onLoginSuccess();
-        }
-      })
-      .catch((err) => {
-        console.error('Error getting session:', err);
-      });
-
-    // Set up auth state listener
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      console.log('Auth state changed:', { hasSession: !!session });
-      setAuthState({
-        session: session
-          ? {
-              access_token: session.access_token,
-              refresh_token: session.refresh_token,
-              expires_at: session.expires_at || 0,
-              user: session.user,
-            }
-          : null,
-        user: session?.user || null,
-      });
-      if (session) {
-        onLoginSuccess();
-      }
-    });
-
-    return () => {
-      console.log('LoginScreen cleaning up subscription');
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  const handleEmailSignIn = async () => {
-    if (!email || !password) {
-      setError('Please enter both email and password');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const { data } = await signInWithEmail(email, password);
-      logger.info('Signed in with email', { userId: data.user?.id });
-    } catch (error: any) {
-      logger.error('Email sign-in error', { error });
-      setError(error.message || 'Failed to sign in. Please check your credentials.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleEmailSignUp = async () => {
-    if (!email || !password) {
-      setError('Please enter both email and password');
-      return;
-    }
-
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const { data } = await signUpWithEmail(email, password);
-      logger.info('Signed up with email', { userId: data.user?.id });
-
-      // Check if email confirmation is required
-      if (data.session === null) {
-        Alert.alert(
-          'Check your email',
-          'We sent you an email with a confirmation link to complete your sign up.',
-          [{ text: 'OK' }]
-        );
-        transitionToMode('signin');
-      }
-    } catch (error: any) {
-      logger.error('Email sign-up error', { error });
-      setError(error.message || 'Failed to sign up. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  /**
-   * Handle password reset request
-   */
-  const handleResetPassword = async () => {
-    if (!email) {
+    if (!trimmedEmail) {
       setError('Please enter your email');
       return;
     }
+    if (mode !== 'reset' && !password) {
+      setError('Please enter your password');
+      return;
+    }
+    if ((mode === 'signup' || mode === 'reset-confirm') && password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+      return;
+    }
+    if (mode === 'reset-confirm' && !/^\d{6}$/.test(code.trim())) {
+      setError('Enter the 6-digit code from the email');
+      return;
+    }
+
+    if ((mode === 'signup' || mode === 'reset-confirm') && password.length > MAX_PASSWORD_LENGTH) {
+      setError(`Password must be at most ${MAX_PASSWORD_LENGTH} characters`);
+      return;
+    }
+
+    // Ignore a second tap while the first request is in flight
+    if (submittingRef.current) return;
+    submittingRef.current = true;
 
     try {
       setIsLoading(true);
       setError(null);
 
-      await resetPassword(email);
-
-      Alert.alert('Check your email', 'We sent you an email with a password reset link.', [
-        { text: 'OK' },
-      ]);
-      transitionToMode('signin');
-    } catch (error: any) {
-      logger.error('Password reset error', { error });
-      setError(error.message || 'Failed to reset password. Please try again.');
+      if (mode === 'signin') {
+        await signInWithEmail(trimmedEmail, password);
+      } else if (mode === 'signup') {
+        await signUpWithEmail(trimmedEmail, password);
+      } else if (mode === 'reset') {
+        await requestPasswordReset(trimmedEmail);
+        switchMode('reset-confirm');
+        Alert.alert(
+          'Check your email',
+          'If an account exists for that address, we sent it a 6-digit code. It is valid for 15 minutes.'
+        );
+      } else {
+        await confirmPasswordReset(trimmedEmail, code.trim(), password);
+      }
+    } catch (err) {
+      setError(describeError(err));
     } finally {
+      submittingRef.current = false;
       setIsLoading(false);
     }
   };
 
-  // Updated functional login screen with signup option
-  console.log('Rendering login screen, mode:', mode);
   return (
-    <>
-      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1 bg-gray-50">
-        <View className="flex-1 items-center justify-center p-6">
-          {/* App Logo */}
-          <View className="mb-[30px] h-[100px] w-[100px] items-center justify-center rounded-full bg-maple-red shadow-lg">
-            <Text className="text-[36px] font-bold text-white">PR</Text>
-          </View>
+    <ScreenContent scrollable>
+      <View className="items-center px-2 py-12">
+        <View
+          className="mb-6 h-[88px] w-[88px] items-center justify-center rounded-full bg-maple-red"
+          accessible={false}>
+          <Text className="text-[32px] font-bold text-white">PR</Text>
+        </View>
 
-          <Text className="mb-[10px] text-[28px] font-bold text-text-primary">Timeline ecoPR</Text>
+        <Text className="mb-2 text-[28px] font-bold text-text-primary" accessibilityRole="header">
+          PR Timeline
+        </Text>
+        <Text className="mb-8 text-center text-base text-text-secondary">{SUBTITLES[mode]}</Text>
 
-          <Animated.Text
-            className="mb-[30px] text-center text-base text-text-secondary"
-            style={{
-              opacity: fadeAnim,
-              transform: [{ translateX: slideAnim }],
-            }}>
-            {mode === 'signin'
-              ? 'Track your PR journey with ease'
-              : mode === 'signup'
-                ? 'Join our community of PR applicants'
-                : "We'll help you get back in"}
-          </Animated.Text>
-
-          <Animated.View
-            className="w-full max-w-[350px]"
-            style={{
-              opacity: fadeAnim,
-              transform: [{ translateX: slideAnim }],
-            }}>
-            <TextInput
-              placeholder="Email"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              className="mb-4 w-full rounded-[10px] border border-gray-200 bg-white p-[15px] text-base"
-              placeholderTextColor="#94a3b8"
-            />
-
-            {mode !== 'reset' && (
-              <TextInput
-                placeholder="Password"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                className="mb-6 w-full rounded-[10px] border border-gray-200 bg-white p-[15px] text-base"
-                placeholderTextColor="#94a3b8"
-              />
-            )}
-
-            {/* Action button based on current mode */}
-            <TouchableOpacity
-              onPress={
-                mode === 'signin'
-                  ? handleEmailSignIn
-                  : mode === 'signup'
-                    ? handleEmailSignUp
-                    : handleResetPassword
-              }
-              className="mb-5 w-full items-center rounded-[10px] bg-maple-red p-[15px] shadow"
-              disabled={isLoading}>
-              <Text className="text-base font-semibold text-white">
-                {isLoading
-                  ? 'Processing...'
-                  : mode === 'signin'
-                    ? 'Sign In'
-                    : mode === 'signup'
-                      ? 'Sign Up'
-                      : 'Reset Password'}
+        <View className="w-full max-w-[350px]">
+          {!isApiConfigured && (
+            <View className="mb-4 rounded-lg bg-amber-50 p-3">
+              <Text className="text-sm text-amber-800">
+                {__DEV__
+                  ? 'DEV: EXPO_PUBLIC_API_URL is not set, so sign-in is unavailable. Use mock data below, or set it in .env and restart.'
+                  : 'This version of the app is not configured correctly. Please update to the latest version.'}
               </Text>
-            </TouchableOpacity>
-
-            {/* Mode switchers */}
-            <View className="mt-[10px] flex-row justify-center">
-              {mode === 'signin' && (
-                <>
-                  <TouchableOpacity onPress={() => transitionToMode('signup')}>
-                    <Text className="text-[15px] font-medium text-maple-red">
-                      Create an account
-                    </Text>
-                  </TouchableOpacity>
-                  <Text className="mx-2 text-text-secondary">•</Text>
-                  <TouchableOpacity onPress={() => transitionToMode('reset')}>
-                    <Text className="text-[15px] font-medium text-maple-red">Forgot password?</Text>
-                  </TouchableOpacity>
-                </>
-              )}
-
-              {mode === 'signup' && (
-                <TouchableOpacity onPress={() => transitionToMode('signin')}>
-                  <Text className="text-[15px] font-medium text-maple-red">
-                    Already have an account? Sign in
-                  </Text>
-                </TouchableOpacity>
-              )}
-
-              {mode === 'reset' && (
-                <TouchableOpacity onPress={() => transitionToMode('signin')}>
-                  <Text className="text-[15px] font-medium text-maple-red">Back to Sign In</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </Animated.View>
-
-          {error && (
-            <View className="border-l-status-error mt-6 w-full max-w-[350px] rounded-lg border-l-4 bg-[rgba(239,68,68,0.1)] p-3">
-              <Text className="text-status-error">{error}</Text>
             </View>
           )}
+
+          <TextInput
+            placeholder="Email"
+            accessibilityLabel="Email"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
+            editable={mode !== 'reset-confirm'}
+            className={INPUT_CLASS}
+            placeholderTextColor="#64748b"
+          />
+
+          {mode === 'reset-confirm' && (
+            <TextInput
+              placeholder="6-digit code"
+              accessibilityLabel="6-digit code from the email"
+              value={code}
+              onChangeText={setCode}
+              keyboardType="number-pad"
+              maxLength={6}
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              className={INPUT_CLASS}
+              placeholderTextColor="#64748b"
+            />
+          )}
+
+          {mode !== 'reset' && (
+            <TextInput
+              // Remount per mode: iOS decides between "saved password" and
+              // "suggest a strong password" when the field is created, and
+              // keeps offering a strong password on sign-in otherwise
+              key={mode}
+              placeholder={mode === 'reset-confirm' ? 'New password' : 'Password'}
+              accessibilityLabel={mode === 'reset-confirm' ? 'New password' : 'Password'}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              textContentType={mode === 'signin' ? 'password' : 'newPassword'}
+              className={INPUT_CLASS}
+              placeholderTextColor="#64748b"
+            />
+          )}
+
+          {error && (
+            <View className="mb-4 rounded-lg border-l-4 border-l-status-error bg-[rgba(185,28,28,0.08)] p-3">
+              <Text className="text-sm text-status-error" accessibilityLiveRegion="polite">
+                {error}
+              </Text>
+            </View>
+          )}
+
+          <TouchableOpacity
+            onPress={handleSubmit}
+            disabled={isLoading || !isApiConfigured}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isLoading || !isApiConfigured, busy: isLoading }}
+            className={`mb-4 min-h-[52px] w-full items-center justify-center rounded-[10px] bg-maple-red ${
+              !isApiConfigured ? 'opacity-50' : ''
+            }`}>
+            <Text className="text-base font-semibold text-white">
+              {isLoading ? 'Please wait…' : BUTTON_LABELS[mode]}
+            </Text>
+          </TouchableOpacity>
+
+          <View className="flex-row flex-wrap items-center justify-center">
+            {mode === 'signin' ? (
+              <>
+                <Link label="Create an account" onPress={() => switchMode('signup')} />
+                <Text className="mx-3 text-text-secondary">•</Text>
+                <Link label="Forgot password?" onPress={() => switchMode('reset')} />
+              </>
+            ) : (
+              <>
+                {mode === 'reset-confirm' && (
+                  <>
+                    <Link label="Send a new code" onPress={() => switchMode('reset')} />
+                    <Text className="mx-3 text-text-secondary">•</Text>
+                  </>
+                )}
+                <Link label="Back to sign in" onPress={() => switchMode('signin')} />
+              </>
+            )}
+          </View>
+
+          <DevMockSignIn />
         </View>
-      </KeyboardAvoidingView>
-    </>
+
+        <Disclaimer className="mt-10 w-full max-w-[350px]" />
+      </View>
+    </ScreenContent>
   );
 }

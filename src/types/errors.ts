@@ -1,5 +1,5 @@
 /**
- * Custom error classes for the Timeline-ecoPR application
+ * Custom error classes for the PR Timeline application
  *
  * These error classes provide more specific error handling
  * capabilities and improve error messaging throughout the app.
@@ -33,6 +33,20 @@ export class DatabaseError extends ApplicationError {
     this.details = options?.details;
     this.hint = options?.hint;
     Object.setPrototypeOf(this, DatabaseError.prototype);
+  }
+}
+
+/**
+ * Error thrown when the user already has an entry of the given type
+ */
+export class DuplicateEntryError extends ApplicationError {
+  entryType: string;
+
+  constructor(entryType: string) {
+    super(`An entry of type "${entryType}" already exists`);
+    this.name = 'DuplicateEntryError';
+    this.entryType = entryType;
+    Object.setPrototypeOf(this, DuplicateEntryError.prototype);
   }
 }
 

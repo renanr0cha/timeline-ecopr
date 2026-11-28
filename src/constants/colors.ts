@@ -7,8 +7,8 @@ export const colors = {
   secondary: '#94a3b8',
   secondaryDark: '#64748b',
   maple: {
-    red: '#FF1E38',
-    redDark: '#D10024',
+    red: '#D10024',
+    redDark: '#B8001F',
   },
   text: {
     primary: '#1e293b',

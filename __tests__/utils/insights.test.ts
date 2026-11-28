@@ -1,0 +1,134 @@
+import { CommunityStat, TimelineEntry } from '../../src/types';
+import { formatDateOnly } from '../../src/utils/dates';
+import { currentStepInsight, stepDurations, typicalDuration } from '../../src/utils/insights';
+
+const daysAgo = (n: number): string => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return formatDateOnly(d);
+};
+
+const stat = (transition: string, month: string, count: number, median: number): CommunityStat => ({
+  transition_type: transition,
+  start_month: month,
+  count,
+  median_days: median,
+  p25_days: median - 5,
+  p75_days: median + 5,
+  waiting_count: 0,
+});
+
+const entry = (entry_type: TimelineEntry['entry_type'], entry_date: string): TimelineEntry => ({
+  entry_type,
+  entry_date,
+});
+
+describe('typicalDuration', () => {
+  it('weights months by their number of reports', () => {
+    const stats = [stat('p2-ecopr', '2026-08-01', 30, 20), stat('p2-ecopr', '2026-09-01', 10, 40)];
+    // (30*20 + 10*40) / 40 = 25
+    expect(typicalDuration(stats, 'p2-ecopr')).toEqual({
+      medianDays: 25,
+      p25Days: 20,
+      p75Days: 30,
+      reports: 40,
+    });
+  });
+
+  it('uses only the six most recent months and ignores other steps', () => {
+    const old = stat('p2-ecopr', '2025-01-01', 100, 300);
+    const recent = ['03', '04', '05', '06', '07', '08'].map((m) =>
+      stat('p2-ecopr', `2026-${m}-01`, 10, 20)
+    );
+    const other = stat('aor-p2', '2026-08-01', 50, 150);
+    expect(typicalDuration([old, ...recent, other], 'p2-ecopr')?.medianDays).toBe(20);
+  });
+
+  it('returns null when nobody has reported the step', () => {
+    expect(typicalDuration([], 'p2-ecopr')).toBeNull();
+  });
+});
+
+describe('currentStepInsight', () => {
+  const stats = [stat('p2-ecopr', '2026-09-01', 20, 20)]; // middle half 15–25 days
+
+  it('finds the step the user is waiting on and compares it', () => {
+    const entries = [entry('aor', daysAgo(200)), entry('p2', daysAgo(18))];
+    expect(currentStepInsight(entries, stats)).toMatchObject({
+      transition: 'p2-ecopr',
+      from: 'p2',
+      to: 'ecopr',
+      daysWaiting: 18,
+      verdict: 'usual',
+    });
+  });
+
+  it('says early below the middle half and long above it', () => {
+    expect(currentStepInsight([entry('p2', daysAgo(3))], stats)?.verdict).toBe('early');
+    expect(currentStepInsight([entry('p2', daysAgo(60))], stats)?.verdict).toBe('long');
+  });
+
+  it('gives the wait without a verdict when there are no reports', () => {
+    const insight = currentStepInsight([entry('aor', daysAgo(40))], stats);
+    expect(insight).toMatchObject({ transition: 'aor-p2', daysWaiting: 40, typical: null });
+    expect(insight?.verdict).toBeNull();
+  });
+
+  it('is null before AOR and after the PR card', () => {
+    expect(currentStepInsight([entry('submission', daysAgo(5))], stats)).toBeNull();
+    expect(
+      currentStepInsight(
+        [
+          entry('aor', daysAgo(300)),
+          entry('p2', daysAgo(100)),
+          entry('ecopr', daysAgo(80)),
+          entry('pr_card', daysAgo(30)),
+        ],
+        stats
+      )
+    ).toBeNull();
+  });
+});
+
+describe('stepDurations', () => {
+  it('measures each recorded milestone from the previous recorded one', () => {
+    const entries = [
+      entry('submission', '2026-01-10'),
+      entry('aor', '2026-01-15'),
+      entry('p1', '2026-06-01'),
+    ];
+    expect(stepDurations(entries, ['submission', 'aor', 'biometrics_request', 'p1'])).toEqual({
+      aor: { days: 5, after: 'submission' },
+      p1: { days: 137, after: 'aor' },
+    });
+  });
+
+  it('skips pairs recorded out of order', () => {
+    const entries = [entry('aor', '2026-02-01'), entry('medicals_complete', '2026-01-20')];
+    expect(stepDurations(entries, ['aor', 'medicals_complete'])).toEqual({});
+  });
+});
+
+describe('audit regressions', () => {
+  it('ignores months where many people are still waiting', () => {
+    // Recent month: only the fast finishers so far (8 done, 30 still waiting)
+    const biased: CommunityStat = { ...stat('aor-p2', '2026-09-01', 8, 40), waiting_count: 30 };
+    const settled = stat('aor-p2', '2026-05-01', 20, 120);
+    expect(typicalDuration([settled, biased], 'aor-p2')?.medianDays).toBe(120);
+    expect(typicalDuration([biased], 'aor-p2')).toBeNull();
+  });
+
+  it('does not say "waiting for P2" once a later milestone is recorded', () => {
+    const entries = [
+      entry('aor', daysAgo(300)),
+      entry('ecopr', daysAgo(80)),
+      entry('pr_card', daysAgo(30)),
+    ];
+    expect(currentStepInsight(entries, [])).toBeNull();
+
+    // eCOPR recorded without P2: the current step is eCOPR → PR card
+    expect(
+      currentStepInsight([entry('aor', daysAgo(300)), entry('ecopr', daysAgo(20))], [])
+    ).toMatchObject({ transition: 'ecopr-pr_card', daysWaiting: 20 });
+  });
+});

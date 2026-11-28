@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
+  Alert,
   ActivityIndicator,
   Animated,
   Dimensions,
@@ -13,10 +14,10 @@ import { BarChart, LineChart, ProgressChart, StackedBarChart } from 'react-nativ
 
 import { ProgressSummary } from '../components/progress-summary';
 import { ScreenContent } from '../components/screen-content';
-import { StatisticsCard } from '../components/statistics-card';
-import { TimelineView } from '../components/timeline-view';
+import { StatisticsCard } from './statistics-card';
+import { TimelineView } from './timeline-view';
 import { CommunityStatistic, EntryType, TimelineEntry, WeeklyBreakdown } from '../types';
-import { generateMockTimelineEntries } from '../utils/mock-data';
+import { generateMockTimelineEntries } from './mock-data';
 
 /**
  * Demo screen to showcase the components with mock data
@@ -115,7 +116,7 @@ export default function MockDataDemo() {
    * Mock function to handle adding an entry
    */
   const handleAddEntry = (entryType: EntryType) => {
-    alert(`Adding ${entryType.toUpperCase()} entry`);
+    Alert.alert('Demo', `Adding ${entryType.toUpperCase()} entry`);
   };
 
   /**
@@ -871,7 +872,4 @@ export default function MockDataDemo() {
       </View>
     </ScreenContent>
   );
-}
-function alert(arg0: string) {
-  throw new Error('Function not implemented.');
 }

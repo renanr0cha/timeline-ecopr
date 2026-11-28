@@ -40,7 +40,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         `}>
         {title}
       </Text>
-      
+
       {description && (
         <Text
           className={`
@@ -52,4 +52,4 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
       )}
     </View>
   );
-}; 
+};

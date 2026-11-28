@@ -1,277 +1,111 @@
-import { logger } from '../lib/logger';
-import { supabase } from '../lib/supabase';
+import { mockMode } from '../dev/dev-tools';
+import { api, ApiError } from '../lib/api';
 import {
   DatabaseError,
+  DuplicateEntryError,
   EntryNotFoundError,
   EntryType,
   TimelineEntry,
   ValidationError,
 } from '../types';
 
+/** Development mock data is read-only; real writes must not happen under it. */
+const assertNotMock = () => {
+  if (__DEV__ && mockMode.enabled) {
+    throw new ApiError('mock_read_only', 'Mock data is read-only. Switch mock data off first.', 0);
+  }
+};
+
+/** Map API failures to the app's error types; anything else passes through. */
+const translate = (error: unknown, context: { entryType?: string; entryId?: string }): never => {
+  if (error instanceof ApiError) {
+    if (error.code === 'duplicate_entry') throw new DuplicateEntryError(context.entryType ?? '');
+    if (error.code === 'not_found') throw new EntryNotFoundError(context.entryId ?? '');
+    if (['network_error', 'unauthorized', 'mock_read_only'].includes(error.code)) throw error;
+    throw new DatabaseError(error.message, { code: error.code });
+  }
+  throw error;
+};
+
 /**
- * Service for managing timeline entries
- * Handles CRUD operations for timeline entries through Supabase
+ * Service for managing the signed-in user's timeline entries.
  */
 export const timelineService = {
   /**
-   * Adds a new timeline entry or updates an existing one
+   * Adds a timeline entry.
    *
-   * @param entryType - Type of timeline entry (aor, p2, ecopr, pr_card)
-   * @param entryDate - Date of the entry in ISO format (YYYY-MM-DD)
-   * @param notes - Optional notes for the entry
-   * @returns Promise resolving to the created/updated entry
-   * @throws ValidationError if required fields are missing
-   * @throws DatabaseError if a database operation fails
+   * @param entryDate - Calendar date, YYYY-MM-DD
+   * @param options.replace - Overwrite the user's existing entry of this type.
+   *   Without it, adding a type that already exists throws DuplicateEntryError.
    */
   async addEntry(
     entryType: EntryType,
     entryDate: string,
-    notes: string = ''
+    notes: string = '',
+    options: { replace?: boolean } = {}
   ): Promise<TimelineEntry> {
     try {
-      // Check if user is authenticated
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.user) {
-        logger.error('Attempted to add entry without authentication');
-        throw new Error('You must be signed in to add entries');
-      }
-
-      // Add the entry
-      const { data, error } = await supabase.from('timeline_entries').upsert(
-        {
+      assertNotMock();
+      const { entry } = await api<{ entry: TimelineEntry }>('/v1/timeline', {
+        method: 'POST',
+        body: {
           entry_type: entryType,
           entry_date: entryDate,
           notes,
-          updated_at: new Date().toISOString(),
-          // user_id will be set automatically by the database trigger
+          ...(options.replace ? { replace: true } : {}),
         },
-        {
-          onConflict: 'user_id,entry_type',
-        }
-      );
-
-      if (error) {
-        logger.error('Error adding timeline entry', { error, entryType });
-        throw new DatabaseError(error.message, {
-          code: error.code,
-          details: error.details,
-          hint: error.hint,
-        });
-      }
-
-      logger.info('Timeline entry added/updated successfully', { entryType });
-
-      return {
-        id: (data as unknown as any[])?.[0]?.id || '',
-        user_id: session.user.id,
-        entry_type: entryType,
-        entry_date: entryDate,
-        notes,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      } as TimelineEntry;
+      });
+      return entry;
     } catch (error) {
-      if (error instanceof DatabaseError || error instanceof ValidationError) {
-        throw error;
-      }
-
-      logger.error('Error submitting entry', { error });
-      throw new Error('Failed to submit entry. Please try again.');
+      return translate(error, { entryType });
     }
   },
 
   /**
-   * Retrieves timeline entries for the authenticated user
-   *
-   * @returns Promise resolving to an array of timeline entries
-   * @throws DatabaseError if a database operation fails
+   * Retrieves the user's timeline entries, newest first.
+   * Throws on failure so the screen can show an error instead of an empty
+   * timeline that looks like a brand-new account.
    */
   async getUserTimeline(): Promise<TimelineEntry[]> {
     try {
-      // Check if user is authenticated
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.user) {
-        logger.warn('Attempted to get timeline without authentication');
-        return [];
-      }
-
-      // Get timeline entries
-      const { data, error } = await supabase
-        .from('timeline_entries')
-        .select('*')
-        .order('entry_date', { ascending: false });
-
-      if (error) {
-        logger.error('Error getting timeline entries', { error });
-        throw new DatabaseError(error.message, {
-          code: error.code,
-          details: error.details,
-          hint: error.hint,
-        });
-      }
-
-      return data as TimelineEntry[];
+      const { entries } = await api<{ entries: TimelineEntry[] }>('/v1/timeline');
+      return entries;
     } catch (error) {
-      if (error instanceof DatabaseError) {
-        throw error;
-      }
-
-      logger.error('Error getting timeline entries', { error });
-
-      // Instead of throwing an error, return an empty array
-      return [];
+      return translate(error, {});
     }
   },
 
   /**
-   * Updates an existing timeline entry
-   *
-   * @param entryId - ID of the entry to update
-   * @param updates - Partial entry object with fields to update
-   * @returns Promise resolving to the updated entry
-   * @throws EntryNotFoundError if entry not found
-   * @throws DatabaseError if a database operation fails
+   * Updates an entry. Only the type, date and notes can be changed.
    */
   async updateEntry(entryId: string, updates: Partial<TimelineEntry>): Promise<TimelineEntry> {
-    if (!entryId) {
-      logger.warn('Attempted to update entry with empty entryId');
-      throw new ValidationError('entryId');
-    }
+    if (!entryId) throw new ValidationError('entryId');
+
+    const body: Partial<Pick<TimelineEntry, 'entry_type' | 'entry_date' | 'notes'>> = {};
+    if (updates.entry_type !== undefined) body.entry_type = updates.entry_type;
+    if (updates.entry_date !== undefined) body.entry_date = updates.entry_date;
+    if (updates.notes !== undefined) body.notes = updates.notes;
 
     try {
-      // Check if user is authenticated
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.user) {
-        logger.error('Attempted to update entry without authentication');
-        throw new Error('You must be signed in to update entries');
-      }
-
-      // First, check if the entry exists
-      const { data: entryExists, error: checkError } = await supabase
-        .from('timeline_entries')
-        .select('id')
-        .eq('id', entryId)
-        .single();
-
-      if (checkError || !entryExists) {
-        logger.error('Entry not found for update', { entryId });
-        throw new EntryNotFoundError(entryId);
-      }
-
-      // Update the entry
-      const updatePayload = {
-        ...updates,
-        updated_at: new Date().toISOString(),
-      };
-
-      const { error } = await supabase
-        .from('timeline_entries')
-        .update(updatePayload)
-        .eq('id', entryId);
-
-      if (error) {
-        logger.error('Error updating timeline entry', { error, entryId });
-        throw new DatabaseError(error.message, {
-          code: error.code,
-          details: error.details,
-          hint: error.hint,
-        });
-      }
-
-      logger.info('Timeline entry updated successfully', { entryId });
-
-      // Get the updated entry
-      const { data: updatedEntry, error: fetchError } = await supabase
-        .from('timeline_entries')
-        .select('*')
-        .eq('id', entryId)
-        .single();
-
-      if (fetchError) {
-        logger.warn('Error fetching updated entry', { error: fetchError });
-        return { ...updates, id: entryId } as TimelineEntry;
-      }
-
-      return updatedEntry as TimelineEntry;
+      assertNotMock();
+      const { entry } = await api<{ entry: TimelineEntry }>(
+        `/v1/timeline/${encodeURIComponent(entryId)}`,
+        { method: 'PATCH', body }
+      );
+      return entry;
     } catch (error) {
-      if (
-        error instanceof DatabaseError ||
-        error instanceof EntryNotFoundError ||
-        error instanceof ValidationError
-      ) {
-        throw error;
-      }
-
-      logger.error('Error updating entry', { error });
-      throw new Error('Failed to update entry. Please try again.');
+      return translate(error, { entryId, entryType: updates.entry_type });
     }
   },
 
-  /**
-   * Deletes a timeline entry
-   *
-   * @param entryId - ID of the entry to delete
-   * @throws EntryNotFoundError if entry not found
-   * @throws DatabaseError if a database operation fails
-   */
   async deleteEntry(entryId: string): Promise<void> {
-    if (!entryId) {
-      logger.warn('Attempted to delete entry with empty entryId');
-      throw new ValidationError('entryId');
-    }
+    if (!entryId) throw new ValidationError('entryId');
 
     try {
-      // Check if user is authenticated
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.user) {
-        logger.error('Attempted to delete entry without authentication');
-        throw new Error('You must be signed in to delete entries');
-      }
-
-      // Delete the entry
-      const { data, error } = await supabase.from('timeline_entries').delete().eq('id', entryId);
-
-      if (error) {
-        logger.error('Error deleting timeline entry', { error, entryId });
-        throw new DatabaseError(error.message, {
-          code: error.code,
-          details: error.details,
-          hint: error.hint,
-        });
-      }
-
-      // Check if any rows were affected
-      if (!data) {
-        logger.error('Entry not found for deletion', { entryId });
-        throw new EntryNotFoundError(entryId);
-      }
-
-      const typedData = data as unknown as any[];
-      if (Array.isArray(typedData) && typedData.length === 0) {
-        logger.error('Entry not found for deletion', { entryId });
-        throw new EntryNotFoundError(entryId);
-      }
-
-      logger.info('Timeline entry deleted successfully', { entryId });
+      assertNotMock();
+      await api(`/v1/timeline/${encodeURIComponent(entryId)}`, { method: 'DELETE' });
     } catch (error) {
-      if (
-        error instanceof DatabaseError ||
-        error instanceof EntryNotFoundError ||
-        error instanceof ValidationError
-      ) {
-        throw error;
-      }
-
-      logger.error('Error deleting entry', { error });
-      throw new Error('Failed to delete entry. Please try again.');
+      translate(error, { entryId });
     }
   },
 };

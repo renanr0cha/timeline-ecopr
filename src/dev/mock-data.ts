@@ -1,9 +1,12 @@
 import { format, subDays } from 'date-fns';
-import { v4 as uuidv4 } from 'uuid';
 
 import {
+  Application,
+  CohortEstimate,
+  CommunityStat,
   CommunityStatistic,
   EntryType,
+  OfficialEstimate,
   TimelineEntry,
   TransitionStatistics,
   WeeklyBreakdown,
@@ -40,7 +43,7 @@ export const generateMockTimelineEntries = (userId: string, count = 10): Timelin
     const entryDate = subDays(createdDate, Math.floor(Math.random() * 7)); // Entry date up to a week before created date
 
     entries.push({
-      id: uuidv4(),
+      id: `mock-${i}`,
       user_id: mockUserId,
       entry_type: randomEntryType,
       entry_date: format(entryDate, 'yyyy-MM-dd'),
@@ -336,3 +339,77 @@ export const getMockTransitionStatistics = (transitionType?: string): Transition
     ],
   };
 };
+
+/* -------------------------------------------------------------------------- */
+/* Mock data in the shapes the production screens use (dev mock mode only)     */
+/* -------------------------------------------------------------------------- */
+
+const monthStart = (monthsAgo: number): string => {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+};
+
+/** Deterministic mock community statistics, oldest month first. */
+export const getMockCommunityStats = (transitionType?: string): CommunityStat[] => {
+  const base: Record<string, number> = { 'aor-p2': 150, 'p2-ecopr': 21, 'ecopr-pr_card': 45 };
+  const stats: CommunityStat[] = [];
+
+  for (const type of Object.keys(base)) {
+    if (transitionType && type !== transitionType) continue;
+    for (let i = 11; i >= 1; i--) {
+      const median = Math.round(base[type] * (0.85 + ((i * 7) % 10) / 30));
+      stats.push({
+        transition_type: type,
+        start_month: monthStart(i),
+        count: 8 + ((i * 5) % 17),
+        median_days: median,
+        p25_days: Math.round(median * 0.8),
+        p75_days: Math.round(median * 1.25),
+        waiting_count: i < 4 ? 12 - i * 2 : i % 3,
+      });
+    }
+  }
+  return stats;
+};
+
+/** Mock IRCC estimate for a CEC application received four months ago. */
+export const getMockOfficialEstimate = (): OfficialEstimate => ({
+  program: 'cec',
+  region: 'roc',
+  application_month: monthStart(4),
+  snapshot_id: 1,
+  source_last_updated: monthStart(0),
+  fetched_at: new Date().toISOString(),
+  estimate_region: 'roc',
+  months_left: 3,
+  status: 'estimate',
+  people_ahead: 21400,
+  people_ahead_text: 'About 21,400 people ahead of you',
+  raw_text: '3 months left',
+  current_months: 6,
+  current_text: '6 months',
+  total_waiting: 48200,
+  total_waiting_text: 'About 48,200 people',
+});
+
+/** Mock IRCC estimates by application month, oldest first. */
+export const getMockCohortSeries = (months = 12): CohortEstimate[] =>
+  Array.from({ length: months }, (_, index) => {
+    const monthsAgo = months - 1 - index;
+    const left = Math.max(0, 6 - monthsAgo);
+    return {
+      application_month: monthStart(monthsAgo),
+      months_left: monthsAgo > 7 ? null : left,
+      status: monthsAgo > 7 ? ('need_more_time' as const) : ('estimate' as const),
+      people_ahead: monthsAgo > 7 ? null : 48000 - monthsAgo * 6500,
+    };
+  });
+
+/** Mock application profile matching the mock official estimate. */
+export const getMockApplication = (): Application => ({
+  program: 'cec',
+  region: 'roc',
+  application_received_date: monthStart(4).replace(/-01$/, '-12'),
+  stats_opt_in: true,
+});

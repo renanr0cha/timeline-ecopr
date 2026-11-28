@@ -6,8 +6,8 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Primary Colors
-        'maple-red': '#FF1E38',
+        // Primary Colors. maple-red is 5.6:1 on white (WCAG AA for text)
+        'maple-red': '#D10024',
         'pure-white': '#FFFFFF',
 
         // Secondary Colors
@@ -20,6 +20,7 @@ module.exports = {
 
         // Status Colors
         success: '#2E8540',
+        'status-error': '#B91C1C',
         waiting: '#FDB813',
         inactive: '#8C9196',
 
@@ -27,10 +28,6 @@ module.exports = {
         'text-primary': '#1A1D1F',
         'text-secondary': '#4A4F54',
         'text-tertiary': '#6C757D',
-      },
-      fontFamily: {
-        sans: ['Lato', 'System'],
-        lato: ['Lato', 'System'],
       },
       fontSize: {
         xs: '12px',

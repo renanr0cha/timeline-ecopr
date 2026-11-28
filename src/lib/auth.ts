@@ -1,135 +1,67 @@
-import { AuthState } from '../types';
-import { logger } from './logger';
-import { supabase } from './supabase';
+import { api, Session, sessionStore } from './api';
 
 /**
- * Sign up a new user with email and password
- *
- * @param email User's email address
- * @param password User's password
- * @returns Promise resolving to the auth data or error
+ * Account actions. Each one throws ApiError on failure; `error.message` is
+ * safe to show to the user and `error.code` identifies the case.
  */
-export const signUpWithEmail = async (email: string, password: string) => {
-  try {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
 
-    if (error) {
-      logger.error('Error signing up with email', { error });
-      throw error;
-    }
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 200;
 
-    logger.info('User signed up successfully', { userId: data.user?.id });
-    return { data };
-  } catch (error) {
-    logger.error('Error in signUpWithEmail', { error });
-    throw error;
-  }
+/** Create an account and sign in. */
+export const signUpWithEmail = async (email: string, password: string): Promise<void> => {
+  const session = await api<Session>('/v1/auth/signup', {
+    method: 'POST',
+    body: { email, password },
+    anonymous: true,
+  });
+  await sessionStore.set(session);
 };
 
-/**
- * Sign in a user with email and password
- *
- * @param email User's email address
- * @param password User's password
- * @returns Promise resolving to the auth data or error
- */
-export const signInWithEmail = async (email: string, password: string) => {
-  try {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error) {
-      logger.error('Error signing in with email', { error });
-      throw error;
-    }
-
-    logger.info('User signed in successfully', { userId: data.user?.id });
-    return { data };
-  } catch (error) {
-    logger.error('Error in signInWithEmail', { error });
-    throw error;
-  }
+export const signInWithEmail = async (email: string, password: string): Promise<void> => {
+  const session = await api<Session>('/v1/auth/signin', {
+    method: 'POST',
+    body: { email, password },
+    anonymous: true,
+  });
+  await sessionStore.set(session);
 };
 
-/**
- * Sign out the current user
- */
-export const signOut = async () => {
+/** Sign out. The local session is cleared even if the server cannot be reached. */
+export const signOut = async (): Promise<void> => {
   try {
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      logger.error('Error signing out', { error });
-      throw error;
-    }
-
-    logger.info('User signed out successfully');
-  } catch (error) {
-    logger.error('Error in signOut', { error });
-    throw error;
+    await api('/v1/auth/signout', { method: 'POST' });
+  } catch {
+    // The token is discarded locally either way
   }
+  await sessionStore.clear();
 };
 
-/**
- * Reset a user's password
- *
- * @param email User's email address
- */
-export const resetPassword = async (email: string) => {
-  try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: 'timeline-ecopr://reset-password',
-    });
-
-    if (error) {
-      logger.error('Error resetting password', { error });
-      throw error;
-    }
-
-    logger.info('Password reset email sent', { email });
-  } catch (error) {
-    logger.error('Error in resetPassword', { error });
-    throw error;
-  }
+/** Email a 6-digit reset code. Succeeds whether or not the address has an account. */
+export const requestPasswordReset = async (email: string): Promise<void> => {
+  await api('/v1/auth/password-reset/request', {
+    method: 'POST',
+    body: { email },
+    anonymous: true,
+  });
 };
 
-/**
- * Check current auth state
- *
- * @returns Current auth state (session and user)
- */
-export const getAuthState = async (): Promise<AuthState> => {
-  try {
-    const {
-      data: { session },
-      error,
-    } = await supabase.auth.getSession();
+/** Set a new password using the emailed code, and sign in. */
+export const confirmPasswordReset = async (
+  email: string,
+  code: string,
+  password: string
+): Promise<void> => {
+  const session = await api<Session>('/v1/auth/password-reset/confirm', {
+    method: 'POST',
+    body: { email, code, password },
+    anonymous: true,
+  });
+  await sessionStore.set(session);
+};
 
-    if (error) {
-      logger.error('Error getting session', { error });
-      return { session: null, user: null };
-    }
-
-    const mappedSession = session
-      ? {
-          access_token: session.access_token,
-          refresh_token: session.refresh_token,
-          expires_at: session.expires_at || 0,
-          user: session.user,
-        }
-      : null;
-
-    return {
-      session: mappedSession,
-      user: session?.user || null,
-    };
-  } catch (error) {
-    logger.error('Error in getAuthState', { error });
-    return { session: null, user: null };
-  }
+/** Permanently delete the signed-in user's account and all their data. */
+export const deleteAccount = async (): Promise<void> => {
+  await api('/v1/me', { method: 'DELETE' });
+  await sessionStore.clear();
 };

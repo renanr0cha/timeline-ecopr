@@ -20,9 +20,18 @@ import { SectionHeader } from '../components/section-header';
 import { ThemedButton } from '../components/themed-button';
 import { ThemedCard } from '../components/themed-card';
 import { ThemedInput } from '../components/themed-input';
+import { ApiError } from '../lib/api';
 import { logger } from '../lib/logger';
 import { timelineService } from '../services/timeline-service';
-import { EntryType, RootStackParamList, TimelineEntry } from '../types';
+import { getMilestoneName } from '../constants/milestone-utils';
+import { DuplicateEntryError, EntryType, RootStackParamList, TimelineEntry } from '../types';
+import {
+  formatDateOnly,
+  formatDisplayDate,
+  parseDateOnly,
+  toDateOnly,
+  todayDateOnly,
+} from '../utils/dates';
 
 type AddEntryScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'AddEntry'>;
 
@@ -116,18 +125,18 @@ const ENTRY_TYPE_OPTIONS: {
     label: 'P1',
     icon: 'person-outline',
     color: 'bg-hope-red',
-    description: 'Principal applicant portal access',
+    description: 'First PR portal email: confirm you are in Canada',
   },
   {
     value: 'p2',
     label: 'P2',
     icon: 'people-outline',
     color: 'bg-hope-red',
-    description: 'Secondary applicant portal access',
+    description: 'Second PR portal email: upload photo and address',
   },
   {
     value: 'ecopr',
-    label: 'ecoPR',
+    label: 'eCOPR',
     icon: 'mail-outline',
     color: 'bg-success',
     description: 'Electronic Confirmation of PR',
@@ -139,6 +148,32 @@ const ENTRY_TYPE_OPTIONS: {
     color: 'bg-waiting',
     description: 'Permanent Resident Card received',
   },
+];
+
+/**
+ * Steps that always happen in this order. Any two of them must be dated in
+ * order, even when the ones between are not recorded. Medicals, biometrics
+ * and background checks are deliberately left out: they finish in different
+ * orders on real files.
+ */
+const MAIN_SEQUENCE: EntryType[] = ['submission', 'aor', 'p1', 'p2', 'ecopr', 'pr_card'];
+
+/** The server rejects longer notes */
+const MAX_NOTES_LENGTH = 500;
+
+/** Request/completion pairs: the first cannot be dated after the second. */
+const REQUEST_PAIRS: [EntryType, EntryType][] = [
+  ['biometrics_request', 'biometrics_complete'],
+  ['medicals_request', 'medicals_complete'],
+  ['background_start', 'background_complete'],
+];
+
+/** Every [earlier, later] pair whose dates must be in order */
+const ORDERED_PAIRS: [EntryType, EntryType][] = [
+  ...MAIN_SEQUENCE.flatMap((earlier, i) =>
+    MAIN_SEQUENCE.slice(i + 1).map((later): [EntryType, EntryType] => [earlier, later])
+  ),
+  ...REQUEST_PAIRS,
 ];
 
 /**
@@ -154,13 +189,22 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
     mode = 'create', // Default to create mode if not specified
   } = route.params;
 
-  const [entryType, setEntryType] = useState<EntryType>(initialEntryType || 'aor');
-  const [date, setDate] = useState(new Date());
-  const [dateText, setDateText] = useState('');
+  const isEditing = mode === 'edit';
+  // In edit mode the form starts from the entry passed by the previous screen
+  const existingEntry = isEditing ? existingEntries.find((entry) => entry.id === entryId) : null;
+  const initialDate = parseDateOnly(existingEntry?.entry_date) ?? new Date();
+
+  const [entryType, setEntryType] = useState<EntryType>(
+    existingEntry?.entry_type || initialEntryType || 'aor'
+  );
+  const [date, setDate] = useState(initialDate);
+  const [dateText, setDateText] = useState(() => formatDateOnly(initialDate));
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [notes, setNotes] = useState('');
+  // iOS spinner value while the picker is open; only committed on Done
+  const [pickerDate, setPickerDate] = useState(new Date());
+  const [notes, setNotes] = useState(existingEntry?.notes ?? '');
   const [submitting, setSubmitting] = useState(false);
-  const [isEditing] = useState(mode === 'edit'); // Set based on mode parameter
+  const savingRef = useRef(false);
   const [showEntryTypeSelection, setShowEntryTypeSelection] = useState(false);
   const navigation = useNavigation<AddEntryScreenNavigationProp>();
 
@@ -168,55 +212,13 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
 
-  /**
-   * Load entry data for editing
-   */
-  const loadEntry = async () => {
-    if (!isEditing || !entryId) return;
-
-    try {
-      setSubmitting(true);
-
-      // Check if we have the entry data in existingEntries
-      const existingEntry = existingEntries.find((entry) => entry.id === entryId);
-
-      if (existingEntry) {
-        // Use existing entry data
-        setEntryType(existingEntry.entry_type);
-
-        if (existingEntry.entry_date) {
-          const parsedDate = new Date(existingEntry.entry_date);
-          if (!isNaN(parsedDate.getTime())) {
-            setDate(parsedDate);
-            setDateText(formatDate(parsedDate));
-          }
-        }
-
-        if (existingEntry.notes) {
-          setNotes(existingEntry.notes);
-        }
-      } else {
-        // If for some reason we don't have the entry in existingEntries,
-        // we could fetch it from the API here
-        logger.warn('Entry not found in existingEntries', { entryId });
-        Alert.alert('Error', 'Could not find the entry to edit');
-        navigation.goBack();
-      }
-    } catch (error) {
-      logger.error('Error loading entry for editing', { error, entryId });
-      Alert.alert('Error', 'Failed to load entry data');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   // Use effect to set up the screen based on mode
   useEffect(() => {
     // Hide the navigation header
     navigation.setOptions({
       headerShown: false,
     });
-    
+
     // Run entrance animations
     Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -233,49 +235,22 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
       }),
     ]).start();
 
-    // Load entry data when in edit mode
-    if (isEditing) {
-      loadEntry();
-    } else {
-      // For new entries, set the date to today by default
-      const today = new Date();
-      setDate(today);
-      setDateText(formatDate(today));
+    // Edit mode needs the entry from the previous screen
+    if (isEditing && !existingEntry) {
+      logger.warn('Entry not found in existingEntries', { entryId });
+      Alert.alert('Error', 'Could not find the entry to edit');
+      navigation.goBack();
     }
+    // Runs once; the animation refs are stable for the screen's life
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditing, entryId, navigation]);
 
   /**
-   * Format date for display
-   */
-  const formatDate = (date: Date): string => {
-    // Create a date with timezone offset to ensure the correct day is used
-    const correctedDate = new Date(date);
-
-    // We need to ensure the date values reflect local time, not UTC
-    const year = correctedDate.getFullYear();
-    const month = String(correctedDate.getMonth() + 1).padStart(2, '0');
-    const day = String(correctedDate.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  };
-
-  /**
-   * Parse date string to Date object
+   * Parse a strict YYYY-MM-DD string to a local Date
    */
   const parseDate = (dateStr: string): Date | null => {
-    // Validate date format (YYYY-MM-DD)
-    const regex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!regex.test(dateStr)) return null;
-
-    const [year, month, day] = dateStr.split('-').map(Number);
-    const date = new Date(year, month - 1, day);
-
-    // Validate date (e.g., 2023-02-31 is invalid)
-    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
-      return null;
-    }
-
-    return date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+    return parseDateOnly(dateStr);
   };
 
   /**
@@ -290,6 +265,7 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
   };
 
   const handleCalendarPress = () => {
+    setPickerDate(date);
     setShowDatePicker(true);
   };
 
@@ -297,61 +273,173 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
    * Handle date change from the date picker
    */
   const handleDateChange = (event: any, selectedDate?: Date) => {
-    // On Android, pressing cancel results in selectedDate being undefined
     if (Platform.OS === 'android') {
+      // Android shows a dialog: it closes itself, and cancel gives no date
       setShowDatePicker(false);
+      if (event?.type !== 'dismissed' && selectedDate) {
+        setDate(selectedDate);
+        setDateText(formatDateOnly(selectedDate));
+      }
+      return;
     }
 
-    if (selectedDate) {
-      setDate(selectedDate);
-      setDateText(formatDate(selectedDate));
-    }
+    // iOS spinner: hold the value until the user taps Done
+    if (selectedDate) setPickerDate(selectedDate);
+  };
+
+  const confirmPickerDate = () => {
+    setDate(pickerDate);
+    setDateText(formatDateOnly(pickerDate));
+    setShowDatePicker(false);
   };
 
   /**
-   * Submit the entry to the timeline service
+   * Returns a message if the date contradicts another recorded milestone
    */
-  const handleSubmit = async () => {
-    // Validate date input
-    const parsedDate = parseDate(dateText);
-    if (!parsedDate) {
-      Alert.alert('Invalid Date', 'Please enter a valid date in YYYY-MM-DD format');
-      return;
-    }
+  const getOrderProblem = (type: EntryType, day: string): string | null => {
+    const dayOf = (other: EntryType): string | null => {
+      const entry = existingEntries.find((e) => e.entry_type === other && e.id !== entryId);
+      return entry ? toDateOnly(entry.entry_date) : null;
+    };
 
-    // Check if date is in the future
-    if (parsedDate > new Date()) {
-      Alert.alert('Future Date', 'The date cannot be in the future');
-      return;
+    for (const [earlier, later] of ORDERED_PAIRS) {
+      if (type === later) {
+        const earlierDay = dayOf(earlier);
+        if (earlierDay && day < earlierDay) {
+          return `${getMilestoneName(later)} cannot be before ${getMilestoneName(earlier)} (${formatDisplayDate(earlierDay)}).`;
+        }
+      }
+      if (type === earlier) {
+        const laterDay = dayOf(later);
+        if (laterDay && day > laterDay) {
+          return `${getMilestoneName(earlier)} cannot be after ${getMilestoneName(later)} (${formatDisplayDate(laterDay)}).`;
+        }
+      }
     }
+    return null;
+  };
+
+  const save = async (replace: boolean) => {
+    // Ignore a second tap while the first save is in flight
+    if (savingRef.current) return;
+    savingRef.current = true;
 
     try {
       setSubmitting(true);
 
       if (isEditing && entryId) {
-        // Update existing entry
         await timelineService.updateEntry(entryId, {
           entry_type: entryType,
           entry_date: dateText,
           notes,
         });
       } else {
-        // Add new entry
-        await timelineService.addEntry(entryType, dateText, notes);
+        await timelineService.addEntry(entryType, dateText, notes, { replace });
       }
 
-      // Call the onComplete callback if provided
       if (onComplete) {
         onComplete();
       }
 
       navigation.goBack();
     } catch (error) {
+      if (error instanceof DuplicateEntryError) {
+        Alert.alert(
+          'Milestone already recorded',
+          `You already have a ${getMilestoneName(entryType)} entry. Edit that entry instead.`
+        );
+        return;
+      }
+      if (error instanceof ApiError && error.code === 'mock_read_only') {
+        Alert.alert('Mock data is read-only', error.message);
+        return;
+      }
       logger.error('Error submitting entry', { error });
       Alert.alert('Error', 'There was a problem saving your entry. Please try again.');
     } finally {
+      savingRef.current = false;
       setSubmitting(false);
     }
+  };
+
+  /**
+   * Validate, then save the entry
+   */
+  const handleSubmit = () => {
+    const parsedDate = parseDate(dateText);
+    if (!parsedDate) {
+      Alert.alert('Invalid Date', 'Please enter a valid date in YYYY-MM-DD format');
+      return;
+    }
+
+    // Compare calendar days as strings; YYYY-MM-DD sorts chronologically
+    if (dateText > todayDateOnly()) {
+      Alert.alert('Future Date', 'The date cannot be in the future');
+      return;
+    }
+
+    if (dateText < '2015-01-01') {
+      Alert.alert('Invalid Date', 'Please check the year of this date');
+      return;
+    }
+
+    const orderProblem = getOrderProblem(entryType, dateText);
+    if (orderProblem) {
+      Alert.alert('Check the date', orderProblem);
+      return;
+    }
+
+    const duplicate = existingEntries.find((e) => e.entry_type === entryType && e.id !== entryId);
+    if (duplicate) {
+      if (isEditing) {
+        Alert.alert(
+          'Milestone already recorded',
+          `You already have a ${getMilestoneName(entryType)} entry. Edit or delete that one first.`
+        );
+        return;
+      }
+      Alert.alert(
+        'Replace existing entry?',
+        `You already recorded ${getMilestoneName(entryType)} on ${formatDisplayDate(duplicate.entry_date)}. Replace its date and notes?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Replace', style: 'destructive', onPress: () => save(true) },
+        ]
+      );
+      return;
+    }
+
+    save(false);
+  };
+
+  /**
+   * Delete the entry being edited, after confirmation
+   */
+  const handleDelete = () => {
+    if (!entryId) return;
+    Alert.alert(
+      'Delete entry?',
+      `This removes your ${getMilestoneName(entryType)} entry. This cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setSubmitting(true);
+              await timelineService.deleteEntry(entryId);
+              navigation.goBack();
+            } catch (error) {
+              logger.error('Error deleting entry', { error });
+              Alert.alert('Error', 'There was a problem deleting your entry. Please try again.');
+            } finally {
+              setSubmitting(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -375,8 +463,11 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
             <Text className="mb-2 text-sm font-medium text-text-primary">Milestone Type</Text>
             <TouchableOpacity
               onPress={() => setShowEntryTypeSelection(!showEntryTypeSelection)}
+              accessibilityRole="button"
+              accessibilityLabel="Milestone type"
+              accessibilityState={{ expanded: showEntryTypeSelection }}
               className="flex-row items-center justify-between rounded-lg border border-frost bg-pure-white p-3">
-              <View className="flex-row items-center">
+              <View className="flex-1 flex-row items-center">
                 <View
                   className={`mr-3 rounded-full p-2 ${ENTRY_TYPE_OPTIONS.find((opt) => opt.value === entryType)?.color}`}>
                   <Ionicons
@@ -385,7 +476,7 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
                     color="#FFFFFF"
                   />
                 </View>
-                <View>
+                <View className="flex-1">
                   <Text className="text-base font-medium text-text-primary">
                     {ENTRY_TYPE_OPTIONS.find((opt) => opt.value === entryType)?.label}
                   </Text>
@@ -417,7 +508,7 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
                     <View className={`mr-3 rounded-full p-2 ${option.color}`}>
                       <Ionicons name={option.icon as any} size={20} color="#FFFFFF" />
                     </View>
-                    <View>
+                    <View className="flex-1">
                       <Text className="text-base font-medium text-text-primary">
                         {option.label}
                       </Text>
@@ -456,6 +547,8 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
               </View>
               <TouchableOpacity
                 onPress={handleCalendarPress}
+                accessibilityRole="button"
+                accessibilityLabel="Choose date from calendar"
                 className="ml-2 rounded-lg border border-frost bg-pure-white"
                 style={{
                   height: 56, // Match the input height
@@ -463,7 +556,7 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
                   justifyContent: 'center',
                   alignItems: 'center',
                 }}>
-                <Ionicons name="calendar-outline" size={24} color="#FF1E38" />
+                <Ionicons name="calendar-outline" size={24} color="#D10024" />
               </TouchableOpacity>
             </View>
           </View>
@@ -473,6 +566,7 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
             label="Notes (Optional)"
             value={notes}
             onChangeText={setNotes}
+            maxLength={MAX_NOTES_LENGTH}
             placeholder="Add any additional details..."
             multiline
             numberOfLines={4}
@@ -481,7 +575,19 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
         </ThemedCard>
 
         {/* Action Buttons */}
-        <View className="w-full flex-row justify-end gap-4 space-x-3">
+        <View className="w-full flex-row items-center justify-end gap-4 space-x-3">
+          {isEditing && entryId && (
+            <TouchableOpacity
+              onPress={handleDelete}
+              disabled={submitting}
+              accessibilityRole="button"
+              accessibilityLabel="Delete this entry"
+              hitSlop={8}
+              className="mr-auto flex-row items-center px-2 py-3">
+              <Ionicons name="trash-outline" size={18} color="#B91C1C" />
+              <Text className="ml-1 text-sm font-medium text-[#B91C1C]">Delete</Text>
+            </TouchableOpacity>
+          )}
           <ThemedButton variant="secondary" onPress={() => navigation.goBack()}>
             Cancel
           </ThemedButton>
@@ -508,23 +614,18 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
                       Cancel
                     </ThemedButton>
                     <Text className="text-lg font-medium">Select Date</Text>
-                    <ThemedButton
-                      variant="primary"
-                      size="sm"
-                      onPress={() => {
-                        setShowDatePicker(false);
-                      }}>
+                    <ThemedButton variant="primary" size="sm" onPress={confirmPickerDate}>
                       Done
                     </ThemedButton>
                   </View>
 
                   <DateTimePicker
-                    value={date}
+                    value={pickerDate}
                     mode="date"
                     display="spinner"
                     onChange={handleDateChange}
-                    textColor="#FF1E38"
-                    accentColor="#FF1E38"
+                    textColor="#D10024"
+                    accentColor="#D10024"
                     maximumDate={new Date()}
                   />
                 </View>

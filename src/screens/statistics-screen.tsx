@@ -1,465 +1,304 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import React, { useCallback, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Linking,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
-import { BarChart } from '../components/charts/bar-chart';
-import { LineChart } from '../components/charts/line-chart';
+import { BarList, BarListItem } from '../components/charts/bar-list';
+import { Disclaimer } from '../components/disclaimer';
 import { ScreenContent } from '../components/screen-content';
-import { SectionHeader } from '../components/section-header';
-import { StatisticsCard } from '../components/statistics-card';
 import { ThemedCard } from '../components/themed-card';
+import { COMMUNITY_DATA_NOTICE, OFFICIAL_SOURCES } from '../constants/legal';
+import { getProgramLabel, TRANSITIONS } from '../constants/programs';
+import { DevMockToggle, useMockMode } from '../dev/dev-tools';
 import { logger } from '../lib/logger';
-import { supabase } from '../lib/supabase';
+import { applicationService } from '../services/application-service';
+import { officialDataService } from '../services/official-data-service';
 import { statisticsService } from '../services/statistics-service';
-import { CommunityStatistic, WeeklyBreakdown } from '../types';
+import { Application, CohortEstimate, CommunityStat, OfficialEstimate } from '../types';
+import { formatMonthYear } from '../utils/dates';
+import { formatMonths, summariseEstimate } from '../utils/estimates';
 
-/**
- * Component to group statistics cards by month
- */
-interface MonthlyStatisticsGroupProps {
-  month: string;
-  statistics: CommunityStatistic[];
-}
+/** Community rows are only shown from this many completed reports */
+const MIN_SAMPLE = 5;
 
-const MonthlyStatisticsGroup = ({ month, statistics }: MonthlyStatisticsGroupProps) => {
-  if (!statistics.length) return null;
-
-  return (
-    <ThemedCard className="mb-2">
-      <SectionHeader title={month} size="sm" />
-      <View>
-        {statistics.map((stat, index) => (
-          <React.Fragment key={index}>
-            <StatisticsCard statistic={stat} hideMonth />
-            {index < statistics.length - 1 && <View className="mx-4 h-[1px] bg-gray-200" />}
-          </React.Fragment>
-        ))}
-      </View>
-    </ThemedCard>
-  );
+const cohortValueText = (cohort: CohortEstimate): string => {
+  if (cohort.status === 'estimate' && cohort.months_left !== null) {
+    return `${formatMonths(cohort.months_left)} left`;
+  }
+  if (cohort.status === 'need_more_time') return 'no estimate';
+  if (cohort.status === 'over_10y') return 'over 10 years';
+  return 'no data';
 };
 
 /**
- * Transition type options for filtering
- */
-const TRANSITION_TYPES = [
-  { label: 'All', value: undefined },
-  { label: 'AOR → P2', value: 'aor-p2' },
-  { label: 'P2 → ecoPR', value: 'p2-ecopr' },
-  { label: 'ecoPR → PR Card', value: 'ecopr-pr_card' },
-];
-
-/**
- * View modes for statistics display
- */
-const VIEW_MODES = [
-  { label: 'Processing Times', value: 'processing_times' },
-  { label: 'P2 Waiting ecoPR', value: 'p2_waiting_ecopr' },
-];
-
-/**
- * Screen for displaying community statistics with enhanced visualizations
+ * Statistics: IRCC's official estimates for the user's program, then
+ * community-reported durations for each step.
  */
 export default function StatisticsScreen() {
-  const [statistics, setStatistics] = useState<CommunityStatistic[]>([]);
+  const navigation = useNavigation<any>();
+  const mockEnabled = useMockMode();
+  const requestId = useRef(0);
+  const hasLoadedOnce = useRef(false);
+
   const [loading, setLoading] = useState(true);
-  const [selectedTransitionType, setSelectedTransitionType] = useState<string | undefined>(
-    undefined
-  );
-  const [viewMode, setViewMode] = useState<string>('p2_waiting_ecopr'); // Default to P2 waiting ecoPR view
-  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
-  const [weeklyBreakdown, setWeeklyBreakdown] = useState<WeeklyBreakdown[]>([]);
-  const [useMockData, setUseMockData] = useState(statisticsService.useMockData);
-  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(false);
+  const [application, setApplication] = useState<Application | null>(null);
+  const [estimate, setEstimate] = useState<OfficialEstimate | null>(null);
+  const [cohorts, setCohorts] = useState<CohortEstimate[]>([]);
+  const [stats, setStats] = useState<CommunityStat[]>([]);
+  const [transition, setTransition] = useState(TRANSITIONS[0].value);
 
-  // Chart type selection states
-  const [timeSeriesChartType, setTimeSeriesChartType] = useState<'line' | 'bar' | 'area'>('bar');
-  const [weeklyChartType, setWeeklyChartType] = useState<'bar' | 'horizontal' | 'line'>('bar');
-
-  const fadeAnim = useState(new Animated.Value(0))[0];
-  const chartsScrollViewRef = useRef<ScrollView>(null);
-
-  /**
-   * Toggle between real and mock data
-   */
-  const toggleMockData = () => {
-    const newState = statisticsService.toggleMockData();
-    setUseMockData(newState);
-    loadStatistics(); // Reload data after toggling
-  };
-
-  /**
-   * Load community statistics from the service
-   */
-  const loadStatistics = async () => {
+  const load = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     try {
-      setLoading(true);
-      setError(null);
-      fadeAnim.setValue(0);
+      if (!hasLoadedOnce.current) setLoading(true);
+      setError(false);
 
-      // Clear any selected month when loading new data
-      setSelectedMonth(null);
-      setWeeklyBreakdown([]);
+      const [app, { estimate: official, cohorts: series }, community] = await Promise.all([
+        applicationService.getMyApplication(),
+        officialDataService.getMyOfficialData(),
+        statisticsService.getCommunityStats(),
+      ]);
 
-      // Check for authentication
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      // A newer request (refocus, mock toggle) has superseded this one
+      if (currentRequest !== requestId.current) return;
 
-      if (!session?.user) {
-        setError('You must be signed in to view statistics');
-        setLoading(false);
-        return;
-      }
-
-      // Set the transition type based on view mode
-      const effectiveTransitionType =
-        viewMode === 'p2_waiting_ecopr' ? 'p2-ecopr' : selectedTransitionType;
-
-      const data = await statisticsService.getCommunityStats(effectiveTransitionType);
-      setStatistics(data);
-
-      // Fade in animation
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 500,
-        useNativeDriver: true,
-      }).start();
-
-      // Scroll to the end after a short delay to ensure chart is rendered
-      setTimeout(() => {
-        if (chartsScrollViewRef.current) {
-          chartsScrollViewRef.current.scrollToEnd({ animated: false });
-        }
-      }, 100);
-    } catch (error) {
-      logger.error('Error loading statistics', { error });
-      setError('Failed to load statistics. Please try again.');
+      setApplication(app);
+      setEstimate(official);
+      setCohorts(series);
+      setStats(community);
+      hasLoadedOnce.current = true;
+    } catch (err) {
+      if (currentRequest !== requestId.current) return;
+      logger.error('Error loading statistics', { error: err });
+      setError(true);
     } finally {
-      setLoading(false);
-    }
-  };
-
-  // Load statistics when component mounts or filter changes
-  useEffect(() => {
-    loadStatistics();
-  }, [selectedTransitionType, viewMode]);
-
-  /**
-   * Handle month selection for weekly breakdown
-   */
-  const handleMonthSelect = (month: string) => {
-    if (selectedMonth === month) {
-      // Deselect if already selected
-      setSelectedMonth(null);
-      setWeeklyBreakdown([]);
-    } else {
-      // Select new month and get/generate weekly breakdown
-      setSelectedMonth(month);
-
-      // Find the statistic for the selected month
-      const statForMonth = statistics.find(
-        (stat) => stat.month_year === month && stat.transition_type === 'p2-ecopr'
-      );
-
-      // Use week_breakdown from the statistics if available
-      if (statForMonth?.week_breakdown && statForMonth.week_breakdown.length > 0) {
-        setWeeklyBreakdown(statForMonth.week_breakdown);
-      } else {
-        // Otherwise generate mock weekly data - this would normally come from the API
-        const mockWeeklyData: WeeklyBreakdown[] = [
-          { week_range: '1-7', count: Math.floor(Math.random() * 5) + 1 },
-          { week_range: '8-14', count: Math.floor(Math.random() * 5) + 1 },
-          { week_range: '15-21', count: Math.floor(Math.random() * 5) + 1 },
-          { week_range: '22-28', count: Math.floor(Math.random() * 5) + 1 },
-        ];
-
-        setWeeklyBreakdown(mockWeeklyData);
+      if (currentRequest === requestId.current) {
+        setLoading(false);
+        setRefreshing(false);
       }
     }
-  };
+    // mockEnabled is not read here, but changing it must reload the data
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mockEnabled]);
 
-  // Chart selection component
-  const ChartTypeSelector = ({
-    currentType,
-    options,
-    onSelect,
-    className,
-  }: {
-    currentType: string;
-    options: { value: string; label: string }[];
-    onSelect: (type: any) => void;
-    className?: string;
-  }) => (
-    <View className={`my-2 flex-row justify-center ${className || ''}`}>
-      {options.map((option) => (
-        <TouchableOpacity
-          key={option.value}
-          onPress={() => onSelect(option.value)}
-          className={`mx-1 rounded-full px-3 py-1.5 ${
-            currentType === option.value ? 'bg-maple-leaf shadow-sm' : 'bg-gray-100'
-          }`}>
-          <Text
-            className={`text-center text-sm font-medium ${
-              currentType === option.value ? 'text-white' : 'text-gray-700'
-            }`}>
-            {option.label}
-          </Text>
-        </TouchableOpacity>
-      ))}
-    </View>
+  // Reload on focus so new timeline entries and profile changes show up
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
   );
 
-  /**
-   * Prepare data for the processing times chart
-   */
-  const getProcessingTimesChartData = () => {
-    // If no specific transition type is selected (All), show all transitions
-    // Otherwise, filter by the selected transition type
-    const filteredStats = statistics.filter(
-      (stat) => !selectedTransitionType || stat.transition_type === selectedTransitionType
-    );
-    return {
-      labels: filteredStats.map((stat) => stat.month_year || ''),
-      datasets: [
-        {
-          data: filteredStats.map((stat) => stat.avg_days || 0),
-        },
-      ],
-    };
-  };
+  const openProfile = () => navigation.navigate('ApplicationProfile');
 
-  /**
-   * Prepare data for the P2 waiting ecoPR chart
-   */
-  const getWaitingChartData = () => {
-    const filteredStats = statistics.filter((stat) => stat.transition_type === 'p2-ecopr');
-    return {
-      labels: filteredStats.map((stat) => stat.month_year || ''),
-      datasets: [
-        {
-          data: filteredStats.map((stat) => stat.waiting_count || stat.count || 0),
-        },
-      ],
-    };
-  };
+  const renderOfficial = () => {
+    if (!application) {
+      return (
+        <ThemedCard className="mb-4">
+          <Text className="mb-1 text-base font-bold text-text-primary">
+            See the estimate for your application
+          </Text>
+          <Text className="mb-4 text-sm leading-5 text-text-secondary">
+            Choose your program and the date IRCC received your application to see official
+            processing-time estimates.
+          </Text>
+          <TouchableOpacity
+            onPress={openProfile}
+            accessibilityRole="button"
+            className="min-h-[44px] items-center justify-center self-start rounded-full bg-maple-red px-5">
+            <Text className="text-sm font-semibold text-white">Set up my application</Text>
+          </TouchableOpacity>
+        </ThemedCard>
+      );
+    }
 
-  /**
-   * Prepare data for the weekly breakdown chart
-   */
-  const getWeeklyBreakdownChartData = () => {
-    return {
-      labels: weeklyBreakdown.map((week) => week.week_range),
-      datasets: [
-        {
-          data: weeklyBreakdown.map((week) => week.count || 0),
-        },
-      ],
-    };
-  };
+    if (!estimate || (!estimate.snapshot_id && !estimate.current_text)) {
+      return (
+        <ThemedCard className="mb-4">
+          <Text className="text-sm leading-5 text-text-secondary">
+            Official processing-time data is not available right now. Please check again later.
+          </Text>
+        </ThemedCard>
+      );
+    }
 
-  const renderChart = () => {
-    const chartData =
-      viewMode === 'processing_times' ? getProcessingTimesChartData() : getWaitingChartData();
-
-    const yAxisSuffix = viewMode === 'processing_times' ? ' days' : '';
-    const chartTitle =
-      viewMode === 'processing_times' ? 'Processing Times Trend' : 'P2 Waiting for ecoPR by Month';
+    const summary = summariseEstimate(estimate);
+    const userMonth = estimate.application_month;
+    // Newest application month first
+    const items: BarListItem[] = [...cohorts].reverse().map((cohort) => ({
+      key: cohort.application_month,
+      label: formatMonthYear(cohort.application_month),
+      value: cohort.status === 'estimate' ? cohort.months_left : null,
+      valueText: cohortValueText(cohort),
+      detail:
+        cohort.people_ahead !== null
+          ? `About ${cohort.people_ahead.toLocaleString('en-CA')} people ahead`
+          : undefined,
+      highlighted: cohort.application_month === userMonth,
+    }));
 
     return (
       <ThemedCard className="mb-4">
-        <View>
-          <Text className="mb-4 text-lg font-bold text-gray-800">{chartTitle}</Text>
+        <Text className="text-xs font-semibold uppercase text-text-tertiary">
+          Official IRCC estimate
+        </Text>
+        <Text className="mb-2 text-sm text-text-secondary">
+          {getProgramLabel(application.program)}
+        </Text>
+        <Text className="mb-1 text-2xl font-bold text-text-primary">{summary.headline}</Text>
+        <Text className="mb-3 text-sm leading-5 text-text-secondary">{summary.explanation}</Text>
 
-          <View className="mb-2 flex-row justify-end">
-            <ChartTypeSelector
-              currentType={timeSeriesChartType}
-              options={[
-                { value: 'line', label: 'Line Chart' },
-                { value: 'bar', label: 'Bar Chart' },
-                { value: 'area', label: 'Area Chart' },
-              ]}
-              onSelect={setTimeSeriesChartType}
-            />
-          </View>
-
-          <Text className="mb-2 text-xs text-gray-500">
-            {timeSeriesChartType === 'line' && 'Line charts better visualize trends over time'}
-            {timeSeriesChartType === 'bar' && 'Bar charts provide clear comparison between periods'}
-            {timeSeriesChartType === 'area' &&
-              'Area charts emphasize the magnitude of values over time'}
-          </Text>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            ref={chartsScrollViewRef}
-            contentContainerStyle={{ paddingHorizontal: 5 }}>
-            <View className="min-w-full">
-              {timeSeriesChartType === 'line' && (
-                <LineChart
-                  data={chartData}
-                  yAxisSuffix={yAxisSuffix}
-                  showDots
-                  isWeekly={selectedMonth !== null}
-                />
-              )}
-
-              {timeSeriesChartType === 'bar' && (
-                <BarChart
-                  data={chartData}
-                  yAxisSuffix={yAxisSuffix}
-                  isWeekly={selectedMonth !== null}
-                />
-              )}
-
-              {timeSeriesChartType === 'area' && (
-                <LineChart
-                  data={chartData}
-                  yAxisSuffix={yAxisSuffix}
-                  showDots={false}
-                  isArea
-                  isWeekly={selectedMonth !== null}
-                />
-              )}
-            </View>
-          </ScrollView>
-
-          <Text className="mt-2 text-center text-xs italic text-gray-500">
-            Swipe horizontally to view more months
-          </Text>
-
-          {viewMode === 'p2_waiting_ecopr' && (
-            <View className="mt-4">
-              <Text className="mb-2 text-center text-xs text-gray-500">
-                Select a month to see weekly breakdown
+        {(estimate.current_text || estimate.total_waiting_text) && (
+          <View className="mb-3 rounded-lg bg-snow-white p-3">
+            {!!estimate.current_text && (
+              <Text className="text-sm text-text-primary">
+                Applying today: <Text className="font-semibold">{estimate.current_text}</Text>
               </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View className="flex-row flex-wrap">
-                  {statistics
-                    .filter((stat) => stat.transition_type === 'p2-ecopr')
-                    .map((stat) => (
-                      <TouchableOpacity
-                        key={stat.month_year}
-                        onPress={() => handleMonthSelect(stat.month_year || '')}
-                        className={`m-1 rounded-full px-3 py-1 ${
-                          selectedMonth === stat.month_year ? 'bg-maple-leaf' : 'bg-gray-200'
-                        }`}>
-                        <Text
-                          className={`text-xs ${
-                            selectedMonth === stat.month_year ? 'text-white' : 'text-gray-700'
-                          }`}>
-                          {stat.month_year}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                </View>
-              </ScrollView>
-            </View>
-          )}
-        </View>
+            )}
+            {!!estimate.total_waiting_text && (
+              <Text className="mt-1 text-sm text-text-primary">
+                In the queue: <Text className="font-semibold">{estimate.total_waiting_text}</Text>
+              </Text>
+            )}
+          </View>
+        )}
+
+        {items.length > 0 && (
+          <>
+            <Text
+              className="mb-1 mt-2 text-base font-bold text-text-primary"
+              accessibilityRole="header">
+              Time left by application month
+            </Text>
+            <Text className="mb-2 text-xs leading-4 text-text-tertiary">
+              IRCC&apos;s estimate of months left to a final decision, by the month the application
+              was received.
+            </Text>
+            <BarList
+              items={items}
+              accessibilityLabel="IRCC estimate of months left to a final decision, by application month"
+            />
+          </>
+        )}
+
+        {summary.asOf && (
+          <Text className="mt-3 text-xs text-text-tertiary">
+            {summary.asOf}. Estimates, not guarantees.
+          </Text>
+        )}
+        <TouchableOpacity
+          onPress={() => Linking.openURL(OFFICIAL_SOURCES[0].url)}
+          accessibilityRole="link"
+          hitSlop={8}
+          className="mt-2 py-1">
+          <Text className="text-xs font-medium text-maple-red">
+            Source: Government of Canada, IRCC processing times
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={openProfile}
+          accessibilityRole="button"
+          hitSlop={8}
+          className="mt-1 py-1">
+          <Text className="text-xs font-medium text-maple-red">Change program or date</Text>
+        </TouchableOpacity>
       </ThemedCard>
     );
   };
 
-  const renderWeeklyBreakdown = () => {
-    if (!selectedMonth || !weeklyBreakdown.length) return null;
-
-    return (
-      <View className="mb-6 rounded-xl bg-white p-4 shadow-sm">
-        <Text className="mb-4 text-lg font-bold text-gray-800">
-          Weekly Breakdown: {selectedMonth}
-        </Text>
-
-        <ChartTypeSelector
-          currentType={weeklyChartType}
-          options={[
-            { value: 'bar', label: 'Bar' },
-            { value: 'line', label: 'Line' },
-            { value: 'horizontal', label: 'Horizontal' },
-          ]}
-          onSelect={setWeeklyChartType}
-          className="text-white"
-        />
-
-        <Text className="mb-2 text-xs text-gray-500">
-          {weeklyChartType === 'bar' && 'Bar charts effectively compare discrete time periods'}
-          {weeklyChartType === 'horizontal' &&
-            'Horizontal bars highlight differences between categories'}
-          {weeklyChartType === 'line' && 'Line charts show week-to-week progression'}
-        </Text>
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View className="min-w-full">
-            {weeklyChartType === 'line' ? (
-              <LineChart data={getWeeklyBreakdownChartData()} showDots />
-            ) : weeklyChartType === 'horizontal' ? (
-              <BarChart
-                data={{
-                  labels: getWeeklyBreakdownChartData().labels.reverse(),
-                  datasets: [
-                    {
-                      data: getWeeklyBreakdownChartData().datasets[0].data.reverse(),
-                    },
-                  ],
-                }}
-                horizontal
-                isWeekly
-              />
-            ) : (
-              <BarChart data={getWeeklyBreakdownChartData()} isWeekly />
-            )}
-          </View>
-        </ScrollView>
-      </View>
+  const renderCommunity = () => {
+    const rows = stats.filter(
+      (stat) => stat.transition_type === transition && stat.count >= MIN_SAMPLE
     );
-  };
+    const label = TRANSITIONS.find((t) => t.value === transition)?.label ?? transition;
 
-  /**
-   * Group statistics by month for card display
-   */
-  const getStatisticsByMonth = () => {
-    if (!statistics.length) return [];
+    // Newest month first: recent months are what a waiting applicant compares against
+    const items: BarListItem[] = [...rows].reverse().map((stat) => ({
+      key: `${stat.transition_type}-${stat.start_month}`,
+      label: formatMonthYear(stat.start_month),
+      value: stat.median_days,
+      valueText: `${Math.round(stat.median_days)} days`,
+      rangeStart: stat.p25_days,
+      rangeEnd: stat.p75_days,
+      detail: `Half took ${Math.round(stat.p25_days)}–${Math.round(stat.p75_days)} days · ${stat.count} reports${
+        stat.waiting_count > 0 ? ` · ${stat.waiting_count} still waiting` : ''
+      }`,
+    }));
 
-    // Create a map of month -> statistics
-    const monthMap = new Map<string, CommunityStatistic[]>();
-
-    statistics.forEach((stat) => {
-      if (stat.month_year) {
-        if (!monthMap.has(stat.month_year)) {
-          monthMap.set(stat.month_year, []);
-        }
-        monthMap.get(stat.month_year)!.push(stat);
-      }
-    });
-
-    // Sort months chronologically (newest first)
-    return Array.from(monthMap.entries())
-      .sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime())
-      .map(([month, stats]) => ({ month, statistics: stats }));
-  };
-
-  // Render error state if there's an error
-  if (error) {
     return (
-      <ScreenContent>
-        <View className="flex-1 items-center justify-center p-4">
-          <Text className="mb-2 text-lg font-bold text-red-500">{error}</Text>
-          <TouchableOpacity
-            onPress={loadStatistics}
-            className="rounded-full bg-maple-leaf px-4 py-2">
-            <Text className="font-medium text-white">Try Again</Text>
-          </TouchableOpacity>
+      <ThemedCard className="mb-4">
+        <Text className="text-xs font-semibold uppercase text-text-tertiary">
+          Reported by app users
+        </Text>
+        <Text className="mb-3 text-base font-bold text-text-primary" accessibilityRole="header">
+          How long each step took
+        </Text>
+
+        <View className="mb-3 flex-row flex-wrap" accessibilityRole="radiogroup">
+          {TRANSITIONS.map((option) => {
+            const selected = option.value === transition;
+            return (
+              <TouchableOpacity
+                key={option.value}
+                onPress={() => setTransition(option.value)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                className={`mb-2 mr-2 min-h-[44px] justify-center rounded-full border px-4 ${
+                  selected ? 'border-maple-red bg-maple-red' : 'border-frost bg-white'
+                }`}>
+                <Text
+                  className={`text-sm font-medium ${selected ? 'text-white' : 'text-text-primary'}`}>
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
-      </ScreenContent>
-    );
-  }
 
-  // Add loading state rendering
+        {items.length === 0 ? (
+          <View className="items-center py-6">
+            <Text className="mb-1 text-base font-semibold text-text-primary">
+              Not enough reports yet
+            </Text>
+            <Text className="px-2 text-center text-sm leading-5 text-text-secondary">
+              {label} times appear once at least {MIN_SAMPLE} people who started this step in the
+              same month have reported finishing it. Keeping your timeline up to date helps.
+            </Text>
+          </View>
+        ) : (
+          <>
+            <Text className="mb-2 text-xs leading-4 text-text-tertiary">
+              Median days for {label}, by the month the step started. The darker band is the middle
+              half of reports.
+            </Text>
+            <BarList
+              items={items}
+              accessibilityLabel={`Median days for ${label}, by the month the step started`}
+            />
+            <Text className="mt-3 text-xs leading-4 text-text-tertiary">
+              Recent months only count people who have already finished, so they can look faster
+              than they will turn out. {COMMUNITY_DATA_NOTICE}
+            </Text>
+          </>
+        )}
+      </ThemedCard>
+    );
+  };
+
   if (loading) {
     return (
       <ScreenContent>
-        <View className="flex-1 items-center justify-center p-4">
-          <Text className="text-lg font-medium text-gray-700">Loading statistics...</Text>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#D10024" />
+          <Text className="mt-4 text-text-secondary">Loading statistics...</Text>
         </View>
       </ScreenContent>
     );
@@ -467,52 +306,49 @@ export default function StatisticsScreen() {
 
   return (
     <ScreenContent>
-      <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
-        <Animated.View style={{ opacity: fadeAnim }}>
-          <View className="mb-4 flex-row items-center justify-between">
-            <Text className="text-2xl font-bold text-gray-800">Community Statistics</Text>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        className="flex-1"
+        contentContainerStyle={{ paddingVertical: 24 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              load();
+            }}
+            tintColor="#D10024"
+          />
+        }>
+        <DevMockToggle />
+
+        <Text className="mb-4 text-2xl font-bold text-text-primary" accessibilityRole="header">
+          Statistics
+        </Text>
+
+        {error ? (
+          <ThemedCard className="mb-4 items-center py-8">
+            <Text className="mb-1 text-base font-semibold text-text-primary">
+              Couldn&apos;t load statistics
+            </Text>
+            <Text className="mb-4 text-center text-sm text-text-secondary">
+              Check your connection and try again.
+            </Text>
             <TouchableOpacity
-              onPress={toggleMockData}
-              className={`rounded-full px-3 py-1 ${useMockData ? 'bg-maple-leaf' : 'bg-gray-200'}`}>
-              <Text
-                className={`text-xs font-medium ${useMockData ? 'text-white' : 'text-gray-700'}`}>
-                {useMockData ? 'Using Mock Data' : 'Use Mock Data'}
-              </Text>
+              onPress={load}
+              accessibilityRole="button"
+              className="min-h-[44px] justify-center rounded-full bg-maple-red px-5">
+              <Text className="font-medium text-white">Try again</Text>
             </TouchableOpacity>
-          </View>
+          </ThemedCard>
+        ) : (
+          <>
+            {renderOfficial()}
+            {renderCommunity()}
+          </>
+        )}
 
-          <View className="mb-4">
-            <ChartTypeSelector currentType={viewMode} options={VIEW_MODES} onSelect={setViewMode} />
-          </View>
-
-          {/* Transition Type Selector */}
-          {viewMode === 'processing_times' && (
-            <View className="mb-4">
-              <Text className="mb-2 text-sm font-medium text-gray-700">
-                Filter by Transition Type
-              </Text>
-              <ChartTypeSelector
-                currentType={selectedTransitionType || 'all'}
-                options={TRANSITION_TYPES.map((type) => ({
-                  value: type.value || 'all',
-                  label: type.label,
-                }))}
-                onSelect={(value) => setSelectedTransitionType(value === 'all' ? undefined : value)}
-              />
-            </View>
-          )}
-
-          {renderChart()}
-          {renderWeeklyBreakdown()}
-
-          {/* Monthly Statistics Cards */}
-          <View className="mb-6 mt-6">
-            <Text className="mb-4 text-lg font-bold text-gray-800">Monthly Statistics</Text>
-            {getStatisticsByMonth().map(({ month, statistics: monthStats }) => (
-              <MonthlyStatisticsGroup key={month} month={month} statistics={monthStats} />
-            ))}
-          </View>
-        </Animated.View>
+        <Disclaimer withEstimatesNotice className="mb-4 px-2" />
       </ScrollView>
     </ScreenContent>
   );

@@ -4,14 +4,11 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 
 import AddEntryScreen from '../screens/add-entry-screen';
+import ApplicationProfileScreen from '../screens/application-profile-screen';
 import HomeScreen from '../screens/home-screen';
-import MockDataDemo from '../screens/mock-data-demo';
+import SettingsScreen from '../screens/settings-screen';
 import StatisticsScreen from '../screens/statistics-screen';
-import { AuthState, RootStackParamList, TabsParamList } from '../types';
-
-interface AppNavigatorProps {
-  authState: AuthState;
-}
+import { RootStackParamList, TabsParamList } from '../types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabsParamList>();
@@ -30,11 +27,13 @@ const TabsNavigator = () => {
             iconName = focused ? 'home' : 'home-outline';
           } else if (route.name === 'StatisticsTab') {
             iconName = focused ? 'bar-chart' : 'bar-chart-outline';
+          } else if (route.name === 'SettingsTab') {
+            iconName = focused ? 'settings' : 'settings-outline';
           }
 
           return <Ionicons name={iconName} size={size} color={color} />;
         },
-        tabBarActiveTintColor: '#FF1E38',
+        tabBarActiveTintColor: '#D10024',
         tabBarInactiveTintColor: '#64748b',
         headerShown: false,
       })}>
@@ -44,6 +43,7 @@ const TabsNavigator = () => {
         component={StatisticsScreen}
         options={{ title: 'Statistics' }}
       />
+      <Tab.Screen name="SettingsTab" component={SettingsScreen} options={{ title: 'Settings' }} />
     </Tab.Navigator>
   );
 };
@@ -52,7 +52,7 @@ const TabsNavigator = () => {
  * Main application navigator component
  * Sets up the stack navigation structure
  */
-export function AppNavigator({ authState }: AppNavigatorProps) {
+export function AppNavigator() {
   return (
     <Stack.Navigator
       initialRouteName="Main"
@@ -82,13 +82,25 @@ export function AppNavigator({ authState }: AppNavigatorProps) {
         }}
       />
       <Stack.Screen
-        name="MockDataDemo"
-        component={MockDataDemo}
+        name="ApplicationProfile"
+        component={ApplicationProfileScreen}
         options={{
-          title: 'UI Components Demo',
-          animation: 'slide_from_right',
+          headerShown: false,
+          presentation: 'modal',
+          animation: 'slide_from_bottom',
         }}
       />
+      {/* Development only: UI demo screen fed by mock data. Not bundled in release. */}
+      {__DEV__ && (
+        <Stack.Screen
+          name="MockDataDemo"
+          getComponent={() => require('../dev/mock-data-demo').default}
+          options={{
+            title: 'UI Components Demo (dev)',
+            animation: 'slide_from_right',
+          }}
+        />
+      )}
     </Stack.Navigator>
   );
 }

@@ -6,12 +6,14 @@ import { Animated, Text, TouchableOpacity, View } from 'react-native';
 import { colors } from '../constants/colors';
 import {
   ENTRY_TYPE_ICONS,
-  getDaysAgo,
   getMilestoneGradient,
   getMilestoneName,
 } from '../constants/milestone-utils';
 import { EntryType, TimelineEntry } from '../types';
+import { daysSince, formatDisplayDate, toDateOnly } from '../utils/dates';
+import { stepDurations } from '../utils/insights';
 import { ThemedCard } from './themed-card';
+
 // Constants for consistent layout
 const DOT_SIZE = 36;
 const CONNECTOR_WIDTH = 2;
@@ -47,6 +49,12 @@ export const ProgressSummary = ({
 
   // Edit mode state
   const [editMode, setEditMode] = useState(false);
+  // With nothing left to edit (e.g. the last entry was deleted) leave edit
+  // mode, so the Add buttons come back. Adjusting state during render is the
+  // React-recommended way to reset state when a prop changes.
+  if (editMode && entries.length === 0) {
+    setEditMode(false);
+  }
 
   // Define the fixed order of milestones in the journey - ordered from top to bottom
   const milestones: EntryType[] = [
@@ -62,6 +70,40 @@ export const ProgressSummary = ({
     'ecopr',
     'pr_card',
   ];
+
+  // Optional milestones are only listed once the user has recorded them
+  const optionalMilestones: EntryType[] = [
+    'medicals_request',
+    'background_start',
+    'additional_docs',
+  ];
+
+  // Fixed display order for every milestone type
+  const displayOrder: EntryType[] = [
+    'submission',
+    'aor',
+    'biometrics_request',
+    'biometrics_complete',
+    'medicals_request',
+    'medicals_complete',
+    'background_start',
+    'background_complete',
+    'additional_docs',
+    'p1',
+    'p2',
+    'ecopr',
+    'pr_card',
+  ];
+
+  const hasEntry = (milestone: EntryType): boolean =>
+    entries.some((entry) => entry.entry_type === milestone);
+
+  const displayMilestones = displayOrder.filter(
+    (milestone) => !optionalMilestones.includes(milestone) || hasEntry(milestone)
+  );
+
+  // Days each recorded milestone came after the previous recorded one
+  const durations = stepDurations(entries, displayOrder);
 
   // Get the latest milestone stage achieved
   const getCompletedMilestoneIndex = (): number => {
@@ -119,50 +161,14 @@ export const ProgressSummary = ({
         useNativeDriver: true,
       }),
     ]).start();
+    // Animated values are stable refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress]);
 
-  // Get the date for a specific milestone if it exists
+  // Get the display date for a specific milestone if it exists
   const getMilestoneDate = (milestone: EntryType): string | null => {
     const entry = entries.find((e) => e.entry_type === milestone);
-    if (!entry) return null;
-
-    // Make sure we're using entry_date (the date the milestone was received)
-    if (!entry.entry_date) {
-      console.warn('Entry missing entry_date', { milestone });
-      return null;
-    }
-
-    try {
-      // For ISO format dates (YYYY-MM-DD)
-      if (entry.entry_date.match(/^\d{4}-\d{2}-\d{2}$/)) {
-        const [year, month, day] = entry.entry_date.split('-').map((num) => parseInt(num, 10));
-        // Create date in UTC to avoid timezone issues
-        const date = new Date(Date.UTC(year, month - 1, day));
-
-        return date.toLocaleDateString('en-CA', {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-          timeZone: 'UTC', // Ensure display in UTC
-        });
-      }
-
-      // For other date formats
-      const date = new Date(entry.entry_date);
-      if (isNaN(date.getTime())) {
-        console.warn('Invalid entry date format', { date: entry.entry_date, milestone });
-        return null;
-      }
-
-      return date.toLocaleDateString('en-CA', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      });
-    } catch (error) {
-      console.warn('Error formatting milestone date', { error, milestone });
-      return null;
-    }
+    return entry ? formatDisplayDate(entry.entry_date) : null;
   };
 
   // Get gradient colors for milestone
@@ -172,26 +178,6 @@ export const ProgressSummary = ({
   ): readonly [string, string] => {
     const isCompleted = index <= completedIndex;
     return getMilestoneGradient(milestone, isCompleted);
-  };
-
-  // Check if a milestone is a completion stage for a two-stage process
-  const isCompletionStage = (milestone: EntryType): boolean => {
-    return ['biometrics_complete', 'medicals_complete', 'background_complete'].includes(milestone);
-  };
-
-  // Check if the previous stage has been completed for a completion stage
-  const isPreviousStageComplete = (milestone: EntryType, index: number): boolean => {
-    // Map completion stages to their prerequisite request stages
-    const stageMap: Partial<Record<EntryType, EntryType>> = {
-      biometrics_complete: 'biometrics_request',
-    };
-
-    // Check if the prerequisite stage exists in the entries
-    if (stageMap[milestone]) {
-      return entries.some((entry) => entry.entry_type === stageMap[milestone]);
-    }
-
-    return true;
   };
 
   // Add useCallback for the onAddEntry handler to prevent unnecessary re-renders
@@ -214,36 +200,34 @@ export const ProgressSummary = ({
     [onEditEntry]
   );
 
-  // Check if we should show the add button for a specific milestone
-  const shouldShowAddButton = (index: number, milestone: EntryType): boolean => {
-    if (!onAddEntry) return false;
+  // Any milestone without an entry can be added, in any order
+  const shouldShowAddButton = (milestone: EntryType): boolean => {
+    if (!onAddEntry || editMode) return false;
+    return !hasEntry(milestone);
+  };
 
-    // Don't show add button in edit mode
-    if (editMode) return false;
-
-    // Special handling for two-stage milestones
-    if (isCompletionStage(milestone)) {
-      // For biometrics_complete, only show add button if biometrics_request exists
-      if (milestone === 'biometrics_complete') {
-        return (
-          !entries.some((entry) => entry.entry_type === milestone) &&
-          entries.some((entry) => entry.entry_type === 'biometrics_request')
-        );
-      }
-
-      // For medicals_complete and background_complete, they can be added directly
-      // but only if they're the next logical step in the timeline
-      // AND they don't already exist in entries
-      return (
-        !entries.some((entry) => entry.entry_type === milestone) && index === completedIndex + 1
-      );
+  // One line describing the furthest step recorded. Wording avoids promising
+  // what comes next: real files reach medicals, biometrics and background
+  // checks in different orders.
+  const getStatusMessage = (): string => {
+    if (completedIndex === -1) {
+      return entries.length > 0
+        ? 'Add your submission or AOR date to track your progress.'
+        : 'Add your first milestone to start your timeline.';
     }
-
-    // For first milestone when no entries exist
-    if (emptyState && index === 0) return true;
-
-    // For the next logical milestone after the last completed one
-    return index === completedIndex + 1;
+    const messages: Partial<Record<EntryType, string>> = {
+      submission: 'Application submitted. Next is usually the acknowledgement of receipt (AOR).',
+      aor: 'AOR received. Your application is in processing.',
+      biometrics_request: 'Biometrics requested. Book your appointment.',
+      biometrics_complete: 'Biometrics done. Your application is in processing.',
+      medicals_complete: 'Medical exam passed. Your application is in processing.',
+      background_complete: 'Background check completed. Waiting for the PR portal emails.',
+      p1: 'P1 received. Waiting for the P2 portal email.',
+      p2: 'P2 received. Waiting for your eCOPR.',
+      ecopr: 'eCOPR received. You are a permanent resident. Waiting for your PR card.',
+      pr_card: 'PR card received. Your journey is complete.',
+    };
+    return messages[milestones[completedIndex]] ?? '';
   };
 
   // Get a motivating message based on the completion percentage
@@ -255,6 +239,15 @@ export const ProgressSummary = ({
     if (progress < 1) return 'The finish line is in sight!';
     return 'Congratulations on completing your PR journey!';
   };
+
+  // Keep the edit-button animations in step when edit mode ends without the toggle
+  useEffect(() => {
+    if (!editMode) {
+      editButtonOpacity.setValue(0);
+      editButtonScale.setValue(0);
+      editToggleRotate.setValue(0);
+    }
+  }, [editMode, editButtonOpacity, editButtonScale, editToggleRotate]);
 
   // Toggle edit mode with animations
   const toggleEditMode = () => {
@@ -305,14 +298,10 @@ export const ProgressSummary = ({
         <View className="mb-3 flex-row items-center justify-between">
           <Text className="text-lg font-bold text-[#1e293b]">Your PR Journey</Text>
           <View className="flex-row items-center">
-            <View className="overflow-hidden rounded-2xl shadow-sm">
-              <LinearGradient
-                colors={['rgba(255, 4, 33, 0.644)', '#ee8989ac']}
-                style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
-                <Text className="text-sm font-semibold text-white">
-                  {Math.round(progress * 100)}% Complete
-                </Text>
-              </LinearGradient>
+            <View className="rounded-2xl bg-maple-red px-3 py-1.5">
+              <Text className="text-sm font-semibold text-white">
+                Step {Math.max(completedIndex + 1, 0)} of {milestones.length}
+              </Text>
             </View>
           </View>
         </View>
@@ -338,260 +327,225 @@ export const ProgressSummary = ({
               paddingVertical: 14,
             }}>
             <Text className="text-center text-sm font-medium text-[#1e293b]">
-              {completedIndex === -1 && 'Start tracking your PR journey!'}
-              {completedIndex === 0 && 'Application submitted! Waiting for AOR.'}
-              {completedIndex === 1 && 'AOR received! Waiting for biometrics request.'}
-              {completedIndex === 2 && 'Biometrics requested! Schedule your appointment.'}
-              {completedIndex === 3 && 'Biometrics completed! Waiting for medical exam clearance.'}
-              {completedIndex === 4 &&
-                'Medical exam passed! Waiting for background check clearance.'}
-              {completedIndex === 5 && 'Background check cleared! Waiting for portal access.'}
-              {completedIndex === 6 && 'P1 access granted! Waiting for P2 portal access.'}
-              {completedIndex === 7 && 'P2 access granted! Waiting for ecoPR.'}
-              {completedIndex === 8 && 'ecoPR received! Waiting for PR Card.'}
-              {completedIndex === 9 && "Congratulations! You've completed your PR journey."}
+              {getStatusMessage()}
             </Text>
           </LinearGradient>
         </View>
 
         {/* Milestone timeline with enhanced visuals - vertical layout */}
         <View className="mt-1">
-          {/* Create a sorted array of milestones based on their actual completion dates */}
-          {entries.length > 0
-            ? milestones
-                .filter((milestone) => {
-                  // Skip completion stages if the request stage hasn't been completed
-                  if (
-                    isCompletionStage(milestone) &&
-                    !isPreviousStageComplete(milestone, milestones.indexOf(milestone))
-                  ) {
-                    return false;
-                  }
-                  return true;
-                })
-                .sort((a, b) => {
-                  // First check if both milestones have entries
-                  const entryA = entries.find((e) => e.entry_type === a);
-                  const entryB = entries.find((e) => e.entry_type === b);
+          {displayMilestones.map((milestone, index) => {
+            const sequenceIndex = milestones.indexOf(milestone);
+            // Completed means the user recorded it, not that a later step exists
+            const isCompleted = hasEntry(milestone);
+            // The next core milestone after the furthest one recorded
+            const isNextPending =
+              !isCompleted && sequenceIndex !== -1 && sequenceIndex === completedIndex + 1;
+            const isSkipped =
+              !isCompleted && sequenceIndex !== -1 && sequenceIndex < completedIndex;
+            const gradientColors = getMilestoneGradient(milestone, isCompleted);
 
-                  // If both have entries, sort by date
-                  if (entryA && entryB) {
-                    const dateA = entryA.entry_date ? new Date(entryA.entry_date).getTime() : 0;
-                    const dateB = entryB.entry_date ? new Date(entryB.entry_date).getTime() : 0;
+            const milestoneDate = getMilestoneDate(milestone);
 
-                    if (dateA !== dateB) {
-                      return dateA - dateB; // Sort chronologically (earliest first)
-                    }
-                  }
+            // Get the entry for this milestone if it exists
+            const entry = getEntryForMilestone(milestone);
+            const entryDay = entry ? toDateOnly(entry.entry_date) : null;
+            const daysAgo = entryDay ? daysSince(entryDay) : null;
 
-                  // If entries don't have dates or dates are equal, fall back to sequence order
-                  return milestones.indexOf(a) - milestones.indexOf(b);
-                })
-                .map((milestone, index) => {
-                  // Determine if this milestone is completed
-                  const isCompleted = milestones.indexOf(milestone) <= completedIndex;
-                  // Determine if this is the next pending milestone
-                  const isNextPending = milestones.indexOf(milestone) === completedIndex + 1;
-                  // Get gradient colors
-                  const gradientColors = getGradientForMilestone(
-                    milestone,
-                    milestones.indexOf(milestone)
-                  );
+            return (
+              <View key={milestone} className="relative pb-0">
+                {/* Connecting line to previous milestone */}
+                {index > 0 && (
+                  <View
+                    className="absolute z-10 w-[2px] overflow-hidden"
+                    style={{
+                      top: -CONNECTOR_HEIGHT,
+                      left: TIMELINE_LEFT_MARGIN + DOT_SIZE / 2 - CONNECTOR_WIDTH / 2,
+                      height: CONNECTOR_HEIGHT * 1.65,
+                      opacity: isCompleted ? 1 : 0.4,
+                    }}>
+                    <LinearGradient
+                      colors={[index > 0 ? '#d1d5db' : '#d1d5db', gradientColors[0]]}
+                      start={{ x: 0.5, y: 0 }}
+                      end={{ x: 0.5, y: 1 }}
+                      style={{ height: '100%', width: '100%' }}
+                    />
+                  </View>
+                )}
 
-                  // Get milestone date and calculate days ago
-                  const milestoneDate = getMilestoneDate(milestone);
-                  const daysAgo = milestoneDate ? getDaysAgo(milestoneDate) : 0;
+                <View className="mb-2.5 flex-row items-center">
+                  {/* Milestone circle with icon and gradient */}
+                  <View
+                    className={`z-10 ml-0 mr-2.5 mt-0 ${isCompleted || isNextPending ? 'opacity-100' : 'opacity-60'}`}>
+                    <View className="overflow-hidden rounded-[18px]">
+                      <LinearGradient
+                        colors={gradientColors}
+                        style={{
+                          width: 36,
+                          height: 36,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          shadowColor: '#000',
+                          shadowOpacity: 0.2,
+                          shadowOffset: { width: 0, height: 2 },
+                          shadowRadius: 4,
+                          elevation: 4,
+                        }}>
+                        <Ionicons name={ENTRY_TYPE_ICONS[milestone]} size={20} color="#FFFFFF" />
+                      </LinearGradient>
+                    </View>
 
-                  // Get the entry for this milestone if it exists
-                  const entry = getEntryForMilestone(milestone);
+                    {/* Checkmark badge for completed milestones - moved outside overflow container */}
+                    {isCompleted && (
+                      <View className="elevation-2 absolute -bottom-[3px] -right-[3px] h-4 w-4 items-center justify-center rounded-full bg-[#22c55e] shadow shadow-black/20">
+                        <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                      </View>
+                    )}
+                  </View>
 
-                  return (
-                    <View key={milestone} className="relative pb-0">
-                      {/* Connecting line to previous milestone */}
-                      {index > 0 && (
-                        <View
-                          className="absolute z-10 w-[2px] overflow-hidden"
-                          style={{
-                            top: -CONNECTOR_HEIGHT,
-                            left: TIMELINE_LEFT_MARGIN + DOT_SIZE / 2 - CONNECTOR_WIDTH / 2,
-                            height: CONNECTOR_HEIGHT * 1.65,
-                            opacity: isCompleted ? 1 : 0.4,
-                          }}>
-                          <LinearGradient
-                            colors={[index > 0 ? '#d1d5db' : '#d1d5db', gradientColors[0]]}
-                            start={{ x: 0.5, y: 0 }}
-                            end={{ x: 0.5, y: 1 }}
-                            style={{ height: '100%', width: '100%' }}
-                          />
-                        </View>
-                      )}
+                  {/* Milestone content card - ensure background color is applied */}
+                  <View
+                    className={`elevation-2 flex-1 rounded-[14px] border border-[#f1f5f9] p-3 shadow ${isCompleted || isNextPending ? 'opacity-100' : 'opacity-100'}`}
+                    style={{
+                      backgroundColor: isCompleted ? `${gradientColors[0]}10` : 'white', // Increased opacity to 10 (6.25%)
+                      shadowColor: isCompleted ? gradientColors[0] : '#000000',
+                      shadowOpacity: isCompleted ? 0.15 : 0.05,
+                      shadowOffset: { width: 0, height: 2 },
+                      shadowRadius: 4,
+                    }}>
+                    <View className="flex-row items-center justify-between">
+                      <View className="flex-1">
+                        <Text
+                          className={`text-sm ${isCompleted ? 'font-semibold text-[#1e293b]' : 'font-medium text-[#475569]'}`}>
+                          {getMilestoneName(milestone)}
+                        </Text>
 
-                      <View className="mb-2.5 flex-row items-center">
-                        {/* Milestone circle with icon and gradient */}
-                        <View
-                          className={`z-10 ml-0 mr-2.5 mt-0 ${isCompleted || isNextPending ? 'opacity-100' : 'opacity-60'}`}>
-                          <View className="overflow-hidden rounded-[18px]">
-                            <LinearGradient
-                              colors={gradientColors}
-                              style={{
-                                width: 36,
-                                height: 36,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                shadowColor: '#000',
-                                shadowOpacity: 0.2,
-                                shadowOffset: { width: 0, height: 2 },
-                                shadowRadius: 4,
-                                elevation: 4,
-                              }}>
-                              <Ionicons
-                                name={ENTRY_TYPE_ICONS[milestone]}
-                                size={20}
-                                color="#FFFFFF"
-                              />
-                            </LinearGradient>
-                          </View>
+                        {milestoneDate ? (
+                          <Text className="mt-0.5 text-xs text-[#64748b]">{milestoneDate}</Text>
+                        ) : (
+                          <Text className="mt-0.5 text-xs text-[#64748b]">
+                            {isCompleted
+                              ? 'Completed'
+                              : isNextPending
+                                ? 'Next step'
+                                : isSkipped
+                                  ? 'Not recorded'
+                                  : 'Pending'}
+                          </Text>
+                        )}
 
-                          {/* Checkmark badge for completed milestones - moved outside overflow container */}
-                          {isCompleted && (
-                            <View className="elevation-2 absolute -bottom-[3px] -right-[3px] h-4 w-4 items-center justify-center rounded-full bg-[#22c55e] shadow shadow-black/20">
-                              <Ionicons name="checkmark" size={12} color="#FFFFFF" />
-                            </View>
-                          )}
-                        </View>
+                        {durations[milestone] && (
+                          <Text className="mt-0.5 text-xs font-medium text-[#475569]">
+                            {durations[milestone]!.days}{' '}
+                            {durations[milestone]!.days === 1 ? 'day' : 'days'} after{' '}
+                            {getMilestoneName(durations[milestone]!.after)}
+                          </Text>
+                        )}
 
-                        {/* Milestone content card - ensure background color is applied */}
-                        <View
-                          className={`elevation-2 flex-1 rounded-[14px] border border-[#f1f5f9] p-3 shadow ${isCompleted || isNextPending ? 'opacity-100' : 'opacity-70'}`}
-                          style={{
-                            backgroundColor: isCompleted ? `${gradientColors[0]}10` : 'white', // Increased opacity to 10 (6.25%)
-                            shadowColor: isCompleted ? gradientColors[0] : '#000000',
-                            shadowOpacity: isCompleted ? 0.15 : 0.05,
-                            shadowOffset: { width: 0, height: 2 },
-                            shadowRadius: 4,
-                          }}>
-                          <View className="flex-row items-center justify-between">
-                            <View className="flex-1">
-                              <Text
-                                className={`text-sm ${isCompleted ? 'font-semibold text-[#1e293b]' : 'font-medium text-[#475569]'}`}>
-                                {getMilestoneName(milestone)}
-                              </Text>
-
-                              {milestoneDate ? (
-                                <Text className="mt-0.5 text-xs text-[#64748b]">
-                                  {milestoneDate}
-                                </Text>
-                              ) : (
-                                <Text className="mt-0.5 text-xs text-[#94a3b8]">
-                                  {isCompleted
-                                    ? 'Completed'
-                                    : isNextPending
-                                      ? 'Next Step'
-                                      : 'Pending'}
-                                </Text>
-                              )}
-                            </View>
-
-                            {/* Days ago counter - only show for completed milestones with a date */}
-                            {isCompleted && milestoneDate && !editMode && (
-                              <View className="min-w-[45px] items-center pl-2">
-                                <Text className="text-primary text-lg font-bold leading-[20px]">
-                                  {daysAgo}
-                                </Text>
-                                <Text className="text-secondary text-[8px] leading-[10px]">
-                                  {daysAgo === 1 ? 'day ago' : 'days ago'}
-                                </Text>
-                              </View>
-                            )}
-
-                            {/* Edit button - only show in edit mode for completed milestones */}
-                            {editMode && canEditMilestone(milestone) && entry && (
-                              <Animated.View
-                                style={{
-                                  opacity: editButtonOpacity,
-                                  transform: [{ scale: editButtonScale }],
-                                }}>
-                                <TouchableOpacity
-                                  onPress={() => handleEditEntry(entry)}
-                                  className="elevation-1">
-                                  <View
-                                    className="flex-row items-center rounded-2xl border-[1px] border-maple-red bg-transparent px-3 py-1.5"
-                                    style={{
-                                      shadowColor: colors.maple.red,
-                                      shadowOpacity: 0.1,
-                                      shadowOffset: { width: 0, height: 1 },
-                                      shadowRadius: 2,
-                                      elevation: 1,
-                                    }}>
-                                    <Ionicons
-                                      name="pencil-outline"
-                                      size={16}
-                                      color={colors.maple.red}
-                                    />
-                                    <Text className="ml-1 text-sm font-medium text-maple-red">
-                                      Edit
-                                    </Text>
-                                  </View>
-                                </TouchableOpacity>
-                              </Animated.View>
-                            )}
-
-                            {/* Add button for the next milestone */}
-                            {shouldShowAddButton(index, milestone) && (
-                              <TouchableOpacity
-                                onPress={() => handleAddEntry(milestone)}
-                                className="elevation-3 shadow-md shadow-[#FF1E38]/20">
-                                <View className="overflow-hidden rounded-2xl">
-                                  <LinearGradient
-                                    colors={['#FF1E38', '#E01730']}
-                                    style={{
-                                      flexDirection: 'row',
-                                      alignItems: 'center',
-                                      paddingHorizontal: 12,
-                                      paddingVertical: 6,
-                                      shadowColor: '#FF1E38',
-                                      shadowOpacity: 0.2,
-                                      shadowOffset: { width: 0, height: 2 },
-                                      shadowRadius: 3,
-                                      elevation: 3,
-                                    }}>
-                                    <Ionicons name="add-circle-outline" size={16} color="#FFFFFF" />
-                                    <Text className="ml-1 text-sm font-medium text-white">Add</Text>
-                                  </LinearGradient>
-                                </View>
-                              </TouchableOpacity>
-                            )}
-                          </View>
-                        </View>
+                        {!!entry?.notes && (
+                          <Text className="mt-1 text-xs text-[#64748b]" numberOfLines={3}>
+                            {entry.notes}
+                          </Text>
+                        )}
                       </View>
 
-                      {/* Connecting line to next milestone */}
-                      {index < milestones.length - 1 && (
+                      {/* Days ago counter - only show for completed milestones with a date */}
+                      {isCompleted && daysAgo !== null && !editMode && (
                         <View
-                          className="absolute z-10 w-[2px] overflow-hidden rounded-full"
-                          style={{
-                            top: DOT_SIZE + 10,
-                            left: TIMELINE_LEFT_MARGIN + DOT_SIZE / 2 - CONNECTOR_WIDTH / 2,
-                            height: CONNECTOR_HEIGHT / 2,
-                            opacity: isCompleted ? 1 : 0.4,
-                          }}>
-                          <LinearGradient
-                            colors={[gradientColors[1], '#d1d5db']}
-                            start={{ x: 0.5, y: 0 }}
-                            end={{ x: 0.5, y: 1 }}
-                            style={{ height: '100%', width: '100%' }}
-                          />
+                          className="min-w-[45px] items-center pl-2"
+                          accessible
+                          accessibilityLabel={`${daysAgo} ${daysAgo === 1 ? 'day' : 'days'} ago`}>
+                          <Text className="text-lg font-bold leading-[20px] text-text-primary">
+                            {daysAgo}
+                          </Text>
+                          <Text className="text-[10px] leading-[12px] text-text-secondary">
+                            {daysAgo === 1 ? 'day ago' : 'days ago'}
+                          </Text>
                         </View>
                       )}
+
+                      {/* Edit button - only show in edit mode for completed milestones */}
+                      {editMode && canEditMilestone(milestone) && entry && (
+                        <Animated.View
+                          style={{
+                            opacity: editButtonOpacity,
+                            transform: [{ scale: editButtonScale }],
+                          }}>
+                          <TouchableOpacity
+                            onPress={() => handleEditEntry(entry)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Edit ${getMilestoneName(milestone)}`}
+                            hitSlop={8}
+                            className="elevation-1">
+                            <View
+                              className="flex-row items-center rounded-2xl border-[1px] border-maple-red bg-transparent px-3 py-1.5"
+                              style={{
+                                shadowColor: colors.maple.red,
+                                shadowOpacity: 0.1,
+                                shadowOffset: { width: 0, height: 1 },
+                                shadowRadius: 2,
+                                elevation: 1,
+                              }}>
+                              <Ionicons name="pencil-outline" size={16} color={colors.maple.red} />
+                              <Text className="ml-1 text-sm font-medium text-maple-red">Edit</Text>
+                            </View>
+                          </TouchableOpacity>
+                        </Animated.View>
+                      )}
+
+                      {/* Add button: prominent for the next step, quiet for the rest */}
+                      {shouldShowAddButton(milestone) && (
+                        <TouchableOpacity
+                          onPress={() => handleAddEntry(milestone)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Add ${getMilestoneName(milestone)}`}
+                          hitSlop={8}>
+                          {isNextPending || (emptyState && index === 0) ? (
+                            <View className="flex-row items-center rounded-2xl bg-maple-red px-3 py-2">
+                              <Ionicons name="add-circle-outline" size={16} color="#FFFFFF" />
+                              <Text className="ml-1 text-sm font-medium text-white">Add</Text>
+                            </View>
+                          ) : (
+                            <View className="flex-row items-center rounded-2xl border border-[#cbd5e1] bg-white px-3 py-2">
+                              <Ionicons name="add" size={16} color="#475569" />
+                              <Text className="ml-1 text-sm font-medium text-[#475569]">Add</Text>
+                            </View>
+                          )}
+                        </TouchableOpacity>
+                      )}
                     </View>
-                  );
-                })
-            : null}
+                  </View>
+                </View>
+
+                {/* Connecting line to next milestone */}
+                {index < displayMilestones.length - 1 && (
+                  <View
+                    className="absolute z-10 w-[2px] overflow-hidden rounded-full"
+                    style={{
+                      top: DOT_SIZE + 10,
+                      left: TIMELINE_LEFT_MARGIN + DOT_SIZE / 2 - CONNECTOR_WIDTH / 2,
+                      height: CONNECTOR_HEIGHT / 2,
+                      opacity: isCompleted ? 1 : 0.4,
+                    }}>
+                    <LinearGradient
+                      colors={[gradientColors[1], '#d1d5db']}
+                      start={{ x: 0.5, y: 0 }}
+                      end={{ x: 0.5, y: 1 }}
+                      style={{ height: '100%', width: '100%' }}
+                    />
+                  </View>
+                )}
+              </View>
+            );
+          })}
         </View>
 
         {/* Edit mode toggle button at the bottom - alternative way to toggle edit mode */}
         {entries.length > 0 && onEditEntry && (
-          <TouchableOpacity onPress={toggleEditMode} className="mt-4 self-center">
+          <TouchableOpacity
+            onPress={toggleEditMode}
+            accessibilityRole="button"
+            className="mt-4 self-center">
             <View
               className={`flex-row items-center rounded-2xl border-[1.5px] border-maple-red ${editMode ? 'bg-maple-red/5' : 'bg-white'} px-4 py-2 shadow-sm`}
               style={{

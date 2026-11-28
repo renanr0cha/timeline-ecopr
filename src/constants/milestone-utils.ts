@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 
 import { EntryType } from '../types';
+import { daysSince, formatDateOnly, toDateOnly } from '../utils/dates';
 
 /**
  * Maps entry types to their icon names from Ionicons
@@ -21,73 +22,38 @@ export const ENTRY_TYPE_ICONS: Record<EntryType, keyof typeof Ionicons.glyphMap>
   pr_card: 'card-outline',
 };
 
+const MONTH_INDEX: Record<string, number> = {
+  Jan: 0,
+  Feb: 1,
+  Mar: 2,
+  Apr: 3,
+  May: 4,
+  Jun: 5,
+  Jul: 6,
+  Aug: 7,
+  Sep: 8,
+  Oct: 9,
+  Nov: 10,
+  Dec: 11,
+};
+
 /**
- * Calculate how many days ago a date was
+ * Calculate how many calendar days ago a date was.
+ * Accepts `YYYY-MM-DD` (or an ISO timestamp) and the display format "Nov 7, 2024".
  */
 export const getDaysAgo = (dateString: string): number => {
   if (!dateString) return 0;
 
-  try {
-    // Parse the date string manually for more reliability
-    // Handle formats like "Nov 7, 2024" or ISO date strings
-    let entryDate: Date;
-
-    if (dateString.match(/^[A-Za-z]{3}\s\d{1,2},\s\d{4}$/)) {
-      // For format like "Nov 7, 2024"
-      const parts = dateString.split(/[\s,]+/); // Split by space or comma
-      const month = parts[0];
-      const day = parseInt(parts[1], 10);
-      const year = parseInt(parts[2], 10);
-
-      // Map month abbreviation to month number (0-based)
-      const monthMap: Record<string, number> = {
-        Jan: 0,
-        Feb: 1,
-        Mar: 2,
-        Apr: 3,
-        May: 4,
-        Jun: 5,
-        Jul: 6,
-        Aug: 7,
-        Sep: 8,
-        Oct: 9,
-        Nov: 10,
-        Dec: 11,
-      };
-
-      entryDate = new Date(year, monthMap[month], day);
-    } else if (dateString.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      // For ISO format dates like "2023-07-15"
-      // Parse using UTC to avoid timezone issues
-      const [year, month, day] = dateString.split('-').map((num) => parseInt(num, 10));
-      entryDate = new Date(Date.UTC(year, month - 1, day));
-    } else {
-      // Try standard date parsing for other formats
-      // Create date as UTC to avoid timezone issues
-      const parsedDate = new Date(dateString);
-      // Use the UTC components to create a new date
-      entryDate = new Date(
-        Date.UTC(parsedDate.getUTCFullYear(), parsedDate.getUTCMonth(), parsedDate.getUTCDate())
-      );
-    }
-
-    // Check if date is valid
-    if (isNaN(entryDate.getTime())) {
-      console.warn('Invalid entry date:', dateString);
-      return 0;
-    }
-
-    // Get today's date in UTC
-    const now = new Date();
-    const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-
-    // Calculate difference in days
-    const timeDiff = today.getTime() - entryDate.getTime();
-    return Math.floor(timeDiff / (1000 * 3600 * 24));
-  } catch (error) {
-    console.warn('Invalid date format:', dateString, error);
-    return 0;
+  const display = /^([A-Za-z]{3})\.?\s(\d{1,2}),\s(\d{4})$/.exec(dateString);
+  if (display && display[1] in MONTH_INDEX) {
+    const iso = formatDateOnly(
+      new Date(Number(display[3]), MONTH_INDEX[display[1]], Number(display[2]))
+    );
+    return daysSince(iso) ?? 0;
   }
+
+  const iso = toDateOnly(dateString);
+  return iso ? (daysSince(iso) ?? 0) : 0;
 };
 
 /**
@@ -162,9 +128,9 @@ export const getMilestoneName = (milestone: EntryType): string => {
     case 'p2':
       return 'P2';
     case 'ecopr':
-      return 'ecoPR';
+      return 'eCOPR';
     case 'pr_card':
-      return 'PR Card';
+      return 'PR card';
     default:
       return milestone;
   }
