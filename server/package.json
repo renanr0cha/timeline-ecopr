@@ -1,0 +1,30 @@
+{
+  "name": "timeline-ecopr-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted API for the timeline-ecopr mobile app (Hono + Postgres)",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/index.ts",
+    "dev": "node --watch --env-file-if-exists=.env src/index.ts",
+    "ingest": "node src/cli/ingest.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node test/run.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "hono": "4.13.23",
+    "nodemailer": "10.6.1",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
+    "typescript": "7.0.2"
+  }
+}
