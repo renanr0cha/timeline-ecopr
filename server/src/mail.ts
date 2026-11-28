@@ -18,7 +18,7 @@ export interface Mailer {
 
 export function passwordResetText(code: string, validMinutes: number): string {
   return [
-    `Your Timeline PR password reset code is: ${code}`,
+    `Your PR Timeline password reset code is: ${code}`,
     '',
     `Enter it in the app within ${validMinutes} minutes. It can be used once.`,
     '',
@@ -36,7 +36,7 @@ export function createMailer(config: Config, logger: Logger): Mailer {
         await transport.sendMail({
           from,
           to,
-          subject: 'Your Timeline PR password reset code',
+          subject: 'Your PR Timeline password reset code',
           text: passwordResetText(code, validMinutes),
         });
         logger.info('password reset email sent', { user_id: userId });
