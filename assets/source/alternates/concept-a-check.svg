@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- PR Timeline mark: a rising timeline, two milestone rings leading to a completed result. Alternate (check-mark result node), superseded by the leaf version. App icon: full-bleed maple red, no transparency, iOS applies its own corner mask. -->
+  <rect width="1024" height="1024" fill="#D10024"/>
+  <g transform="translate(512 512) scale(1.05)">
+  <defs>
+    <mask id="check-cutout" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1200" height="1200">
+      <rect x="-600" y="-600" width="1200" height="1200" fill="#FFFFFF"/>
+      <path d="M94 -154 L140 -108 L226 -198" stroke="#000000" stroke-width="54" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+    <g>
+      <!-- connectors: stop inside each ring stroke so the ring holes stay empty -->
+      <path d="M-174 174 L-100 100 M-4 4 L56 -56" stroke="#FFFFFF" stroke-width="60" fill="none"/>
+      <!-- earlier milestones: rings -->
+      <circle cx="-222" cy="222" r="62" stroke="#FFFFFF" stroke-width="52" fill="none"/>
+      <circle cx="-52" cy="52" r="62" stroke="#FFFFFF" stroke-width="52" fill="none"/>
+      <!-- result: solid disc with a check cut out -->
+      <circle cx="158" cy="-158" r="150" fill="#FFFFFF" mask="url(#check-cutout)"/>
+    </g>
+  </g>
+</svg>

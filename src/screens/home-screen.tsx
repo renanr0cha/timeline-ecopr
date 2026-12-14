@@ -15,7 +15,17 @@ import { applicationService } from '../services/application-service';
 import { officialDataService } from '../services/official-data-service';
 import { statisticsService } from '../services/statistics-service';
 import { timelineService } from '../services/timeline-service';
-import { Application, CommunityStat, EntryType, OfficialEstimate, TimelineEntry } from '../types';
+import {
+  Application,
+  CommunityStat,
+  EntryType,
+  OfficialEstimate,
+  OfficialHistoryPoint,
+  OfficialStepTime,
+  TimelineEntry,
+} from '../types';
+import { finalisedMilestone, homeEstimateState, prCardFigureForStep } from '../utils/home-data';
+import { homeTrendLine } from '../utils/trends';
 import { currentStepInsight } from '../utils/insights';
 
 interface HomeScreenProps {
@@ -32,7 +42,9 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [application, setApplication] = useState<Application | null>(null);
   const [estimate, setEstimate] = useState<OfficialEstimate | null>(null);
+  const [history, setHistory] = useState<OfficialHistoryPoint[]>([]);
   const [communityStats, setCommunityStats] = useState<CommunityStat[]>([]);
+  const [officialSteps, setOfficialSteps] = useState<OfficialStepTime[]>([]);
   const [estimatesFailed, setEstimatesFailed] = useState(false);
   const mockEnabled = useMockMode();
   const requestId = useRef(0);
@@ -62,27 +74,31 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       setEntries(data);
       hasLoadedOnce.current = true;
 
-      // The estimate card is secondary: if it fails, the timeline still shows
-      try {
-        const [{ estimate: official }, app, stats] = await Promise.all([
-          officialDataService.getMyOfficialData(),
-          applicationService.getMyApplication(),
-          statisticsService.getCommunityStats(),
-        ]);
-        if (currentRequest !== requestId.current) return;
-        setApplication(app);
-        setEstimate(official);
-        setCommunityStats(stats);
-        setEstimatesFailed(false);
-      } catch (error) {
-        if (currentRequest !== requestId.current) return;
-        logger.error('Error loading estimates', { error });
-        // Do not leave figures from an earlier load (or from mock data) on screen
-        setApplication(null);
-        setEstimate(null);
-        setCommunityStats([]);
-        setEstimatesFailed(true);
+      // The estimate cards are secondary: if they fail, the timeline still
+      // shows. Each request is handled on its own, so (for example) failing
+      // community statistics do not hide IRCC's PR card figure.
+      // Community statistics are published per program: they wait for the profile
+      const myApplication = applicationService.getMyApplication();
+      const [official, app, stats] = await Promise.allSettled([
+        officialDataService.getMyOfficialData(),
+        myApplication,
+        myApplication.then((profile) => statisticsService.getCommunityStats(profile?.program)),
+      ]);
+      if (currentRequest !== requestId.current) return;
+      for (const result of [official, app, stats]) {
+        if (result.status === 'rejected') {
+          logger.error('Error loading estimates', { error: result.reason });
+        }
       }
+      // Failed parts are emptied, so figures from an earlier load (or from
+      // mock data) never stay on screen
+      const next = homeEstimateState(official, app, stats);
+      setApplication(next.application);
+      setEstimate(next.estimate);
+      setHistory(next.history);
+      setOfficialSteps(next.steps);
+      setCommunityStats(next.communityStats);
+      setEstimatesFailed(next.estimatesFailed);
     } catch (error) {
       if (currentRequest !== requestId.current) return;
       logger.error('Error loading timeline entries', { error });
@@ -156,7 +172,12 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
     return (
       <>
-        {stepInsight && <CurrentStepCard insight={stepInsight} />}
+        {stepInsight && (
+          <CurrentStepCard
+            insight={stepInsight}
+            officialPrCard={prCardFigureForStep(stepInsight.transition, officialSteps)}
+          />
+        )}
         {estimatesFailed ? (
           <ThemedCard className="mb-5">
             <Text className="text-sm leading-5 text-text-secondary">
@@ -167,6 +188,12 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           <OfficialEstimateCard
             application={application}
             estimate={estimate}
+            finalisedBy={finalisedMilestone(entries)}
+            trendLine={homeTrendLine(
+              history,
+              estimate?.application_month ?? null,
+              application?.program
+            )}
             onEditApplication={() => {
               if (!blockedByMockMode()) navigation.navigate('ApplicationProfile');
             }}

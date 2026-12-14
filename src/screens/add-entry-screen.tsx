@@ -13,8 +13,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { MaskedTextInput } from 'react-native-mask-text';
 
+import { DateInput } from '../components/date-input';
 import { ScreenContent } from '../components/screen-content';
 import { SectionHeader } from '../components/section-header';
 import { ThemedButton } from '../components/themed-button';
@@ -143,7 +143,7 @@ const ENTRY_TYPE_OPTIONS: {
   },
   {
     value: 'pr_card',
-    label: 'PR Card',
+    label: 'PR card',
     icon: 'card-outline',
     color: 'bg-waiting',
     description: 'Permanent Resident Card received',
@@ -525,13 +525,13 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
             <Text className="mb-2 text-sm font-medium text-text-primary">Date Received</Text>
             <View className="flex-row items-center">
               <View className="flex-1">
-                <MaskedTextInput
-                  mask="9999-99-99"
+                <DateInput
                   onChangeText={handleDateTextChange}
                   value={dateText}
                   placeholder="YYYY-MM-DD"
                   placeholderTextColor="#6C757D"
                   keyboardType="numeric"
+                  accessibilityLabel="Date received, year month day"
                   className="rounded-lg border border-frost bg-pure-white px-4 text-base text-text-primary"
                   style={{
                     backgroundColor: '#FFFFFF',

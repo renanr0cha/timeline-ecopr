@@ -91,6 +91,31 @@ export function formatDisplayDate(value: string | null | undefined): string | nu
   return `${MONTHS_SHORT[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 }
 
+const MONTHS_LONG = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/** Month in words, e.g. "November 2024", from `YYYY-MM-DD` or `YYYY-MM`. Empty if invalid. */
+export function formatMonthYearLong(value: string | null | undefined): string {
+  if (!value) return '';
+  const match = /^(\d{4})-(\d{2})/.exec(value);
+  if (!match) return '';
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) return '';
+  return `${MONTHS_LONG[month - 1]} ${match[1]}`;
+}
+
 /** Display format for a month, e.g. "Nov 2024", from `YYYY-MM-DD` or `YYYY-MM`. */
 export function formatMonthYear(value: string | null | undefined): string {
   if (!value) return '';

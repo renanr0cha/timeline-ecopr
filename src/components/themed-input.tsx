@@ -41,12 +41,7 @@ export const ThemedInput: React.FC<ThemedInputProps> = ({
       {label && <Text className="mb-2 text-sm font-medium text-text-primary">{label}</Text>}
 
       <TextInput
-        className={`
-          ${baseInputClasses}
-          ${sizeClasses[size]}
-          ${inputStateClasses}
-          ${className}
-        `}
+        className={` ${baseInputClasses} ${sizeClasses[size]} ${inputStateClasses} ${className} `}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         placeholderTextColor="#6C757D"
@@ -54,11 +49,7 @@ export const ThemedInput: React.FC<ThemedInputProps> = ({
       />
 
       {(error || helper) && (
-        <Text
-          className={`
-            mt-1 text-xs
-            ${error ? 'text-maple-red' : 'text-text-tertiary'}
-          `}>
+        <Text className={`mt-1 text-xs ${error ? 'text-maple-red' : 'text-text-tertiary'} `}>
           {error || helper}
         </Text>
       )}

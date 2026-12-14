@@ -4,12 +4,30 @@ import { Text, TouchableOpacity, View } from 'react-native';
 
 import { getProgramLabel } from '../constants/programs';
 import { Application, OfficialEstimate } from '../types';
-import { daysWaiting, summariseEstimate } from '../utils/estimates';
+import {
+  ADD_RECEIVED_DATE_HINT,
+  dataAsOfLine,
+  daysWaiting,
+  describeFreshness,
+  summariseEstimate,
+} from '../utils/estimates';
+import { finalisedApplicationText } from '../utils/home-data';
 import { ThemedCard } from './themed-card';
 
 interface OfficialEstimateCardProps {
   application: Application | null;
   estimate: OfficialEstimate | null;
+  /**
+   * One line on how IRCC's estimate for the user's month started (see
+   * homeTrendLine); null hides it. The Statistics tab has the full history.
+   */
+  trendLine?: string | null;
+  /**
+   * The milestone that finalised the application (see finalisedMilestone).
+   * When set, IRCC's queue estimate no longer applies and the card says so
+   * instead of showing time left and people ahead.
+   */
+  finalisedBy?: 'ecopr' | 'pr_card' | null;
   /** Opens the application profile form */
   onEditApplication: () => void;
 }
@@ -21,6 +39,8 @@ interface OfficialEstimateCardProps {
 export function OfficialEstimateCard({
   application,
   estimate,
+  trendLine,
+  finalisedBy,
   onEditApplication,
 }: OfficialEstimateCardProps) {
   if (!application) {
@@ -41,8 +61,41 @@ export function OfficialEstimateCard({
     );
   }
 
+  if (finalisedBy) {
+    return (
+      <ThemedCard className="mb-5">
+        <View className="mb-2 flex-row items-start justify-between">
+          <View className="flex-1">
+            <Text className="text-xs font-semibold uppercase text-text-tertiary">
+              Your application
+            </Text>
+            <Text className="text-sm text-text-secondary">
+              {getProgramLabel(application.program)}
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={onEditApplication}
+            accessibilityRole="button"
+            accessibilityLabel="Edit application details"
+            hitSlop={12}
+            className="p-1">
+            <Ionicons name="create-outline" size={20} color="#4A4F54" />
+          </TouchableOpacity>
+        </View>
+        <Text className="mb-1 text-2xl font-bold text-text-primary">Application finalised</Text>
+        <Text className="text-sm leading-5 text-text-secondary">
+          {finalisedApplicationText(finalisedBy)}
+        </Text>
+      </ThemedCard>
+    );
+  }
+
   const waited = daysWaiting(application.application_received_date);
   const summary = estimate ? summariseEstimate(estimate) : null;
+  const asOfLine = estimate ? dataAsOfLine(estimate) : null;
+  const freshness = estimate
+    ? describeFreshness(estimate.checked_at, undefined, estimate.origin)
+    : null;
 
   return (
     <ThemedCard className="mb-5">
@@ -95,15 +148,24 @@ export function OfficialEstimateCard({
         ) : null}
       </View>
 
-      {!application.application_received_date && (
-        <Text className="mt-1 text-xs text-text-tertiary">
-          Add the date IRCC received your application to see the estimate for your month.
+      {!!summary && !!trendLine && (
+        <Text className="mt-1 text-xs leading-4 text-text-secondary">
+          {trendLine} The Statistics tab shows the IRCC updates stored here.
         </Text>
       )}
 
-      {summary?.asOf && (
+      {!application.application_received_date && !summary?.asksForReceivedDate && (
+        <Text className="mt-1 text-xs text-text-tertiary">{ADD_RECEIVED_DATE_HINT}</Text>
+      )}
+
+      {!!asOfLine && (
         <Text className="mt-2 text-xs text-text-tertiary">
-          {summary.asOf}. An estimate, not a guarantee.
+          {asOfLine}. An estimate, not a guarantee.
+        </Text>
+      )}
+      {freshness?.stale && (
+        <Text className="mt-1 text-xs font-semibold text-text-primary">
+          These figures may be out of date. IRCC&apos;s own page has the latest.
         </Text>
       )}
     </ThemedCard>

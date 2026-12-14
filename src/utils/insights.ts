@@ -17,9 +17,13 @@ const RECENT_MONTHS = 6;
 export interface TypicalDuration {
   /** Typical (median) days for the step */
   medianDays: number;
-  /** The middle half of reports took between these many days */
-  p25Days: number;
-  p75Days: number;
+  /**
+   * The middle half of reports took between these many days. null unless
+   * every pooled month has them (the server sends them only for months with
+   * at least 10 people)
+   */
+  p25Days: number | null;
+  p75Days: number | null;
   /** Number of reports the figures are based on */
   reports: number;
 }
@@ -34,7 +38,7 @@ export interface CurrentStepInsight {
   daysWaiting: number;
   /** Null while too few people have reported this step */
   typical: TypicalDuration | null;
-  /** Where the user's wait sits against the middle half of reports */
+  /** Where the user's wait sits against the middle half of reports (null without that range) */
   verdict: WaitVerdict | null;
 }
 
@@ -62,11 +66,14 @@ export function typicalDuration(
 
   const weighted = (pick: (row: CommunityStat) => number) =>
     Math.round(rows.reduce((sum, row) => sum + pick(row) * row.count, 0) / reports);
+  // Only when every month has them: mixing months with and without a range
+  // would describe only the larger months
+  const hasRange = rows.every((row) => row.p25_days !== null && row.p75_days !== null);
 
   return {
     medianDays: weighted((row) => row.median_days),
-    p25Days: weighted((row) => row.p25_days),
-    p75Days: weighted((row) => row.p75_days),
+    p25Days: hasRange ? weighted((row) => row.p25_days ?? 0) : null,
+    p75Days: hasRange ? weighted((row) => row.p75_days ?? 0) : null,
     reports,
   };
 }
@@ -97,7 +104,8 @@ export function currentStepInsight(
 
     const typical = typicalDuration(stats, step.transition);
     let verdict: WaitVerdict | null = null;
-    if (typical) {
+    // A verdict needs the middle-half range
+    if (typical && typical.p25Days !== null && typical.p75Days !== null) {
       verdict =
         daysWaiting < typical.p25Days ? 'early' : daysWaiting <= typical.p75Days ? 'usual' : 'long';
     }

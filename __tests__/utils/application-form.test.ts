@@ -1,0 +1,86 @@
+import {
+  initialSharingChoice,
+  SHARING_OPTIONS,
+  validateApplicationForm,
+} from '../../src/utils/application-form';
+
+const TODAY = '2026-12-13';
+const base = {
+  program: 'cec' as const,
+  region: 'roc' as const,
+  receivedDate: '2026-10-15',
+  statsOptIn: true as boolean | null,
+};
+
+describe('SHARING_OPTIONS', () => {
+  it('offers exactly yes and no, clearly labelled', () => {
+    expect(SHARING_OPTIONS.map((o) => [o.value, o.label])).toEqual([
+      [true, 'Yes, include my dates'],
+      [false, 'No, keep them out'],
+    ]);
+  });
+});
+
+describe('validateApplicationForm', () => {
+  it('refuses to save until a sharing choice is made, and says what is missing', () => {
+    const result = validateApplicationForm({ ...base, statsOptIn: null }, TODAY);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.title).toBe('Choose whether to share your dates');
+    expect(result.message).toContain('Yes, include my dates');
+    expect(result.message).toContain('No, keep them out');
+  });
+
+  it('sends the explicit choice, yes or no', () => {
+    for (const choice of [true, false]) {
+      expect(validateApplicationForm({ ...base, statsOptIn: choice }, TODAY)).toEqual({
+        ok: true,
+        value: {
+          program: 'cec',
+          region: 'roc',
+          application_received_date: '2026-10-15',
+          stats_opt_in: choice,
+        },
+      });
+    }
+  });
+
+  it('asks for the program first', () => {
+    const result = validateApplicationForm({ ...base, program: null, statsOptIn: null }, TODAY);
+    expect(result).toMatchObject({ ok: false, title: 'Choose a program' });
+  });
+
+  it('validates the optional date', () => {
+    const empty = validateApplicationForm({ ...base, receivedDate: '' }, TODAY);
+    expect(empty.ok && empty.value.application_received_date).toBeNull();
+    expect(validateApplicationForm({ ...base, receivedDate: '2026-02-30' }, TODAY)).toMatchObject({
+      ok: false,
+      title: 'Invalid date',
+    });
+    expect(validateApplicationForm({ ...base, receivedDate: '2026-12-14' }, TODAY)).toMatchObject({
+      ok: false,
+      title: 'Future date',
+    });
+    expect(validateApplicationForm({ ...base, receivedDate: '2014-12-31' }, TODAY)).toMatchObject({
+      ok: false,
+      title: 'Invalid date',
+    });
+    expect(validateApplicationForm({ ...base, receivedDate: TODAY }, TODAY).ok).toBe(true);
+  });
+});
+
+describe('initialSharingChoice', () => {
+  it('shows the saved answer only when it was an explicit choice', () => {
+    expect(initialSharingChoice({ stats_opt_in: true, stats_choice_explicit: true })).toBe(true);
+    expect(initialSharingChoice({ stats_opt_in: false, stats_choice_explicit: true })).toBe(false);
+  });
+
+  it('selects nothing when no explicit choice is on record', () => {
+    expect(initialSharingChoice({ stats_opt_in: false, stats_choice_explicit: false })).toBeNull();
+    expect(initialSharingChoice({ stats_opt_in: true, stats_choice_explicit: false })).toBeNull();
+  });
+
+  it('uses the saved answer from a server that does not send the field', () => {
+    expect(initialSharingChoice({ stats_opt_in: false })).toBe(false);
+  });
+});

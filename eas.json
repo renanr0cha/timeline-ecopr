@@ -1,6 +1,6 @@
 {
   "cli": {
-    "version": ">= 16.0.0",
+    "version": ">= 25.0.0",
     "appVersionSource": "remote"
   },
   "build": {
@@ -13,14 +13,18 @@
       "distribution": "internal",
       "environment": "preview",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://prcanada-api.northedge.app"
+        "EXPO_PUBLIC_API_URL": "https://prcanada-api.northedge.app",
+        "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://prcanada.northedge.app/privacy",
+        "EXPO_PUBLIC_SUPPORT_URL": "https://prcanada.northedge.app/support"
       }
     },
     "production": {
       "autoIncrement": true,
       "environment": "production",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://prcanada-api.northedge.app"
+        "EXPO_PUBLIC_API_URL": "https://prcanada-api.northedge.app",
+        "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://prcanada.northedge.app/privacy",
+        "EXPO_PUBLIC_SUPPORT_URL": "https://prcanada.northedge.app/support"
       }
     }
   },

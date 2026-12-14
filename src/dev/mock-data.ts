@@ -3,10 +3,14 @@ import { format, subDays } from 'date-fns';
 import {
   Application,
   CohortEstimate,
+  CommunityQuarter,
   CommunityStat,
   CommunityStatistic,
   EntryType,
   OfficialEstimate,
+  OfficialHistoryPoint,
+  OfficialStepHistoryPoint,
+  OfficialStepTime,
   TimelineEntry,
   TransitionStatistics,
   WeeklyBreakdown,
@@ -364,13 +368,34 @@ export const getMockCommunityStats = (transitionType?: string): CommunityStat[] 
         start_month: monthStart(i),
         count: 8 + ((i * 5) % 17),
         median_days: median,
-        p25_days: Math.round(median * 0.8),
-        p75_days: Math.round(median * 1.25),
+        // Like the server: the middle-half range only from 10 people
+        p25_days: 8 + ((i * 5) % 17) >= 10 ? Math.round(median * 0.8) : null,
+        p75_days: 8 + ((i * 5) % 17) >= 10 ? Math.round(median * 1.25) : null,
         waiting_count: i < 4 ? 12 - i * 2 : i % 3,
       });
     }
   }
   return stats;
+};
+
+/** Mock pooled figure for the current calendar quarter of the mock program. */
+export const getMockCommunityQuarters = (): CommunityQuarter[] => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const first = Math.floor(now.getMonth() / 3) * 3 + 1;
+  const month = (m: number) => `${year}-${String(m).padStart(2, '0')}-01`;
+  return [
+    {
+      transition_type: 'ecopr-pr_card',
+      quarter: `${year}-Q${(first + 2) / 3}`,
+      from_month: month(first),
+      to_month: month(first + 2),
+      count: 7,
+      median_days: 41,
+      p25_days: null,
+      p75_days: null,
+    },
+  ];
 };
 
 /** Mock IRCC estimate for a CEC application received four months ago. */
@@ -406,10 +431,63 @@ export const getMockCohortSeries = (months = 12): CohortEstimate[] =>
     };
   });
 
+/** Mock IRCC PR card figure, shaped like the real ptime_nc file (Dec 2026). */
+export const getMockOfficialSteps = (): OfficialStepTime[] => [
+  {
+    step: 'ecopr_to_pr_card',
+    days: 37,
+    raw_text: '37 days',
+    snapshot_id: 1,
+    source_last_updated: monthStart(0),
+    fetched_at: new Date().toISOString(),
+    checked_at: new Date().toISOString(),
+  },
+];
+
+/**
+ * Mock IRCC releases for the mock application month (received four months
+ * ago): first published three months ago, the two oldest as archived copies,
+ * and a release that repeats the previous people-ahead count.
+ */
+export const getMockOfficialHistory = (): OfficialHistoryPoint[] =>
+  [
+    { ago: 3, left: 6, ahead: 60900 },
+    { ago: 2, left: 5, ahead: 60900 },
+    { ago: 1, left: 4, ahead: 40100 },
+    { ago: 0, left: 3, ahead: 21400 },
+  ].map(({ ago, left, ahead }, index) => ({
+    snapshot_id: 100 + index,
+    // The current month's release on the 1st, so it is never in the future
+    source_last_updated: ago === 0 ? monthStart(0) : monthStart(ago).replace(/-01$/, '-08'),
+    fetched_at: new Date().toISOString(),
+    current_months: 6,
+    current_text: '6 months',
+    months_left: left,
+    status: 'estimate' as const,
+    people_ahead: ahead,
+    raw_text: `${left} months left`,
+    origin: ago >= 2 ? ('archive' as const) : ('live' as const),
+  }));
+
+/** Mock monthly PR card figures for the last 30 months, oldest first. */
+export const getMockOfficialStepHistory = (): OfficialStepHistoryPoint[] =>
+  Array.from({ length: 30 }, (_, index) => {
+    const ago = 29 - index;
+    const days = 30 + ((index * 7) % 40);
+    return {
+      step: 'ecopr_to_pr_card',
+      source_last_updated: ago === 0 ? monthStart(0) : monthStart(ago).replace(/-01$/, '-09'),
+      days: ago === 0 ? 37 : days,
+      raw_text: `${ago === 0 ? 37 : days} days`,
+      origin: ago >= 2 ? ('archive' as const) : ('live' as const),
+    };
+  });
+
 /** Mock application profile matching the mock official estimate. */
 export const getMockApplication = (): Application => ({
   program: 'cec',
   region: 'roc',
   application_received_date: monthStart(4).replace(/-01$/, '-12'),
   stats_opt_in: true,
+  stats_choice_explicit: true,
 });

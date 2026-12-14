@@ -8,6 +8,7 @@ import {
   ENTRY_TYPE_ICONS,
   getMilestoneGradient,
   getMilestoneName,
+  tintOnWhite,
 } from '../constants/milestone-utils';
 import { EntryType, TimelineEntry } from '../types';
 import { daysSince, formatDisplayDate, toDateOnly } from '../utils/dates';
@@ -407,7 +408,11 @@ export const ProgressSummary = ({
                   <View
                     className={`elevation-2 flex-1 rounded-[14px] border border-[#f1f5f9] p-3 shadow ${isCompleted || isNextPending ? 'opacity-100' : 'opacity-100'}`}
                     style={{
-                      backgroundColor: isCompleted ? `${gradientColors[0]}10` : 'white', // Increased opacity to 10 (6.25%)
+                      // Opaque (the old `${color}10` blended over white): a translucent
+                      // background let Android's elevation shadow show through the card
+                      backgroundColor: isCompleted
+                        ? tintOnWhite(gradientColors[0], 16 / 255)
+                        : 'white',
                       shadowColor: isCompleted ? gradientColors[0] : '#000000',
                       shadowOpacity: isCompleted ? 0.15 : 0.05,
                       shadowOffset: { width: 0, height: 2 },

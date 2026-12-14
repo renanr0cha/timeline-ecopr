@@ -77,6 +77,7 @@ Adding advertising or paid features requires Crown copyright clearance first.
 ## Releasing
 
 `eas.json` defines development, preview and production profiles, and the EAS project is linked in
-`app.json`. Before the first build: deploy the server, set `EXPO_PUBLIC_API_URL` and
-`EXPO_PUBLIC_PRIVACY_POLICY_URL` as EAS environment variables, and replace the placeholder icon and
+`app.json`. Before the first build: deploy the server, set `EXPO_PUBLIC_API_URL`,
+`EXPO_PUBLIC_PRIVACY_POLICY_URL` and `EXPO_PUBLIC_SUPPORT_URL` as EAS environment variables (or keep the
+values in `eas.json`), and replace the placeholder icon and
 splash in `assets/`.

@@ -40,25 +40,13 @@ export const ThemedButton: React.FC<ThemedButtonProps> = ({
 
   return (
     <TouchableOpacity
-      className={`
-        ${baseClasses}
-        ${variantClasses[variant]}
-        ${sizeClasses[size]}
-        ${disabled ? 'opacity-50' : 'opacity-100'}
-        ${className}
-      `}
+      className={` ${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${disabled ? 'opacity-50' : 'opacity-100'} ${className} `}
       disabled={disabled || loading}
       {...props}>
       {loading ? (
         <ActivityIndicator color={variant === 'primary' ? '#FFFFFF' : '#1A1D1F'} />
       ) : (
-        <Text
-          className={`
-            font-medium
-            ${textColorClasses[variant]}
-          `}>
-          {children}
-        </Text>
+        <Text className={`font-medium ${textColorClasses[variant]} `}>{children}</Text>
       )}
     </TouchableOpacity>
   );

@@ -32,21 +32,12 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
   return (
     <View className={`mb-4 ${className}`} {...props}>
       <Text
-        className={`
-          ${titleSizeClasses[size]}
-          font-bold
-          text-text-primary
-          ${description ? 'mb-1' : ''}
-        `}>
+        className={` ${titleSizeClasses[size]} font-bold text-text-primary ${description ? 'mb-1' : ''} `}>
         {title}
       </Text>
 
       {description && (
-        <Text
-          className={`
-            ${descriptionSizeClasses[size]}
-            text-text-secondary
-          `}>
+        <Text className={` ${descriptionSizeClasses[size]} text-text-secondary`}>
           {description}
         </Text>
       )}

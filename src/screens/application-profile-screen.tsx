@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { MaskedTextInput } from 'react-native-mask-text';
+import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-native';
 
+import { DateInput } from '../components/date-input';
 import { ScreenContent } from '../components/screen-content';
 import { ThemedButton } from '../components/themed-button';
 import { ThemedCard } from '../components/themed-card';
@@ -13,7 +13,12 @@ import { logger } from '../lib/logger';
 import { applicationService } from '../services/application-service';
 import { timelineService } from '../services/timeline-service';
 import { Program, Region } from '../types';
-import { parseDateOnly, toDateOnly, todayDateOnly } from '../utils/dates';
+import {
+  initialSharingChoice,
+  SHARING_OPTIONS,
+  validateApplicationForm,
+} from '../utils/application-form';
+import { toDateOnly } from '../utils/dates';
 
 /**
  * Application profile: program, region and the date IRCC received the
@@ -26,7 +31,8 @@ export default function ApplicationProfileScreen() {
   const [program, setProgram] = useState<Program | null>(null);
   const [region, setRegion] = useState<Region>('roc');
   const [receivedDate, setReceivedDate] = useState('');
-  const [statsOptIn, setStatsOptIn] = useState(true);
+  // null until the user picks: a new profile has no default sharing choice
+  const [statsOptIn, setStatsOptIn] = useState<boolean | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const savingRef = useRef(false);
 
@@ -39,7 +45,8 @@ export default function ApplicationProfileScreen() {
         setProgram(existing.program);
         setRegion(existing.region);
         setReceivedDate(existing.application_received_date ?? '');
-        setStatsOptIn(existing.stats_opt_in);
+        // No explicit choice on record: show neither option, so the user chooses
+        setStatsOptIn(initialSharingChoice(existing));
         return;
       }
 
@@ -78,26 +85,10 @@ export default function ApplicationProfileScreen() {
   }, [load]);
 
   const handleSave = async () => {
-    if (!program) {
-      Alert.alert('Choose a program', 'Select the program you applied under.');
+    const checked = validateApplicationForm({ program, region, receivedDate, statsOptIn });
+    if (!checked.ok) {
+      Alert.alert(checked.title, checked.message);
       return;
-    }
-
-    let date: string | null = null;
-    if (receivedDate) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedDate) || !parseDateOnly(receivedDate)) {
-        Alert.alert('Invalid date', 'Enter the date as YYYY-MM-DD, or leave it empty.');
-        return;
-      }
-      if (receivedDate > todayDateOnly()) {
-        Alert.alert('Future date', 'The date cannot be in the future.');
-        return;
-      }
-      if (receivedDate < '2015-01-01') {
-        Alert.alert('Invalid date', 'Please check the year of this date.');
-        return;
-      }
-      date = receivedDate;
     }
 
     // Ignore a second tap while the first save is in flight
@@ -106,12 +97,7 @@ export default function ApplicationProfileScreen() {
 
     try {
       setSaving(true);
-      await applicationService.saveMyApplication({
-        program,
-        region,
-        application_received_date: date,
-        stats_opt_in: statsOptIn,
-      });
+      await applicationService.saveMyApplication(checked.value);
       navigation.goBack();
     } catch (error) {
       Alert.alert(
@@ -244,8 +230,7 @@ export default function ApplicationProfileScreen() {
           <Text className="mb-2 text-sm font-semibold text-text-primary">
             Date IRCC received your application
           </Text>
-          <MaskedTextInput
-            mask="9999-99-99"
+          <DateInput
             value={receivedDate}
             onChangeText={(text) => setReceivedDate(text)}
             placeholder="YYYY-MM-DD"
@@ -270,22 +255,45 @@ export default function ApplicationProfileScreen() {
         </ThemedCard>
 
         <ThemedCard className="mb-6">
-          <View className="flex-row items-center justify-between">
-            <View className="mr-3 flex-1">
-              <Text className="text-sm font-semibold text-text-primary">
-                Include my dates in community statistics
-              </Text>
-              <Text className="mt-1 text-xs leading-4 text-text-tertiary">
-                Only combined figures are shown, and only when enough people have reported. Your
-                notes are never shared.
-              </Text>
-            </View>
-            <Switch
-              value={statsOptIn}
-              onValueChange={setStatsOptIn}
-              trackColor={{ true: '#D10024', false: '#CBD5E1' }}
-              accessibilityLabel="Include my dates in community statistics"
-            />
+          <Text className="text-sm font-semibold text-text-primary">Community statistics</Text>
+          <Text className="mb-1 mt-1 text-sm leading-5 text-text-secondary">
+            Include your milestone dates in community statistics?
+          </Text>
+          <Text className="mb-2 text-xs leading-4 text-text-tertiary">
+            Only combined figures are shown, such as the typical number of days for a step, and only
+            for groups of at least 5 people. Your notes and email are never shared. You can change
+            this at any time.
+          </Text>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Include your milestone dates in community statistics?">
+            {SHARING_OPTIONS.map((option, index) => {
+              const selected = statsOptIn === option.value;
+              return (
+                <TouchableOpacity
+                  key={String(option.value)}
+                  onPress={() => setStatsOptIn(option.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected, checked: selected }}
+                  accessibilityLabel={`${option.label}, ${option.description}`}
+                  className={`min-h-[48px] flex-row items-center py-2 ${
+                    index < SHARING_OPTIONS.length - 1 ? 'border-b border-frost' : ''
+                  }`}>
+                  <Ionicons
+                    name={selected ? 'radio-button-on' : 'radio-button-off'}
+                    size={22}
+                    color={selected ? '#D10024' : '#6C757D'}
+                  />
+                  <View className="ml-3 flex-1">
+                    <Text
+                      className={`text-base text-text-primary ${selected ? 'font-semibold' : ''}`}>
+                      {option.label}
+                    </Text>
+                    <Text className="text-xs text-text-tertiary">{option.description}</Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </ThemedCard>
 

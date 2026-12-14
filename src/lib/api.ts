@@ -1,10 +1,29 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 
 import { mockMode } from '../dev/dev-tools';
 import { env } from './env';
+import { logger } from './logger';
 
-const TOKEN_KEY = 'auth.token';
-const USER_KEY = 'auth.user';
+/** Keychain (iOS) / Keystore-encrypted (Android) entry holding the whole session as JSON */
+const SESSION_KEY = 'auth.session';
+/**
+ * Readable once the device has been unlocked after a restart (so a launch in the
+ * background still finds it), and never restored onto another device from a backup.
+ */
+const SECURE_OPTIONS: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+};
+/** Where versions before secure storage kept the session, unencrypted */
+const LEGACY_TOKEN_KEY = 'auth.token';
+const LEGACY_USER_KEY = 'auth.user';
+/**
+ * Set in AsyncStorage once the app has started on this install. AsyncStorage
+ * is deleted when the app is uninstalled, but the iOS Keychain is not, so a
+ * missing flag next to a Keychain session means a reinstall: that session
+ * belongs to the previous install and is discarded.
+ */
+export const LAUNCHED_KEY = 'app.hasLaunched';
 const REQUEST_TIMEOUT_MS = 15_000;
 
 export interface SessionUser {
@@ -38,47 +57,188 @@ export class ApiError extends Error {
 /* -------------------------------------------------------------------------- */
 
 let currentSession: Session | null = null;
+/**
+ * Bumped by every sign-in, sign-out and transient session, so a restore()
+ * that finishes after one of them does not overwrite the newer session with
+ * what it read from storage earlier.
+ */
+let sessionVersion = 0;
 const listeners = new Set<(session: Session | null) => void>();
 
 const notify = () => listeners.forEach((listener) => listener(currentSession));
+
+// Storage operations run one at a time, in call order, so a slow write from an
+// earlier sign-in cannot land after a later sign-out and bring the session back
+let storageQueue: Promise<unknown> = Promise.resolve();
+function queued<T>(operation: () => Promise<T>): Promise<T> {
+  const result = storageQueue.then(operation, operation);
+  storageQueue = result.catch(() => undefined);
+  return result;
+}
+
+/** The parsed session, or null if the stored value is not a valid session. */
+function parseSession(token: unknown, user: unknown): Session | null {
+  if (typeof token !== 'string' || !token || !user || typeof user !== 'object') return null;
+  const { id, email } = user as Partial<SessionUser>;
+  if (typeof id !== 'string' || typeof email !== 'string') return null;
+  return { token, user: { id, email } };
+}
+
+/**
+ * Move a session saved by an older version (unencrypted, in AsyncStorage) into
+ * secure storage. The old copy is deleted only once the new one is written, so
+ * a failed write leaves it in place for the next launch to try again.
+ */
+async function migrateLegacySession(): Promise<Session | null> {
+  const [[, token], [, user]] = await AsyncStorage.multiGet([LEGACY_TOKEN_KEY, LEGACY_USER_KEY]);
+  if (token == null && user == null) return null;
+
+  let session: Session | null = null;
+  try {
+    session = parseSession(token, user ? JSON.parse(user) : null);
+  } catch {
+    // Unreadable legacy value: discarded below
+  }
+
+  if (session) {
+    try {
+      await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session), SECURE_OPTIONS);
+    } catch (error) {
+      logger.warn('Could not move the saved session to secure storage', { error });
+      return session;
+    }
+  }
+  await AsyncStorage.multiRemove([LEGACY_TOKEN_KEY, LEGACY_USER_KEY]).catch(() => undefined);
+  return session;
+}
+
+/**
+ * On the first launch of an install, delete any secure session: on iOS it
+ * survives uninstalling the app and would sign a reinstall straight back into
+ * the previous account.
+ *
+ * Only a successful AsyncStorage read that finds neither the launched flag
+ * nor the legacy keys counts as a new install (legacy keys mean an upgrade
+ * from a version without the flag). If AsyncStorage fails (a read throws, or
+ * the flag cannot be written), nothing is deleted: a failing store is no
+ * evidence of a reinstall, and without the flag every later launch would look
+ * like a first one and delete the session the user signs in with now. The
+ * flag is written before the delete for the same reason.
+ *
+ * Returns false when a leftover session could not be deleted (the caller then
+ * starts signed out and the next launch tries again).
+ */
+async function forgetPreviousInstall(): Promise<boolean> {
+  let newInstall: boolean;
+  try {
+    if ((await AsyncStorage.getItem(LAUNCHED_KEY)) != null) return true;
+    const [[, token], [, user]] = await AsyncStorage.multiGet([LEGACY_TOKEN_KEY, LEGACY_USER_KEY]);
+    newInstall = token == null && user == null;
+  } catch (error) {
+    logger.warn('Could not read the launch flag; keeping the saved session', { error });
+    return true;
+  }
+
+  try {
+    await AsyncStorage.setItem(LAUNCHED_KEY, '1');
+  } catch (error) {
+    logger.warn('Could not record the first launch; keeping the saved session', { error });
+    return true;
+  }
+
+  if (newInstall) {
+    try {
+      await SecureStore.deleteItemAsync(SESSION_KEY, SECURE_OPTIONS);
+    } catch (error) {
+      logger.warn('Could not delete a session left by a previous install', { error });
+      // Let the next launch try again
+      await AsyncStorage.removeItem(LAUNCHED_KEY).catch(() => undefined);
+      return false;
+    }
+  }
+  return true;
+}
+
+async function readSession(): Promise<Session | null> {
+  if (!(await forgetPreviousInstall())) return null;
+  const stored = await SecureStore.getItemAsync(SESSION_KEY, SECURE_OPTIONS);
+  if (stored == null) return migrateLegacySession();
+  try {
+    const { token, user } = JSON.parse(stored);
+    return parseSession(token, user);
+  } catch {
+    return null;
+  }
+}
 
 export const sessionStore = {
   get(): Session | null {
     return currentSession;
   },
 
-  /** Load the saved session at start-up. */
+  /**
+   * Load the saved session at start-up. Any storage failure means signed out.
+   * A sign-in or sign-out made while this is reading wins over what it read.
+   */
   async restore(): Promise<Session | null> {
+    const startedAt = sessionVersion;
+    let restored: Session | null;
     try {
-      const [[, token], [, user]] = await AsyncStorage.multiGet([TOKEN_KEY, USER_KEY]);
-      currentSession = token && user ? { token, user: JSON.parse(user) } : null;
-    } catch {
-      currentSession = null;
+      restored = await queued(readSession);
+    } catch (error) {
+      logger.warn('Could not read the saved session', { error });
+      restored = null;
     }
+    if (sessionVersion !== startedAt) return currentSession;
+    currentSession = restored;
     notify();
     return currentSession;
   },
 
+  /**
+   * Sign in. If the session cannot be saved, it still holds until the app is
+   * closed; the next launch then asks the user to sign in again.
+   */
   async set(session: Session): Promise<void> {
+    sessionVersion++;
     currentSession = session;
-    await AsyncStorage.multiSet([
-      [TOKEN_KEY, session.token],
-      [USER_KEY, JSON.stringify(session.user)],
-    ]);
+    await queued(async () => {
+      try {
+        await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session), SECURE_OPTIONS);
+      } catch (error) {
+        logger.warn('Could not save the session', { error });
+        // Never leave an older session behind to be restored at the next launch
+        await SecureStore.deleteItemAsync(SESSION_KEY, SECURE_OPTIONS).catch(() => undefined);
+      }
+      // A legacy copy left by a failed migration belongs to an older sign-in
+      await AsyncStorage.multiRemove([LEGACY_TOKEN_KEY, LEGACY_USER_KEY]).catch(() => undefined);
+      // This session belongs to this install: the next launch must not discard it
+      await AsyncStorage.setItem(LAUNCHED_KEY, '1').catch(() => undefined);
+    });
     notify();
   },
 
   /** Keep a session in memory only (development mock sign-in). */
   setTransient(session: Session): void {
+    sessionVersion++;
     currentSession = session;
     notify();
   },
 
+  /** Sign out. Always succeeds in memory; deleting the saved copies is best effort. */
   async clear(): Promise<void> {
+    sessionVersion++;
     currentSession = null;
     // Development mock data never carries over to the next sign-in
     mockMode.set(false);
-    await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
+    await queued(() =>
+      Promise.all([
+        SecureStore.deleteItemAsync(SESSION_KEY, SECURE_OPTIONS).catch((error) =>
+          logger.warn('Could not delete the saved session', { error })
+        ),
+        AsyncStorage.multiRemove([LEGACY_TOKEN_KEY, LEGACY_USER_KEY]).catch(() => undefined),
+      ])
+    );
     notify();
   },
 

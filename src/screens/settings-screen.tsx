@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import Constants from 'expo-constants';
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Text, TouchableOpacity, View } from 'react-native';
 
@@ -10,12 +9,14 @@ import {
   COMMUNITY_DATA_NOTICE,
   ESTIMATES_NOTICE,
   NON_AFFILIATION,
+  OFFICIAL_DATA_ATTRIBUTION,
   OFFICIAL_SOURCES,
 } from '../constants/legal';
 import { sessionStore } from '../lib/api';
 import { deleteAccount, signOut } from '../lib/auth';
 import { env } from '../lib/env';
 import { logger } from '../lib/logger';
+import { appVersionLine } from '../utils/app-version';
 
 interface RowProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -113,7 +114,7 @@ export default function SettingsScreen() {
     );
   };
 
-  const version = Constants.expoConfig?.version ?? '';
+  const version = appVersionLine();
 
   return (
     <ScreenContent scrollable>
@@ -150,8 +151,19 @@ export default function SettingsScreen() {
 
         <ThemedCard className="mb-4">
           <Text className="mb-1 text-xs font-semibold uppercase text-text-tertiary">
-            Privacy and sources
+            Help, privacy and sources
           </Text>
+          {!!env.supportUrl && (
+            <>
+              <Row
+                icon="help-circle-outline"
+                label="Help and support"
+                onPress={() => openUrl(env.supportUrl)}
+                external
+              />
+              <View className="h-[1px] bg-frost" />
+            </>
+          )}
           {!!env.privacyPolicyUrl && (
             <>
               <Row
@@ -179,6 +191,9 @@ export default function SettingsScreen() {
         <ThemedCard className="mb-4">
           <Text className="mb-2 text-xs font-semibold uppercase text-text-tertiary">About</Text>
           <Text className="mb-3 text-sm leading-5 text-text-secondary">{NON_AFFILIATION}</Text>
+          <Text className="mb-3 text-sm leading-5 text-text-secondary">
+            {OFFICIAL_DATA_ATTRIBUTION}
+          </Text>
           <Text className="mb-3 text-sm leading-5 text-text-secondary">{ESTIMATES_NOTICE}</Text>
           <Text className="mb-3 text-sm leading-5 text-text-secondary">
             {COMMUNITY_DATA_NOTICE}
@@ -188,9 +203,7 @@ export default function SettingsScreen() {
           </Text>
         </ThemedCard>
 
-        {!!version && (
-          <Text className="text-center text-xs text-text-tertiary">Version {version}</Text>
-        )}
+        {!!version && <Text className="text-center text-xs text-text-tertiary">{version}</Text>}
       </View>
     </ScreenContent>
   );

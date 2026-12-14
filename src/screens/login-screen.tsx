@@ -170,7 +170,10 @@ export default function LoginScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="email"
-            textContentType="emailAddress"
+            // The account's username for iOS Password AutoFill. With
+            // "emailAddress", iOS takes the nearest field above the new
+            // password (the 6-digit code) as the username and suggests one there
+            textContentType="username"
             editable={mode !== 'reset-confirm'}
             className={INPUT_CLASS}
             placeholderTextColor="#64748b"

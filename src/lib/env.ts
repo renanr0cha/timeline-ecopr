@@ -13,6 +13,8 @@ export const env = {
   apiUrl: (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, ''),
   /** Public page where the privacy policy is hosted */
   privacyPolicyUrl: process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL ?? '',
+  /** Public help and support page; the Settings row is hidden when empty */
+  supportUrl: process.env.EXPO_PUBLIC_SUPPORT_URL ?? '',
 };
 
 /** False when the build was made without an API URL. */

@@ -57,6 +57,22 @@ export const getDaysAgo = (dateString: string): number => {
 };
 
 /**
+ * `hex` (#rrggbb) at `alpha` (0 to 1) laid over white, as an opaque #rrggbb.
+ * Use it for tinted cards that have a shadow: on Android the elevation shadow
+ * shows through a translucent background as a hard tinted band, where iOS
+ * only draws the soft glow around the card.
+ */
+export const tintOnWhite = (hex: string, alpha: number): string => {
+  const channel = (offset: number) => {
+    const value = parseInt(hex.slice(offset, offset + 2), 16);
+    return Math.round(255 - (255 - value) * alpha)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+};
+
+/**
  * Provides gradient colors for milestone types
  * Reused across components for consistent styling
  */

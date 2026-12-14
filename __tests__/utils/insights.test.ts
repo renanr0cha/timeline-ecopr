@@ -68,6 +68,18 @@ describe('currentStepInsight', () => {
     expect(currentStepInsight([entry('p2', daysAgo(60))], stats)?.verdict).toBe('long');
   });
 
+  it('gives what is typical but no range or verdict when months have fewer than 10 reports', () => {
+    const small = { ...stat('p2-ecopr', '2026-09-01', 6, 20), p25_days: null, p75_days: null };
+    const insight = currentStepInsight([entry('p2', daysAgo(18))], [small]);
+    expect(insight?.typical).toEqual({ medianDays: 20, p25Days: null, p75Days: null, reports: 6 });
+    expect(insight?.verdict).toBeNull();
+    // one month without a range: no pooled range either
+    expect(typicalDuration([stats[0], small], 'p2-ecopr')).toMatchObject({
+      p25Days: null,
+      p75Days: null,
+    });
+  });
+
   it('gives the wait without a verdict when there are no reports', () => {
     const insight = currentStepInsight([entry('aor', daysAgo(40))], stats);
     expect(insight).toMatchObject({ transition: 'aor-p2', daysWaiting: 40, typical: null });

@@ -40,6 +40,9 @@ export const applicationService = {
         region: input.region,
         application_received_date: input.application_received_date,
         stats_opt_in: input.stats_opt_in,
+        // The user picked yes or no with nothing pre-selected. Without this
+        // marker the server does not store a yes (older builds pre-selected it)
+        stats_choice_explicit: true,
       },
     });
     return application;
