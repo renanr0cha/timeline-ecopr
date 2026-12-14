@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy | PR Timeline</title>
+  <meta name="description" content="How the PR Timeline app collects, uses, stores and deletes your information.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#D10024">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/favicon.png" alt="" width="28" height="28">PR Timeline</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="/privacy" aria-current="page">Privacy</a></li>
+          <li><a href="/delete-account">Delete account</a></li>
+          <li><a href="/support">Support</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <h1>Privacy policy</h1>
+    <p class="meta">Effective <time datetime="2026-12-13">13 December 2026</time></p>
+
+    <p>This policy explains what the PR Timeline app and its server do with your information. PR Timeline is published by Northedge (“we”, “us”). It applies to the PR Timeline mobile app, its server, and this website.</p>
+
+    <div class="note">
+      <p><strong>In short</strong></p>
+      <ul>
+        <li>We collect your email, a scrambled (hashed) form of your password, and the application details and milestone dates you enter.</li>
+        <li>We use them to run the app. If you choose to include them, your milestone dates are also used in combined community statistics; nothing is pre-selected. Your notes are never shared.</li>
+        <li>No ads, no analytics, no tracking. We do not sell your data.</li>
+        <li>Our server is in Finland. Backups are kept for 30 days.</li>
+        <li>You can delete your account and all your data from the app at any time.</li>
+      </ul>
+    </div>
+
+    <nav class="toc" aria-label="On this page">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#collect">What we collect</a></li>
+        <li><a href="#not-collect">What we do not collect</a></li>
+        <li><a href="#use">How we use it</a></li>
+        <li><a href="#community">Community statistics</a></li>
+        <li><a href="#where">Where your data is stored and who processes it</a></li>
+        <li><a href="#security">Security</a></li>
+        <li><a href="#retention">How long we keep it</a></li>
+        <li><a href="#delete">Deleting your data</a></li>
+        <li><a href="#rights">Your rights</a></li>
+        <li><a href="#sharing">Sale, advertising and sharing</a></li>
+        <li><a href="#children">Children</a></li>
+        <li><a href="#website">This website</a></li>
+        <li><a href="#changes">Changes to this policy</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="collect">1. What we collect</h2>
+
+    <h3>Your account</h3>
+    <ul>
+      <li><strong>Email address.</strong> Used to sign in and to send you password reset codes.</li>
+      <li><strong>Password.</strong> We never store your password itself. The server stores only a one-way hash made with scrypt, a standard password-hashing method. We cannot read your password from it.</li>
+      <li><strong>The date your account was created.</strong></li>
+    </ul>
+
+    <h3>Your application details</h3>
+    <p>You enter these on the <span class="ui">Application details</span> screen:</p>
+    <ul>
+      <li>your immigration program (for example CEC, FSW or a provincial nominee program);</li>
+      <li>your region (Quebec or the rest of Canada);</li>
+      <li>the date IRCC received your application (optional);</li>
+      <li>your answer under <span class="ui">Community statistics</span> (<span class="ui">Yes, include my dates</span> or <span class="ui">No, keep them out</span>), and the time you last saved it.</li>
+    </ul>
+
+    <h3>Your timeline</h3>
+    <ul>
+      <li>The milestones you record (for example AOR, biometrics, medicals, P1, P2, eCOPR, PR card), each with its date.</li>
+      <li>Optional notes, up to 500 characters each. Please do not put your application number, UCI or other identifying details in notes.</li>
+    </ul>
+
+    <h3>Sign-in sessions</h3>
+    <p>When you sign in, the server creates a random session token. The app keeps the token on your device so you stay signed in. The server stores only a one-way hash of the token, with the time it was created, last used, and when it expires.</p>
+
+    <h3>Password reset codes</h3>
+    <p>If you ask to reset your password, the server emails you a 6-digit code. It stores only a one-way hash of the code, its expiry time and the number of wrong attempts. It also records the time each code was issued, to limit how many codes can be sent to one account.</p>
+
+    <h3>Technical information</h3>
+    <ul>
+      <li><strong>IP address.</strong> For requests to sign up, sign in, sign out or reset a password, the server uses your IP address to limit how many requests one address can make per minute. These counters are kept only in the server's memory. They are not written to the database or to logs, and are removed within a few minutes, or when the server restarts.</li>
+      <li><strong>Failed sign-in counter.</strong> To slow down password guessing, the server counts failed sign-ins per email address. It keeps a one-way hash of the email address, not the address itself, in memory only. The count expires after 15 minutes and is erased when the server restarts.</li>
+      <li><strong>Server logs.</strong> The server writes a line for each request: the method (for example GET), the path, the response status, the duration and a random request ID. It also logs events such as sign-up, sign-in, password reset and account deletion with your account's internal random ID. The server is designed not to log email addresses, passwords, tokens, reset codes, IP addresses, query strings or request contents, so your dates and notes are not in the logs.</li>
+    </ul>
+
+    <h2 id="not-collect">2. What we do not collect</h2>
+    <ul>
+      <li>The app does not ask for any device permissions. It does not access your location, contacts, photos, camera, microphone or files.</li>
+      <li>The app contains no advertising, analytics, crash-reporting or tracking software, and it does not use an advertising identifier.</li>
+      <li>We do not ask for your name, date of birth, nationality, application number or UCI.</li>
+    </ul>
+
+    <h2 id="use">3. How we use it</h2>
+    <ul>
+      <li><strong>To provide the app:</strong> your account, your timeline and your application details, available on any device where you sign in.</li>
+      <li><strong>To show the official estimate:</strong> the server matches your program, region and the month IRCC received your application with IRCC's published processing-time data. The server downloads that data from canada.ca. Nothing about you is sent to IRCC or the Government of Canada.</li>
+      <li><strong>For community statistics,</strong> only if you chose <span class="ui">Yes, include my dates</span>. See <a href="#community">section 4</a>.</li>
+      <li><strong>To reset your password:</strong> we email a code only when you ask for one. We do not send newsletters or marketing email.</li>
+      <li><strong>To protect the service:</strong> rate limits and the failed sign-in counter described above.</li>
+      <li><strong>To run and fix the service:</strong> server logs.</li>
+      <li><strong>To answer you</strong> when you email us.</li>
+    </ul>
+    <p>We do not use your information for advertising, profiling or automated decisions about you.</p>
+
+    <h2 id="community">4. Community statistics</h2>
+    <p>The Statistics screen shows how many days the main steps take for app users. Here is exactly how it works.</p>
+    <ul>
+      <li><strong>Your choice.</strong> Your dates are included only if you choose <span class="ui">Yes, include my dates</span> under <span class="ui">Community statistics</span> in <span class="ui">Settings</span> → <span class="ui">Application details</span>. Nothing is pre-selected: when you first save your application details, you must choose <span class="ui">Yes, include my dates</span> or <span class="ui">No, keep them out</span>. You can change your choice at any time in the same place. If you have not saved application details, your dates are never included. The server records when you saved your answer and counts your dates only after an explicit <span class="ui">Yes, include my dates</span>; an answer that was pre-selected in a test version of the app before launch does not count, and those test versions cannot turn sharing on.</li>
+      <li><strong>What is used.</strong> Only the dates of your AOR, P2, eCOPR and PR card milestones, and your program (figures are calculated for one program at a time). Your notes, your email, your other milestones and the date IRCC received your application are not used.</li>
+      <li><strong>One program at a time.</strong> Every figure covers the people of a single program, and the app asks only for the program in your own application details. There is no figure for all programs together, because subtracting one program's figure from an "all programs" figure could reveal the dates of a few people in the other programs.</li>
+      <li><strong>What is shown.</strong> For each step (AOR to P2, P2 to eCOPR, eCOPR to PR card) and each calendar month the step started, over the last 24 months: the number of people who completed the step, the median number of days, rounded to whole days, and the number of people still waiting. The middle-half range (the 25th and 75th percentiles) is shown only when at least 10 people are in the group.</li>
+      <li><strong>Minimum group size.</strong> A month is shown only when at least 5 people of that program completed that step in that month. A count of people still waiting is shown only when it is 5 or more; otherwise it is shown as 0.</li>
+      <li><strong>Calendar quarters combined.</strong> The app can also show one combined figure per step for a whole calendar quarter (for example July to September): the current quarter, or if that is not possible the previous one, never both and never a longer period. Quarters are fixed blocks rather than "the last 3 months", so the group does not shift by a month from one day to the next. The same rules apply: at least 5 people, whole days, the median, and the middle-half range only from 10 people. A quarter is shown only when it cannot be combined with the monthly figures to single out fewer than 5 people: the people in it who are not already in a month shown on its own must be none or at least 5. It only counts people who have already finished the step, so it tends to be shorter than the time the step really takes.</li>
+      <li><strong>New accounts.</strong> Accounts less than 7 days old are left out, which makes it harder to distort the figures with fake accounts.</li>
+      <li><strong>Who sees it.</strong> Only signed-in app users. No one sees your individual dates, your email or your account ID.</li>
+      <li><strong>Changing your mind or deleting.</strong> The figures are calculated fresh each time someone opens them. When you switch to <span class="ui">No, keep them out</span> or delete your account, your dates stop being counted straight away.</li>
+    </ul>
+    <p>These rules greatly reduce the risk that anyone can learn your dates, but they do not make it impossible to learn anything. In particular:</p>
+    <ul>
+      <li>A median (and, in groups of 10 or more, a 25th or 75th percentile) can be exactly the number of days one real person took. It does not say who that person is.</li>
+      <li>Someone who created several fake accounts with made-up dates and kept them for at least 7 days could, in a group of 5, work out the number of days the one real person in that group took.</li>
+      <li>The figures change whenever people add, change or delete dates, change program or change their choice. Someone who saves the figures every day and knows that exactly one person changed in between could learn something about that person.</li>
+    </ul>
+    <p>If this concerns you, choose <span class="ui">No, keep them out</span>.</p>
+
+    <h2 id="where">5. Where your data is stored and who processes it</h2>
+    <p>We run our own server. These companies are involved in storing or moving your data:</p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">Provider</th><th scope="col">What it does</th><th scope="col">Data involved</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Hetzner Online GmbH</td>
+            <td>Hosts our server (a virtual private server in a data centre in Helsinki, Finland). The app's database, server and this website run on it.</td>
+            <td>Everything described in section 1</td>
+          </tr>
+          <tr>
+            <td>Cloudflare, Inc. (R2 storage)</td>
+            <td>Stores a daily backup of the database, sent over an encrypted connection. Each backup is kept for 30 days.</td>
+            <td>Everything stored in the database</td>
+          </tr>
+          <tr>
+            <td>Google LLC (Gmail)</td>
+            <td>Sends password reset emails. Copies of sent messages can remain in our Google mail account.</td>
+            <td>Your email address and the reset code</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>This means your information is stored outside Canada and may be processed in other countries where these providers operate. The laws of those countries apply to it there.</p>
+    <p>Apple and Google also handle data when you download the app from the App Store or Google Play, under their own privacy policies. Depending on your device settings, they may share download figures and crash reports with us; these do not include the information you enter in the app.</p>
+
+    <h2 id="security">6. Security</h2>
+    <ul>
+      <li>The app talks to our server only over HTTPS, so data is encrypted in transit.</li>
+      <li>Passwords are stored only as scrypt hashes. Session tokens and reset codes are stored only as one-way hashes.</li>
+      <li>Each account can only read and change its own data.</li>
+      <li>Sign-up, sign-in and password reset are rate limited. Reset codes expire after 15 minutes and stop working after 5 wrong attempts.</li>
+    </ul>
+    <p>Your notes and dates are not end-to-end encrypted: our server can read them so that it can show them to you and calculate statistics. No system is perfectly secure. If we learn of a breach that affects your information, we will tell you and the relevant authorities as the law requires.</p>
+
+    <h2 id="retention">7. How long we keep it</h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">Information</th><th scope="col">How long</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Account, application details, timeline and notes</td><td>Until you delete them or delete your account</td></tr>
+          <tr><td>Sign-in sessions</td><td>Expire 90 days after last use, or when you sign out; expired sessions are deleted within a day</td></tr>
+          <tr><td>Password reset codes</td><td>Valid for 15 minutes; deleted when used, replaced, or within a day after expiry</td></tr>
+          <tr><td>Record of reset codes issued</td><td>24 hours; deleted within a day after that</td></tr>
+          <tr><td>IP rate-limit counters</td><td>A few minutes, in memory only</td></tr>
+          <tr><td>Failed sign-in counter (hashed email)</td><td>Expires after 15 minutes; in memory only, erased when the server restarts</td></tr>
+          <tr><td>Server logs</td><td>Kept on the server for a limited time and overwritten automatically as they grow; not included in backups</td></tr>
+          <tr><td>Database backups</td><td>30 days</td></tr>
+          <tr><td>Emails you send us</td><td>As long as needed to help you</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="delete">8. Deleting your data</h2>
+    <ul>
+      <li><strong>Your whole account:</strong> in the app, go to <span class="ui">Settings</span> → <span class="ui">Delete account and data</span>. Full steps, and how to ask by email if you no longer have the app, are on the <a href="/delete-account">account deletion page</a>.</li>
+      <li><strong>Single entries:</strong> you can edit or delete any timeline entry or note in the app.</li>
+      <li><strong>Community statistics:</strong> choose <span class="ui">No, keep them out</span> as described in <a href="#community">section 4</a>.</li>
+    </ul>
+    <p>When you delete your account, your email, password hash, sessions, reset codes, application details, timeline entries and notes are deleted from our database immediately. Copies in database backups are removed as those backups expire, within 30 days. Server log lines that contain your internal account ID remain until the logs are overwritten, but they contain no email address or timeline data. Uninstalling the app does not delete your account.</p>
+
+    <h2 id="rights">9. Your rights</h2>
+    <p>Depending on where you live, privacy laws give you rights over your personal information. In Canada this includes the <em>Personal Information Protection and Electronic Documents Act</em> (PIPEDA); in the European Union and the United Kingdom, the General Data Protection Regulation (GDPR). Whatever your location, you can ask us to:</p>
+    <ul>
+      <li><strong>Access</strong> your information. Everything you entered is visible in the app; you can also ask us for a copy.</li>
+      <li><strong>Correct</strong> it. You can edit your details and entries in the app.</li>
+      <li><strong>Delete</strong> it. See <a href="#delete">section 8</a>.</li>
+      <li><strong>Withdraw your consent</strong> to community statistics, by choosing <span class="ui">No, keep them out</span>.</li>
+      <li><strong>Receive a copy</strong> of your data in a common machine-readable format.</li>
+      <li><strong>Object to</strong> or ask us to <strong>restrict</strong> a use of your information.</li>
+    </ul>
+    <p>Email us at <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a> from the address linked to your account. We may ask you to confirm that you control that address. We aim to reply within 30 days.</p>
+    <p>If you are not satisfied with our answer, you can complain to a privacy regulator: in Canada, the <a href="https://www.priv.gc.ca/">Office of the Privacy Commissioner of Canada</a>; elsewhere, your local data protection authority.</p>
+
+    <h2 id="sharing">10. Sale, advertising and sharing</h2>
+    <ul>
+      <li>We do not sell or rent your personal information.</li>
+      <li>We do not show ads and do not share your information with advertisers or data brokers.</li>
+      <li>We do not track you across other apps or websites.</li>
+      <li>We share your information only with the providers listed in <a href="#where">section 5</a>, so they can run the service for us, or when the law requires it.</li>
+    </ul>
+
+    <h2 id="children">11. Children</h2>
+    <p>PR Timeline is meant for adults following their own permanent-residence application. It is not directed at children under 16, and we do not knowingly collect information from them. If you believe a child has created an account, contact us and we will delete it.</p>
+
+    <h2 id="website">12. This website</h2>
+    <p>This website sets no cookies, uses no analytics and loads nothing from other websites. Its web server is configured not to keep access logs.</p>
+
+    <h2 id="changes">13. Changes to this policy</h2>
+    <p>If we change this policy, we will post the new version on this page and update the effective date at the top. If a change significantly affects how we use your information, we will say so clearly at the top of this page.</p>
+
+    <h2 id="contact">14. Contact</h2>
+    <p>For any privacy question or request, email <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>PR Timeline is not affiliated with IRCC or the Government of Canada.</p>
+      <p>Published by Northedge. Contact: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
+    </div>
+  </footer>
+</body>
+</html>

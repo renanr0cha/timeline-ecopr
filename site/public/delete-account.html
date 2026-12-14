@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete your account | PR Timeline</title>
+  <meta name="description" content="How to delete your PR Timeline account and data, in the app or by email, and what is deleted.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#D10024">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/favicon.png" alt="" width="28" height="28">PR Timeline</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/delete-account" aria-current="page">Delete account</a></li>
+          <li><a href="/support">Support</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <h1>Delete your PR Timeline account</h1>
+    <p class="lead">You can delete your account and all your data at any time. Deletion is permanent and cannot be undone.</p>
+
+    <h2 id="in-app">Delete in the app</h2>
+    <ol class="steps">
+      <li>Open PR Timeline and sign in.</li>
+      <li>Tap the <span class="ui">Settings</span> tab.</li>
+      <li>Under <span class="ui">Account</span>, tap <span class="ui">Delete account and data</span>.</li>
+      <li>Tap <span class="ui">Continue</span>, then <span class="ui">Delete my account</span>.</li>
+    </ol>
+    <p>Your account is deleted straight away and the app returns to the sign-in screen.</p>
+    <p>Forgot your password? On the sign-in screen, tap <span class="ui">Forgot password?</span> to get a reset code by email, then follow the steps above.</p>
+
+    <h2 id="by-email">Delete by email (if you no longer have the app)</h2>
+    <ol class="steps">
+      <li>Send an email to <a href="mailto:{{CONTACT_EMAIL}}?subject=Delete%20my%20PR%20Timeline%20account">{{CONTACT_EMAIL}}</a> with the subject <strong>Delete my PR Timeline account</strong>.</li>
+      <li>Send it from the email address you use to sign in to PR Timeline. If you write from another address, include your account's address and we will ask you to confirm from it.</li>
+      <li>We delete the account and reply to confirm. We aim to do this within 30 days, usually much sooner.</li>
+    </ol>
+    <p>Do not send your password. We will never ask for it.</p>
+
+    <h2 id="what">What is deleted</h2>
+    <p>Deleting your account removes all of this from our database immediately:</p>
+    <ul>
+      <li>your email address and password hash;</li>
+      <li>all your sign-in sessions, so you are signed out on every device;</li>
+      <li>any password reset codes and the record of codes sent to you;</li>
+      <li>your application details (program, region, date IRCC received your application, and your community statistics setting);</li>
+      <li>all your timeline entries and notes.</li>
+    </ul>
+    <p>Your dates also stop being counted in community statistics straight away, because those figures are calculated fresh each time they are viewed.</p>
+
+    <h2 id="what-remains">What remains, and for how long</h2>
+    <ul>
+      <li><strong>Backups:</strong> copies of the database in our daily backups expire within 30 days.</li>
+      <li><strong>Server logs:</strong> lines that mention your account's internal random ID (for example, that the account was deleted) remain until the logs are overwritten. They contain no email address, dates or notes.</li>
+      <li><strong>Emails:</strong> password reset emails already sent, and any emails you sent us, stay in the mailboxes they were sent to or from until deleted.</li>
+    </ul>
+
+    <h2 id="partial">Delete only some data</h2>
+    <ul>
+      <li><strong>A timeline entry or note:</strong> open the entry in the app to edit or delete it.</li>
+      <li><strong>Stop sharing your dates:</strong> go to <span class="ui">Settings</span> → <span class="ui">Application details</span>, choose <span class="ui">No, keep them out</span> under <span class="ui">Community statistics</span>, and tap <span class="ui">Save</span>.</li>
+    </ul>
+
+    <div class="note">
+      <p>Uninstalling the app does not delete your account. Use one of the methods above.</p>
+    </div>
+
+    <p>More details are in our <a href="/privacy">privacy policy</a>.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>PR Timeline is not affiliated with IRCC or the Government of Canada.</p>
+      <p>Published by Northedge. Contact: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
+    </div>
+  </footer>
+</body>
+</html>
