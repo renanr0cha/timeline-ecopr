@@ -1,10 +1,12 @@
 /**
  * One-shot IRCC ingestion: `npm run ingest` (or `node src/cli/ingest.ts`).
  * Needs DATABASE_URL; applies pending migrations first.
- * Exit code 0 when inserted or unchanged, 1 on failure.
+ * Ingests both IRCC files (flpt, then ptime_nc) and prints one JSON line each.
+ * Exit code 0 when both are inserted or unchanged, 1 if either failed.
  */
 import { ConfigError, loadConfig, type Config } from '../config.ts';
 import { createPool } from '../db.ts';
+import { runPtimeIngest } from '../ircc/ingest-ptime.ts';
 import { runIngest } from '../ircc/ingest.ts';
 import { createLogger } from '../logger.ts';
 import { migrate } from '../migrate.ts';
@@ -21,9 +23,11 @@ const logger = createLogger(config.logLevel);
 await migrate(config.databaseUrl, logger);
 const pool = createPool(config.databaseUrl, { max: 2, applicationName: 'timeline-ecopr-ingest' });
 try {
-  const result = await runIngest(pool, logger);
-  process.stdout.write(JSON.stringify(result) + '\n');
-  process.exitCode = result.status === 'failed' ? 1 : 0;
+  const flpt = await runIngest(pool, logger);
+  process.stdout.write(JSON.stringify({ source: 'flpt', ...flpt }) + '\n');
+  const ptime = await runPtimeIngest(pool, logger);
+  process.stdout.write(JSON.stringify({ source: 'ptime_nc', ...ptime }) + '\n');
+  process.exitCode = flpt.status === 'failed' || ptime.status === 'failed' ? 1 : 0;
 } finally {
   await pool.end();
 }

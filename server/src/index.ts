@@ -1,6 +1,7 @@
 /**
  * Entry point: `node src/index.ts`.
- * Validates env, applies migrations, serves HTTP, schedules IRCC ingestion,
+ * Validates env, applies migrations, serves HTTP, stores the bundled archive
+ * releases (seed/), schedules IRCC ingestion,
  * shuts down gracefully on SIGTERM/SIGINT.
  */
 import type { Server } from 'node:http';
@@ -11,6 +12,7 @@ import { createApp } from './app.ts';
 import { getDummyHash } from './auth/crypto.ts';
 import { ConfigError, loadConfig } from './config.ts';
 import { createPool, isTransientConnectionError } from './db.ts';
+import { seedArchive } from './ircc/seed.ts';
 import { createLogger } from './logger.ts';
 import { createMailer } from './mail.ts';
 import { migrate } from './migrate.ts';
@@ -70,7 +72,14 @@ async function main(): Promise<void> {
   server.headersTimeout = 96_000;
   server.requestTimeout = 30_000;
 
-  const scheduler = startScheduler(pool, logger, { ingestEnabled: config.ingestEnabled });
+  // Older IRCC releases bundled in seed/ (local files; a no-op once stored).
+  // Not awaited: the server answers requests meanwhile. Never throws.
+  const seeding = seedArchive(pool, logger);
+
+  const scheduler = startScheduler(pool, logger, {
+    ingestEnabled: config.ingestEnabled,
+    beforeFirstRun: seeding,
+  });
 
   let shuttingDown = false;
   const shutdown = (signal: string) => {
@@ -86,6 +95,7 @@ async function main(): Promise<void> {
     server.close(async () => {
       try {
         await scheduler.stop();
+        await seeding;
         closeApp();
         mailer.close?.();
         await pool.end();

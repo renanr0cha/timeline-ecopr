@@ -1,14 +1,23 @@
+/**
+ * Community statistics: eligibility, rounding, masking and the endpoint's
+ * parameters. Most figures are read with a fixed "today" (readCommunityFigures'
+ * test option), so nothing depends on the day the tests run. The privacy
+ * rules themselves are tested in stats-privacy.test.ts.
+ */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { getCommunityStatistics } from '../src/routes/stats.ts';
-import { addDays, monthStart, startTestServer, type TestServer } from './helpers.ts';
+import { readCommunityFigures } from '../src/routes/stats.ts';
+import { addDays, startTestServer, type TestServer } from './helpers.ts';
 
 let s: TestServer;
 let token: string;
 
-const M3 = monthStart(3); // aor-p2 cohort
-const M2 = monthStart(2); // ecopr-pr_card and p2-ecopr cohorts
+/** Current quarter Oct-Dec 2026, previous Jul-Sep 2026: the cohorts below are outside both. */
+const TODAY = '2026-11-15';
+const MAY = '2026-05-01'; // aor-p2 cohort
+const JUNE = '2026-06-01'; // ecopr-pr_card and p2-ecopr cohorts
+const APRIL = '2026-04-01'; // a 10-person cohort (quartiles shown)
 
 /**
  * Insert a user directly. `application` null = no application row.
@@ -16,7 +25,7 @@ const M2 = monthStart(2); // ecopr-pr_card and p2-ecopr cohorts
  */
 async function seedUser(
   entries: Array<[string, string]>,
-  application: { program: string; stats_opt_in: boolean } | null,
+  application: { program: string; stats_opt_in: boolean; explicit?: boolean } | null,
   ageDays = 30
 ): Promise<string> {
   const { rows } = await s.db.pool.query(
@@ -35,11 +44,24 @@ async function seedUser(
   }
   if (application) {
     await s.db.pool.query(
-      "insert into applications (user_id, program, region, stats_opt_in) values ($1, $2, 'roc', $3)",
-      [id, application.program, application.stats_opt_in]
+      `insert into applications (user_id, program, region, stats_opt_in, stats_choice_at)
+       values ($1, $2, 'roc', $3, case when $4::boolean then now() end)`,
+      [id, application.program, application.stats_opt_in, application.explicit ?? true]
     );
   }
   return id;
+}
+
+const read = (program: string | null, transition: string | null = null, minAccountAgeDays = 7) =>
+  readCommunityFigures(s.db.pool, { program, transition, minAccountAgeDays }, { today: TODAY });
+
+/** A DB-clock month `monthsAgo` months back (YYYY-MM-01). */
+async function dbMonth(monthsAgo: number): Promise<string> {
+  const { rows } = await s.db.pool.query(
+    `select to_char(date_trunc('month', (now() at time zone 'utc')::date) - make_interval(months => $1), 'YYYY-MM-DD') as m`,
+    [monthsAgo]
+  );
+  return rows[0].m as string;
 }
 
 before(async () => {
@@ -48,67 +70,87 @@ before(async () => {
   const cec = { program: 'cec', stats_opt_in: true };
   const fsw = { program: 'fsw', stats_opt_in: true };
 
-  // aor-p2 starting in M3: 10..60 days. U1-U5 cec, U6 fsw.
-  const days = [10, 20, 30, 40, 50, 60];
-  for (let i = 0; i < days.length; i++) {
+  // cec aor-p2 starting in May: 10..50 days
+  for (const [i, d] of [10, 20, 30, 40, 50].entries()) {
     await seedUser(
       [
-        ['aor', addDays(M3, i)],
-        ['p2', addDays(M3, i + days[i])],
+        ['aor', addDays(MAY, i)],
+        ['p2', addDays(MAY, i + d)],
       ],
-      i < 5 ? cec : fsw
+      cec
     );
   }
-  // still waiting for p2: 4 cec + 1 fsw = 5 overall (shown), 4 for cec (masked to 0)
-  for (let i = 0; i < 4; i++) await seedUser([['aor', addDays(M3, 3)]], cec);
-  await seedUser([['aor', addDays(M3, 4)]], fsw);
+  // fsw aor-p2 in May: one pair, hidden (and never added to the cec figures)
+  await seedUser(
+    [
+      ['aor', addDays(MAY, 5)],
+      ['p2', addDays(MAY, 65)],
+    ],
+    fsw
+  );
+  // still waiting for p2: 5 cec (shown) + 1 fsw
+  for (let i = 0; i < 5; i++) await seedUser([['aor', addDays(MAY, 3)]], cec);
+  await seedUser([['aor', addDays(MAY, 4)]], fsw);
   // end before start: neither completed nor waiting
   await seedUser(
     [
-      ['aor', addDays(M3, 10)],
-      ['p2', addDays(M3, 5)],
+      ['aor', addDays(MAY, 10)],
+      ['p2', addDays(MAY, 5)],
     ],
     cec
   );
   // excluded, each would pull the median down if counted:
   const quick: Array<[string, string]> = [
-    ['aor', addDays(M3, 1)],
-    ['p2', addDays(M3, 2)],
+    ['aor', addDays(MAY, 1)],
+    ['p2', addDays(MAY, 2)],
   ];
   for (let i = 0; i < 3; i++) await seedUser(quick, { program: 'cec', stats_opt_in: false }); // opted out
   await seedUser(quick, null); // no application row: not opted in
+  // true without an explicit choice (pre-0004 row or an old build): not counted
+  await seedUser(quick, { program: 'cec', stats_opt_in: true, explicit: false });
   await seedUser(quick, cec, 2); // account younger than 7 days
-  await seedUser([['aor', addDays(M3, 3)]], cec, 2); // young account, waiting: not counted as waiting either
+  await seedUser([['aor', addDays(MAY, 3)]], cec, 2); // young account, waiting: not counted as waiting either
 
-  // ecopr-pr_card starting in M2: 1,2,3,4,40 days
+  // fsw ecopr-pr_card starting in June: 1,2,3,4,40 days
   for (const d of [1, 2, 3, 4, 40]) {
     await seedUser(
       [
-        ['ecopr', M2],
-        ['pr_card', addDays(M2, d)],
+        ['ecopr', JUNE],
+        ['pr_card', addDays(JUNE, d)],
       ],
       fsw
     );
   }
-
-  // p2-ecopr in M2: only 4 completed pairs -> hidden
+  // fsw p2-ecopr in June: only 4 completed pairs -> hidden; they wait for a PR card (4, masked)
   for (const d of [5, 6, 7, 8]) {
     await seedUser(
       [
-        ['p2', addDays(M2, 1)],
-        ['ecopr', addDays(M2, 1 + d)],
+        ['p2', addDays(JUNE, 1)],
+        ['ecopr', addDays(JUNE, 1 + d)],
       ],
       fsw
     );
   }
 
-  // window: 23 months ago is the oldest included start month, 24 months ago is excluded
-  for (const ago of [23, 24]) {
+  // cec ecopr-pr_card in April: 10 people, so p25/p75 are published
+  for (let d = 1; d <= 10; d++) {
+    await seedUser(
+      [
+        ['ecopr', APRIL],
+        ['pr_card', addDays(APRIL, d * 10)],
+      ],
+      cec
+    );
+  }
+
+  // 24-month range: Dec 2024 (23 months before Nov 2026) is the oldest start
+  // month included, Nov 2024 is excluded
+  for (const month of ['2024-12-01', '2024-11-01']) {
     for (let i = 0; i < 5; i++) {
       await seedUser(
         [
-          ['aor', monthStart(ago, i)],
-          ['p2', monthStart(ago, i + 100)],
+          ['aor', addDays(month, i)],
+          ['p2', addDays(month, i + 100)],
         ],
         fsw,
         800
@@ -121,99 +163,118 @@ after(async () => {
   await s.close();
 });
 
-test('community statistics: explicit opt-in, account age, whole days, masked waiting, window, ordering', async () => {
-  const res = await s.api('GET', '/v1/stats/community', { token });
-  assert.equal(res.status, 200);
-  assert.deepEqual(res.body, {
+test('cec: explicit opt-in (with a recorded choice), account age, whole days, quartiles from 10, waiting count', async () => {
+  const figures = await read('cec');
+  assert.deepEqual(figures, {
     stats: [
       {
-        transition_type: 'aor-p2',
-        start_month: monthStart(23),
-        count: 5,
-        median_days: 100,
-        p25_days: 100,
-        p75_days: 100,
+        transition_type: 'ecopr-pr_card',
+        start_month: APRIL,
+        count: 10,
+        median_days: 55, // 50 and 60
+        p25_days: 33, // 32.5 rounded to whole days
+        p75_days: 78, // 77.5
         waiting_count: 0,
       },
       {
         transition_type: 'aor-p2',
-        start_month: M3,
-        count: 6,
-        median_days: 35,
-        p25_days: 23, // 22.5 rounded to whole days
-        p75_days: 48, // 47.5
+        start_month: MAY,
+        count: 5,
+        median_days: 30,
+        p25_days: null, // fewer than 10 people: median only
+        p75_days: null,
         waiting_count: 5,
       },
-      {
-        transition_type: 'ecopr-pr_card',
-        start_month: M2,
-        count: 5,
-        median_days: 3,
-        p25_days: 2,
-        p75_days: 4,
-        // 4 p2-ecopr users reached ecopr in M2 without a pr_card: below 5, reported as 0
-        waiting_count: 0,
-      },
     ],
+    quarters: [],
   });
-  for (const row of res.body.stats as Array<Record<string, unknown>>) {
-    for (const key of ['count', 'median_days', 'p25_days', 'p75_days', 'waiting_count']) {
-      assert.equal(typeof row[key], 'number', key);
+  for (const row of figures.stats as unknown as Array<Record<string, unknown>>) {
+    for (const key of ['count', 'median_days', 'waiting_count']) {
       assert.ok(Number.isInteger(row[key]), `${key} is a whole number`);
     }
     assert.equal('min_days' in row || 'max_days' in row || 'avg_days' in row, false);
   }
 });
 
-test('transition filter', async () => {
-  const res = await s.api('GET', '/v1/stats/community?transition=ecopr-pr_card', { token });
-  assert.equal(res.status, 200);
+test('fsw: small waiting count masked, 24-month range', async () => {
+  const figures = await read('fsw');
   assert.deepEqual(
-    res.body.stats.map((r: any) => [r.transition_type, r.start_month, r.count]),
-    [['ecopr-pr_card', M2, 5]]
+    figures.stats.map((r) => [r.transition_type, r.start_month, r.count, r.median_days, r.waiting_count]),
+    [
+      ['aor-p2', '2024-12-01', 5, 100, 0],
+      // 4 p2-ecopr users reached ecopr in June without a pr_card: below 5, reported as 0
+      ['ecopr-pr_card', JUNE, 5, 3, 0],
+    ]
   );
-  const none = await s.api('GET', '/v1/stats/community?transition=p2-ecopr', { token });
-  assert.deepEqual(none.body, { stats: [] });
 });
 
-test('program filter: only users whose application has that program; small waiting count masked', async () => {
-  const res = await s.api('GET', '/v1/stats/community?program=cec', { token });
+test('transition filter selects whole rows', async () => {
+  const one = await read('fsw', 'ecopr-pr_card');
+  assert.deepEqual(
+    one.stats.map((r) => [r.transition_type, r.start_month, r.count]),
+    [['ecopr-pr_card', JUNE, 5]]
+  );
+  assert.deepEqual(await read('fsw', 'p2-ecopr'), { stats: [], quarters: [] });
+  assert.deepEqual(await read('pgp', 'aor-p2'), { stats: [], quarters: [] });
+});
+
+test('minimum account age: 0 disables it; young accounts count for pairs and waiting', async () => {
+  const withYoung = await read('cec', 'aor-p2', 0);
+  const may = withYoung.stats.find((r) => r.start_month === MAY)!;
+  assert.equal(may.count, 6);
+  assert.equal(may.waiting_count, 6);
+  assert.equal(may.median_days, 25); // [1, 10, 20, 30, 40, 50]
+
+  // a larger minimum drops accounts younger than it (the 30-day-old seeds)
+  const strict = await read('fsw', 'aor-p2', 60);
+  assert.deepEqual(
+    strict.stats.map((r) => r.start_month),
+    ['2024-12-01']
+  );
+});
+
+test('endpoint: per program only; no or unknown program -> empty lists, not an error', async () => {
+  // A cohort relative to the database clock, 9 months back: still inside the
+  // 24 months and outside the current and previous quarter even if the month
+  // changes while the test runs.
+  const month = await dbMonth(9);
+  for (const d of [3, 4, 5, 6, 7]) {
+    await seedUser(
+      [
+        ['aor', month],
+        ['p2', addDays(month, d)],
+      ],
+      { program: 'qsw', stats_opt_in: true }
+    );
+  }
+  const res = await s.api('GET', '/v1/stats/community?program=qsw', { token });
+  assert.equal(res.status, 200);
   assert.deepEqual(res.body, {
     stats: [
       {
         transition_type: 'aor-p2',
-        start_month: M3,
+        start_month: month,
         count: 5,
-        median_days: 30,
-        p25_days: 20,
-        p75_days: 40,
-        waiting_count: 0, // 4 cec users are waiting
+        median_days: 5,
+        p25_days: null,
+        p75_days: null,
+        waiting_count: 0,
       },
     ],
+    quarters: [],
   });
-  const both = await s.api('GET', '/v1/stats/community?transition=aor-p2&program=pgp', { token });
-  assert.deepEqual(both.body, { stats: [] });
-});
 
-test('minimum account age: 0 disables it; young accounts count for pairs and waiting', async () => {
-  const withYoung = await getCommunityStatistics(s.db.pool, 'aor-p2', null, 0);
-  const m3 = withYoung.find((r) => r.start_month === M3)!;
-  assert.equal(m3.count, 7);
-  assert.equal(m3.waiting_count, 6);
-  assert.equal(m3.median_days, 30); // [1, 10, 20, 30, 40, 50, 60]
-
-  // a larger minimum drops accounts younger than it (the 30-day-old seeds)
-  const strict = await getCommunityStatistics(s.db.pool, 'aor-p2', null, 60);
-  assert.deepEqual(
-    strict.map((r) => r.start_month),
-    [monthStart(23)]
-  );
+  for (const query of ['', '?program=', '?program=bogus', '?transition=aor-p2', '?program=CEC']) {
+    const empty = await s.api('GET', `/v1/stats/community${query}`, { token });
+    assert.equal(empty.status, 200, query);
+    assert.deepEqual(empty.body, { stats: [], quarters: [] }, query);
+  }
 });
 
 test('invalid transition -> 400; auth required', async () => {
-  const res = await s.api('GET', '/v1/stats/community?transition=aor-ecopr', { token });
+  const res = await s.api('GET', '/v1/stats/community?transition=aor-ecopr&program=cec', { token });
   assert.equal(res.status, 400);
   assert.equal(res.body.error.code, 'validation_error');
-  const anon = await s.api('GET', '/v1/stats/community');
+  const anon = await s.api('GET', '/v1/stats/community?program=cec');
   assert.equal(anon.status, 401);
 });

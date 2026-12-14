@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
-import { fetchFlpt, runIngest, SOURCE_URL, USER_AGENT } from '../src/ircc/ingest.ts';
+import { fetchFlpt, recordIngestRun, runIngest, SOURCE_URL, USER_AGENT } from '../src/ircc/ingest.ts';
 import { parseFlpt } from '../src/ircc/parse.ts';
+import { HISTORY_LIMIT } from '../src/routes/official.ts';
 import { silentLogger } from '../src/logger.ts';
 import { startScheduler } from '../src/scheduler.ts';
 import { fixtureBytes, startTestServer, type TestServer } from './helpers.ts';
@@ -47,6 +48,22 @@ async function userWithApplication(app: {
   return token;
 }
 
+/** The fixture with cec-2026/10 changed to 5 months (same bytes every call). */
+function fiveMonthsDoc(): string {
+  const doc = JSON.parse(new TextDecoder().decode(fixture));
+  doc['wait-times']['cec-2026/10'] = '5 months left';
+  return JSON.stringify(doc);
+}
+
+async function ingestRuns(): Promise<
+  Array<{ status: string; snapshot_id: number | null; reason: string | null; checked_at: Date }>
+> {
+  const { rows } = await s.db.pool.query(
+    "select status, snapshot_id, reason, checked_at from official_ingest_runs where source = 'flpt' order by id"
+  );
+  return rows;
+}
+
 async function snapshotCount(): Promise<number> {
   const { rows } = await s.db.pool.query('select count(*)::int as n from official_snapshots');
   return rows[0].n;
@@ -65,6 +82,9 @@ describe('before any snapshot', () => {
     assert.deepEqual((await s.api('GET', '/v1/official/estimate', { token: withApp })).body, {
       estimate: null,
       cohorts: [],
+      history: [],
+      steps: [],
+      step_history: [],
     });
   });
 });
@@ -88,6 +108,20 @@ describe('ingestion', () => {
       reason: 'network down',
     });
     assert.equal(await snapshotCount(), 0);
+    // every attempt is recorded as a failed check, with the reason and no snapshot
+    const runs = await ingestRuns();
+    assert.equal(runs.length, 5);
+    assert.ok(runs.every((r) => r.status === 'failed' && r.snapshot_id === null && r.reason));
+    assert.deepEqual(
+      runs.map((r) => r.reason),
+      [
+        'Upstream body is not JSON',
+        'Parsed no rows; not stored',
+        'Parsed no rows; not stored',
+        'Upstream returned HTTP 503',
+        'network down',
+      ]
+    );
   });
 
   test('download size limit: early reject on Content-Length, streaming abort otherwise', async () => {
@@ -157,6 +191,15 @@ describe('ingestion', () => {
     const second = await runIngest(s.db.pool, silentLogger, { fetchImpl: fakeFetch(fixture).impl });
     assert.deepEqual(second, { status: 'unchanged', sha256: first.sha256, snapshot_id: first.snapshot_id });
     assert.equal(await snapshotCount(), 1);
+    // both checks are recorded against the same snapshot
+    const runs = (await ingestRuns()).filter((r) => r.status !== 'failed');
+    assert.deepEqual(
+      runs.map((r) => [r.status, r.snapshot_id, r.reason]),
+      [
+        ['inserted', first.snapshot_id, null],
+        ['unchanged', first.snapshot_id, null],
+      ]
+    );
 
     const { rows } = await s.db.pool.query(
       `select (select count(*)::int from official_program_estimates where snapshot_id = $1) as programs,
@@ -182,7 +225,8 @@ describe('ingestion', () => {
     });
     await enabled.runNow();
     await enabled.stop();
-    assert.equal(f.calls.length, 1);
+    // one flpt download (the ptime_nc file is fetched too; see official-steps.test.ts)
+    assert.equal(f.calls.filter((c) => c.url === SOURCE_URL).length, 1);
     assert.equal(await snapshotCount(), 1);
 
     const g = fakeFetch(fixture);
@@ -214,6 +258,8 @@ describe('official estimate', () => {
       snapshot_id: rows[0].id,
       source_last_updated: '2026-11-17',
       fetched_at: rows[0].fetched_at.toISOString(),
+      checked_at: (await ingestRuns()).at(-1)!.checked_at.toISOString(),
+      origin: 'live',
       estimate_region: 'all',
       months_left: c.months_left,
       status: c.status,
@@ -329,13 +375,17 @@ describe('official estimate', () => {
 
   test('no application -> null', async () => {
     const { token } = await s.signup();
-    assert.deepEqual((await s.api('GET', '/v1/official/estimate', { token })).body, { estimate: null, cohorts: [] });
+    assert.deepEqual((await s.api('GET', '/v1/official/estimate', { token })).body, {
+      estimate: null,
+      cohorts: [],
+      history: [],
+      steps: [], // no ptime_nc file ingested in this test file
+      step_history: [],
+    });
   });
 
   test('latest snapshot wins', async () => {
-    const doc = JSON.parse(new TextDecoder().decode(fixture));
-    doc['wait-times']['cec-2026/10'] = '5 months left';
-    const result = await runIngest(s.db.pool, silentLogger, { fetchImpl: fakeFetch(JSON.stringify(doc)).impl });
+    const result = await runIngest(s.db.pool, silentLogger, { fetchImpl: fakeFetch(fiveMonthsDoc()).impl });
     assert.equal(result.status, 'inserted');
     assert.equal(await snapshotCount(), 2);
     const token = await userWithApplication({ program: 'cec', region: 'roc', application_received_date: '2026-10-02' });
@@ -380,3 +430,166 @@ describe('official estimate', () => {
     assert.equal(q.cohorts.length, 12);
   });
 });
+
+describe('freshness (checked_at)', () => {
+  test('an unchanged check moves checked_at but not fetched_at; a failed check moves neither', async () => {
+    const token = await userWithApplication({ program: 'cec', region: 'quebec', application_received_date: '2026-10-02' });
+    // pretend the stored snapshot and every earlier check are a week old
+    await s.db.pool.query("update official_snapshots set fetched_at = fetched_at - interval '7 days'");
+    await s.db.pool.query("update official_ingest_runs set checked_at = checked_at - interval '7 days'");
+    const before = (await s.api('GET', '/v1/official/estimate', { token })).body.estimate;
+    const weekAgo = Date.now() - 6 * 86_400_000;
+    assert.ok(Date.parse(before.checked_at) < weekAgo, 'stale before the check');
+    assert.ok(Date.parse(before.checked_at) >= Date.parse(before.fetched_at));
+
+    // failed check: nothing moves
+    const failed = await runIngest(s.db.pool, silentLogger, { fetchImpl: fakeFetch('oops', 500).impl });
+    assert.equal(failed.status, 'failed');
+    const afterFail = (await s.api('GET', '/v1/official/estimate', { token })).body.estimate;
+    assert.equal(afterFail.checked_at, before.checked_at);
+
+    // same bytes as the latest snapshot: unchanged, checked now, fetched_at kept
+    const unchanged = await runIngest(s.db.pool, silentLogger, { fetchImpl: fakeFetch(fiveMonthsDoc()).impl });
+    assert.equal(unchanged.status, 'unchanged');
+    const after = (await s.api('GET', '/v1/official/estimate', { token })).body.estimate;
+    assert.equal(after.fetched_at, before.fetched_at);
+    assert.equal(after.snapshot_id, before.snapshot_id);
+    assert.ok(Date.parse(after.checked_at) > weekAgo, 'checked recently');
+  });
+
+  test('recording a run never throws, even when the database is unreachable', async () => {
+    const broken = {
+      query: async () => {
+        throw new Error('db down');
+      },
+    } as unknown as Parameters<typeof recordIngestRun>[0];
+    await recordIngestRun(broken, { status: 'failed', reason: 'x'.repeat(2000) }, silentLogger);
+    const result = await runIngest(broken, silentLogger, {
+      fetchImpl: (async () => {
+        throw new Error('network down');
+      }) as typeof fetch,
+    });
+    assert.deepEqual(result, { status: 'failed', reason: 'network down' });
+  });
+
+  test('long failure reasons are truncated to fit the column', async () => {
+    await recordIngestRun(s.db.pool, { status: 'failed', reason: 'y'.repeat(2000) }, silentLogger);
+    const last = (await ingestRuns()).at(-1)!;
+    assert.equal(last.status, 'failed');
+    assert.equal(last.reason?.length, 500);
+  });
+});
+
+describe('history', () => {
+  function docWith(update: string, changes: Record<string, Record<string, string>>) {
+    const doc = JSON.parse(new TextDecoder().decode(fixture));
+    doc['default-update']['flpt_lastupdated'] = update;
+    for (const [section, values] of Object.entries(changes)) Object.assign(doc[section], values);
+    return JSON.stringify(doc);
+  }
+
+  test('one point per IRCC update date, oldest first, for the user program and month', async () => {
+    const dec = await runIngest(s.db.pool, silentLogger, {
+      fetchImpl: fakeFetch(
+        docWith('December 7, 2026', {
+          'wait-times': { 'cec-2026/10': '3 months left' },
+          'people-ahead': { 'cec-2026/10': 'About 30,100 people ahead of you' },
+          'current-flpt': { cec: '7 months' },
+        })
+      ).impl,
+    });
+    assert.equal(dec.status, 'inserted');
+    if (dec.status !== 'inserted') return;
+
+    // quebec user: matches the 'all' rows (the roc-only rows added above do not apply)
+    const token = await userWithApplication({ program: 'cec', region: 'quebec', application_received_date: '2026-10-02' });
+    const { estimate, history } = (await s.api('GET', '/v1/official/estimate', { token })).body;
+    assert.equal(estimate.snapshot_id, dec.snapshot_id);
+
+    // Nov 17 has two stored files (the fixture and the "5 months" edit): the later one wins
+    const { rows: nov } = await s.db.pool.query(
+      `select id, fetched_at from official_snapshots
+        where source_last_updated = '2026-11-17' order by fetched_at desc, id desc limit 1`
+    );
+    assert.deepEqual(
+      history.map((p: any) => [p.snapshot_id, p.source_last_updated, p.months_left, p.status, p.current_months, p.current_text]),
+      [
+        [nov[0].id, '2026-11-17', 5, 'estimate', 6, '6 months'],
+        [dec.snapshot_id, '2026-12-07', 3, 'estimate', 7, '7 months'],
+      ]
+    );
+    assert.equal(history[1].people_ahead, 30100);
+    assert.equal(history[0].fetched_at, nov[0].fetched_at.toISOString());
+    assert.deepEqual(Object.keys(history[0]).sort(), [
+      'current_months',
+      'current_text',
+      'fetched_at',
+      'months_left',
+      'origin',
+      'people_ahead',
+      'raw_text',
+      'snapshot_id',
+      'source_last_updated',
+      'status',
+    ]);
+    assert.equal(history[0].origin, 'live');
+  });
+
+  test('exact region wins per snapshot; no month -> program figures only; unpublished program -> []', async () => {
+    // roc user: the Nov 17 snapshot has the hand-inserted roc rows (9 months left, 7 months today)
+    const roc = await userWithApplication({ program: 'cec', region: 'roc', application_received_date: '2026-10-20' });
+    const r = (await s.api('GET', '/v1/official/estimate', { token: roc })).body.history;
+    assert.deepEqual(
+      r.map((p: any) => [p.source_last_updated, p.months_left, p.current_months]),
+      [
+        ['2026-11-17', 9, 7],
+        ['2026-12-07', 3, 7],
+      ]
+    );
+
+    const noDate = await userWithApplication({ program: 'cec', region: 'quebec', application_received_date: null });
+    const n = (await s.api('GET', '/v1/official/estimate', { token: noDate })).body.history;
+    assert.equal(n.length, 2);
+    assert.ok(n.every((p: any) => p.months_left === null && p.status === null && p.people_ahead === null));
+    assert.deepEqual(
+      n.map((p: any) => p.current_months),
+      [6, 7]
+    );
+
+    // a month IRCC does not publish still gives the program-level series
+    const early = await userWithApplication({ program: 'cec', region: 'roc', application_received_date: '2024-02-01' });
+    const e = (await s.api('GET', '/v1/official/estimate', { token: early })).body.history;
+    assert.equal(e.length, 2);
+    assert.equal(e[0].status, null);
+
+    const fst = await userWithApplication({ program: 'fst', region: 'roc', application_received_date: '2026-01-10' });
+    assert.deepEqual((await s.api('GET', '/v1/official/estimate', { token: fst })).body.history, []);
+  });
+
+  test(`keeps the ${HISTORY_LIMIT} most recent update dates`, async () => {
+    // 30 more monthly snapshots (2027-01 .. 2029-06), program row only, each
+    // downloaded on its IRCC date (a date after the download would be ignored)
+    for (let i = 0; i < 30; i++) {
+      const month = String((i % 12) + 1).padStart(2, '0');
+      const date = `${2027 + Math.floor(i / 12)}-${month}-15`;
+      const { rows } = await s.db.pool.query(
+        `insert into official_snapshots (source, sha256, source_last_updated, raw, fetched_at)
+         values ('flpt', $1, $2, '{}', $2::date + time '12:00') returning id`,
+        [`limit-${i}`, date]
+      );
+      await s.db.pool.query(
+        `insert into official_program_estimates (snapshot_id, program_key, region, current_months, current_text)
+         values ($1, 'cec', 'all', $2, $3)`,
+        [rows[0].id, i, `${i} months`]
+      );
+    }
+    const token = await userWithApplication({ program: 'cec', region: 'quebec', application_received_date: '2026-10-02' });
+    const history = (await s.api('GET', '/v1/official/estimate', { token })).body.history;
+    assert.equal(history.length, HISTORY_LIMIT);
+    assert.equal(history.at(-1).source_last_updated, '2029-06-15');
+    assert.equal(history[0].current_months, 30 - HISTORY_LIMIT);
+    const dates = history.map((p: any) => p.source_last_updated);
+    assert.deepEqual(dates, [...dates].sort());
+  });
+});
+

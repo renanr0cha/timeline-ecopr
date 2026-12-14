@@ -260,7 +260,13 @@ describe('isolation between users', () => {
     ).body.entry;
     await s.api('PUT', '/v1/application', {
       token: b.token,
-      body: { program: 'fsw', region: 'quebec', application_received_date: '2025-03-01', stats_opt_in: false },
+      body: {
+        program: 'fsw',
+        region: 'quebec',
+        application_received_date: '2025-03-01',
+        stats_opt_in: false,
+        stats_choice_explicit: true,
+      },
     });
 
     assert.deepEqual((await s.api('GET', '/v1/timeline', { token: a.token })).body.entries, []);
@@ -296,6 +302,7 @@ describe('isolation between users', () => {
       region: 'quebec',
       application_received_date: '2025-03-01',
       stats_opt_in: false,
+      stats_choice_explicit: true,
     });
   });
 });
@@ -305,12 +312,24 @@ describe('application', () => {
     const { token } = await s.signup();
     assert.deepEqual((await s.api('GET', '/v1/application', { token })).body, { application: null });
 
-    const body = { program: 'cec', region: 'roc', application_received_date: '2026-01-15', stats_opt_in: true };
+    const body = {
+      program: 'cec',
+      region: 'roc',
+      application_received_date: '2026-01-15',
+      stats_opt_in: true,
+      stats_choice_explicit: true,
+    };
     const put = await s.api('PUT', '/v1/application', { token, body });
     assert.equal(put.status, 200);
     assert.deepEqual(put.body, { application: body });
 
-    const body2 = { program: 'spousal-canada', region: 'quebec', application_received_date: null, stats_opt_in: false };
+    const body2 = {
+      program: 'spousal-canada',
+      region: 'quebec',
+      application_received_date: null,
+      stats_opt_in: false,
+      stats_choice_explicit: true,
+    };
     const put2 = await s.api('PUT', '/v1/application', { token, body: body2 });
     assert.equal(put2.status, 200);
     assert.deepEqual(put2.body, { application: body2 });
@@ -329,9 +348,111 @@ describe('application', () => {
       { ...body, stats_opt_in: 'yes' },
       { program: 'cec', region: 'roc', stats_opt_in: true }, // date key missing
       { program: 'cec', region: 'roc', application_received_date: null }, // opt-in missing
+      { ...body, stats_opt_in: null },
+      { ...body, stats_opt_in: 1 },
+      { ...body, stats_opt_in: 'false' },
+      { ...body, stats_choice_explicit: 'yes' },
     ];
     for (const b of invalid) {
       assertError(await s.api('PUT', '/v1/application', { token, body: b }), 400, 'validation_error');
     }
+    // rejected bodies changed nothing
+    assert.deepEqual((await s.api('GET', '/v1/application', { token })).body, { application: body2 });
+  });
+
+  test('stats_opt_in is never implied: a missing value is rejected, not defaulted', async () => {
+    const { token } = await s.signup();
+    const res = await s.api('PUT', '/v1/application', {
+      token,
+      body: { program: 'cec', region: 'roc', application_received_date: null },
+    });
+    assertError(res, 400, 'validation_error');
+    assert.match(res.body.error.message, /^stats_opt_in: /);
+    assert.deepEqual((await s.api('GET', '/v1/application', { token })).body, { application: null });
+    const { rows } = await s.db.pool.query(
+      `select column_default from information_schema.columns
+        where table_name = 'applications' and column_name = 'stats_opt_in'`
+    );
+    assert.equal(rows[0].column_default, 'false');
+  });
+
+  test('explicit choice: recorded with a time; older builds without the marker never opt anyone in', async () => {
+    const { token, user } = await s.signup();
+    const base = { program: 'cec', region: 'roc', application_received_date: null };
+    const choiceAt = async () =>
+      (await s.db.pool.query('select stats_choice_at from applications where user_id = $1', [user.id])).rows[0]
+        ?.stats_choice_at as Date | null | undefined;
+
+    // An old build (pre-selected switch, no marker) saving "true": no 400, stored as no, no choice recorded
+    const old = await s.api('PUT', '/v1/application', { token, body: { ...base, stats_opt_in: true } });
+    assert.equal(old.status, 200);
+    assert.deepEqual(old.body.application, { ...base, stats_opt_in: false, stats_choice_explicit: false });
+    assert.equal(await choiceAt(), null);
+    // GET tells the app no explicit choice exists, so it shows neither option selected
+    assert.equal((await s.api('GET', '/v1/application', { token })).body.application.stats_choice_explicit, false);
+
+    // The current app: explicit yes, with the time it was made
+    const yes = await s.api('PUT', '/v1/application', {
+      token,
+      body: { ...base, stats_opt_in: true, stats_choice_explicit: true },
+    });
+    assert.deepEqual(yes.body.application, { ...base, stats_opt_in: true, stats_choice_explicit: true });
+    const firstChoice = await choiceAt();
+    assert.ok(firstChoice instanceof Date);
+
+    // An old build saving the profile again keeps the explicit yes (its switch shows it on) ...
+    const keep = await s.api('PUT', '/v1/application', {
+      token,
+      body: { ...base, program: 'fsw', stats_opt_in: true },
+    });
+    assert.deepEqual(keep.body.application, {
+      ...base,
+      program: 'fsw',
+      stats_opt_in: true,
+      stats_choice_explicit: true,
+    });
+    assert.deepEqual(await choiceAt(), firstChoice);
+
+    // ... and a "no" from an old build is always honoured, and recorded as a
+    // new explicit answer: stats_choice_at moves to the time of the "no"
+    await s.db.pool.query(
+      `update applications set stats_choice_at = stats_choice_at - interval '1 day' where user_id = $1`,
+      [user.id]
+    );
+    const yesAt = await choiceAt();
+    const no = await s.api('PUT', '/v1/application', { token, body: { ...base, stats_opt_in: false } });
+    assert.deepEqual(no.body.application, { ...base, stats_opt_in: false, stats_choice_explicit: true });
+    const noAt = await choiceAt();
+    assert.ok(noAt instanceof Date && yesAt instanceof Date && noAt > yesAt);
+
+    // An old build cannot turn an explicit no back into yes, and repeating
+    // the no (or the refused yes) does not move the time of the answer
+    const again = await s.api('PUT', '/v1/application', { token, body: { ...base, stats_opt_in: true } });
+    assert.equal(again.body.application.stats_opt_in, false);
+    await s.api('PUT', '/v1/application', { token, body: { ...base, stats_opt_in: false } });
+    assert.deepEqual(await choiceAt(), noAt);
+
+    // An old build's "no" on an account that never answered stays "no answer"
+    // (the current app then still asks)
+    const { token: t3, user: u3 } = await s.signup();
+    const neverAnswered = await s.api('PUT', '/v1/application', {
+      token: t3,
+      body: { ...base, stats_opt_in: false },
+    });
+    assert.deepEqual(neverAnswered.body.application, {
+      ...base,
+      stats_opt_in: false,
+      stats_choice_explicit: false,
+    });
+    const u3At = await s.db.pool.query('select stats_choice_at from applications where user_id = $1', [u3.id]);
+    assert.equal(u3At.rows[0].stats_choice_at, null);
+
+    // stats_choice_explicit: false is the same as leaving it out
+    const { token: t2 } = await s.signup();
+    const f = await s.api('PUT', '/v1/application', {
+      token: t2,
+      body: { ...base, stats_opt_in: true, stats_choice_explicit: false },
+    });
+    assert.deepEqual(f.body.application, { ...base, stats_opt_in: false, stats_choice_explicit: false });
   });
 });

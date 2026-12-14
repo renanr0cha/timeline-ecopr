@@ -3,7 +3,7 @@
 # timeline-ecopr API. Build context: this directory (Coolify base directory /server).
 # Runs the TypeScript sources directly with Node 24's built-in type stripping.
 
-ARG NODE_IMAGE=node:24-alpine
+ARG NODE_IMAGE=node:24.24.0-alpine
 
 # --- production dependencies only -------------------------------------------
 FROM ${NODE_IMAGE} AS deps
@@ -31,6 +31,8 @@ COPY package.json ./
 # Copied from the check stage so the image cannot be built from code that fails tsc.
 COPY --from=check /app/src ./src
 COPY migrations ./migrations
+# Archived IRCC releases stored at boot (src/ircc/seed.ts); see seed/README.md
+COPY seed ./seed
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \

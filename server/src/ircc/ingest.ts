@@ -3,6 +3,8 @@
  *
  * Flow: fetch -> sha256 -> skip if (source, sha256) already stored ->
  *       parse (parse.ts, unchanged) -> snapshot + parsed rows in one transaction.
+ * Every attempt made through runIngest (inserted, unchanged or failed) is also
+ * recorded in official_ingest_runs.
  */
 import { createHash } from 'node:crypto';
 
@@ -80,11 +82,26 @@ export async function fetchFlpt(
   return bytes;
 }
 
+/**
+ * Where a stored file came from. Live downloads use the defaults; archived
+ * copies of earlier IRCC releases (seed.ts) say so and carry the capture.
+ */
+export interface SnapshotOrigin {
+  origin: 'live' | 'archive';
+  /** For archive copies: when the Internet Archive captured the file (ISO 8601) */
+  fetchedAt?: string;
+  /** For archive copies: the capture URL */
+  archiveUrl?: string;
+}
+
+export const LIVE: SnapshotOrigin = { origin: 'live' };
+
 /** Store one downloaded file. Idempotent on (source, sha256). Never throws for bad content. */
 export async function ingestBytes(
   pool: Pool,
   bytes: Uint8Array,
-  logger: Logger
+  logger: Logger,
+  from: SnapshotOrigin = LIVE
 ): Promise<IngestResult> {
   const sha256 = createHash('sha256').update(bytes).digest('hex');
 
@@ -128,11 +145,20 @@ export async function ingestBytes(
   const snapshotId = await withTransaction(pool, async (client) => {
     const snapshot = await queryOne<{ id: number }>(
       client,
-      `insert into official_snapshots (source, sha256, source_last_updated, raw)
-       values ($1, $2, $3, $4::jsonb)
+      `insert into official_snapshots
+         (source, sha256, source_last_updated, raw, origin, archive_url, fetched_at)
+       values ($1, $2, $3, $4::jsonb, $5, $6, coalesce($7::timestamptz, now()))
        on conflict (source, sha256) do nothing
        returning id`,
-      [SOURCE, sha256, parsed.source_last_updated, JSON.stringify(raw)]
+      [
+        SOURCE,
+        sha256,
+        parsed.source_last_updated,
+        JSON.stringify(raw),
+        from.origin,
+        from.archiveUrl ?? null,
+        from.fetchedAt ?? null,
+      ]
     );
     if (!snapshot) return null; // a concurrent run stored it first
 
@@ -167,6 +193,7 @@ export async function ingestBytes(
       'select id from official_snapshots where source = $1 and sha256 = $2',
       [SOURCE, sha256]
     );
+    // 0 only if the concurrent row vanished in between; recordIngestRun stores it as null.
     return { status: 'unchanged', sha256, snapshot_id: again?.id ?? 0 };
   }
 
@@ -179,22 +206,59 @@ export async function ingestBytes(
     cohorts: parsed.cohorts.length,
     warnings: parsed.warnings.length,
   };
-  logger.info('ingest: inserted', { ...result });
+  logger.info('ingest: inserted', { ...result, origin: from.origin });
   return result;
 }
 
-/** Fetch + store. Never throws: failures are logged and returned. */
+/**
+ * What recordIngestRun needs from any source's result. 'seeded' records that
+ * an archived release was stored at boot (seed.ts); it is not a check of
+ * IRCC's live file and is never counted as one.
+ */
+export type IngestRunOutcome =
+  | { status: 'inserted' | 'unchanged' | 'seeded'; snapshot_id: number }
+  | { status: 'failed'; reason: string };
+
+/**
+ * Record one check in official_ingest_runs, so "checked today, unchanged" can be
+ * told apart from "not checked". Never throws (the database may be the reason
+ * the run failed); a recording failure is only logged.
+ */
+export async function recordIngestRun(
+  pool: Pool,
+  result: IngestRunOutcome,
+  logger: Logger,
+  source: string = SOURCE
+): Promise<void> {
+  const snapshotId =
+    result.status !== 'failed' && result.snapshot_id > 0 ? result.snapshot_id : null;
+  const reason = result.status === 'failed' ? result.reason.slice(0, 500) : null;
+  try {
+    await pool.query(
+      `insert into official_ingest_runs (source, status, snapshot_id, reason)
+       values ($1, $2, $3, $4)`,
+      [source, result.status, snapshotId, reason]
+    );
+  } catch (err) {
+    logger.error('ingest: could not record the run', { err, source, status: result.status });
+  }
+}
+
+/** Fetch + store + record the check. Never throws: failures are logged and returned. */
 export async function runIngest(
   pool: Pool,
   logger: Logger,
   options: { fetchImpl?: typeof fetch; url?: string; maxBytes?: number } = {}
 ): Promise<IngestResult> {
+  let result: IngestResult;
   try {
     const bytes = await fetchFlpt(options.fetchImpl, options.url, options.maxBytes);
-    return await ingestBytes(pool, bytes, logger);
+    result = await ingestBytes(pool, bytes, logger);
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     logger.error('ingest: failed', { err });
-    return { status: 'failed', reason };
+    result = { status: 'failed', reason };
   }
+  await recordIngestRun(pool, result, logger);
+  return result;
 }

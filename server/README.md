@@ -13,7 +13,7 @@ Postgres database**, with no dependency on a hosted platform.
 ```
 server/
   Dockerfile, .dockerignore, .env.example
-  migrations/0001_init.sql      schema
+  migrations/                   schema (0001_init.sql, then numbered changes)
   src/
     index.ts                    entry point (env -> migrations -> HTTP -> scheduler; graceful shutdown)
     app.ts                      Hono app: middleware, routes, error handling
@@ -24,7 +24,8 @@ server/
     middleware/                 auth, rate limit, client IP
     routes/                     auth, me, timeline, application, stats, official
     ircc/parse.ts               IRCC parser (pure, no I/O)
-    ircc/ingest.ts              fetch -> sha256 -> dedupe -> parse -> store
+    ircc/ingest.ts              flpt file: fetch -> sha256 -> dedupe -> parse -> store
+    ircc/ingest-ptime.ts        non-country processing times (PR card): same flow
     cli/ingest.ts               `npm run ingest`
   test/                         node:test integration tests (real Postgres in Docker)
 ```
@@ -111,17 +112,25 @@ the default `postgres` superuser can create.
    | name | value |
    | --- | --- |
    | `DATABASE_URL` | the internal Postgres URL from step 1 (tick **Is Literal** so `$` in the password is not interpolated) |
-   | `SMTP_URL` | e.g. `smtps://user:pass@smtp.provider.com:465` (optional, but password reset needs it) |
+   | `SMTP_URL` | e.g. `smtp://user:pass@smtp.provider.com:587` (optional, but password reset needs it; see the note on ports below) |
    | `MAIL_FROM` | e.g. `Timeline PR <no-reply@your-domain.example>` (required when `SMTP_URL` is set) |
 
    `NODE_ENV=production` and `PORT=3000` are already set in the image. Leave the
    other variables at their defaults unless you need them (table below).
+
+   SMTP ports: use port 587 with `smtp://`; the connection then upgrades with
+   STARTTLS (append `?requireTLS=true` to refuse to send without it). Some hosts,
+   Hetzner included, block outbound ports 465 and 25, so mail on those ports never
+   leaves the VPS. Use `smtps://` only with port 465, never with 587. Percent-encode
+   special characters in the credentials: an `@` in the username (e.g.
+   `me@example.com`) must be written `%40` (`smtp://me%40example.com:pass@host:587`).
 7. **Health Check** (Advanced / Healthcheck): enabled, path **`/healthz`**, port
    `3000`, method GET, expected 200. The image also declares a Docker `HEALTHCHECK`.
 8. Optional: **Resource Limits** -> memory 256 MB (idle usage is ~55 MB).
    **Watch Paths**: `server/**`, so app-only commits don't redeploy the API.
 9. **Deploy**. The log should show `migration applied`, `listening`, and ~30 s
-   later `ingest: inserted` (or `ingest: unchanged`).
+   later `ingest: inserted` (or `ingest: unchanged`) and `ingest ptime_nc: inserted`
+   (or `unchanged`).
 10. Check: `curl https://api.your-domain.example/healthz` -> `{"ok":true}`.
 
 To ingest IRCC data immediately: application -> **Terminal** -> `npm run ingest`.
@@ -136,7 +145,7 @@ old container drains in-flight requests on SIGTERM (10 s grace).
 | `DATABASE_URL` | (required) | `postgres://` or `postgresql://` URL. `?sslmode=require` etc. are honoured. |
 | `PORT` | `3000` | HTTP port. |
 | `NODE_ENV` | `development` (`production` in the image) | In production reset codes are never logged. |
-| `SMTP_URL` | unset | `smtp://` or `smtps://` URL for nodemailer. Unset: reset codes are logged in non-production; in production a warning is logged at boot and codes are not delivered (the request still returns 204). |
+| `SMTP_URL` | unset | `smtp://` or `smtps://` URL for nodemailer. Prefer `smtp://user:pass@host:587` (STARTTLS); `smtps://` only with port 465, which some hosts (Hetzner) block along with 25. Write an `@` in the username as `%40`. Unset: reset codes are logged in non-production; in production a warning is logged at boot and codes are not delivered (the request still returns 204). |
 | `MAIL_FROM` | unset | Sender; required when `SMTP_URL` is set. |
 | `CORS_ORIGIN` | unset | Comma-separated allowed origins, or `*`. Unset: no CORS headers (native apps don't need them). |
 | `INGEST_ENABLED` | `true` | `false` disables the daily IRCC download (the scheduler still purges expired sessions). |
@@ -159,7 +168,8 @@ variable (never its value).
   restart. Per IP: one-minute windows on `/v1/auth/*` (many users behind one
   carrier-grade NAT share an IP). Per account: 10 failed sign-ins per email per
   15 minutes. Running more than one container would need a shared store.
-- **Scheduler**: first run 30 s after boot, then every 24 h: IRCC ingestion, and
+- **Scheduler**: first run 30 s after boot, then every 24 h: IRCC ingestion
+  (both files, see "IRCC data"; one failing does not stop the other), and
   deletion of expired sessions, expired reset codes and reset-issue history
   older than 24 h. Failures are logged, never fatal.
 - **Migrations**: add `migrations/NNNN_name.sql` (next number). Each file runs
@@ -167,6 +177,42 @@ variable (never its value).
   checksum changes).
 
 ## IRCC data
+
+Two public IRCC files are downloaded once a day, with the same safeguards: a
+plain User-Agent, a 60 s timeout, a size limit (20 MB for flpt, 1 MB for
+ptime_nc), sha256 change detection, and errors logged, never thrown.
+
+Every download attempt, for either file, is recorded in `official_ingest_runs`
+(`source` = `flpt` or `ptime_nc`; `status` = `inserted`, `unchanged` or
+`failed` with a short `reason`). This is what `checked_at` in the API is read
+from, so "checked today, nothing changed" can be told apart from "the daily job
+stopped". Archive seeding (below) records `seeded` rows, which are not checks.
+
+### Archived releases (seed data)
+
+IRCC does not publish past versions of these files, so `seed/` bundles copies
+of earlier releases from the Internet Archive (Government of Canada content;
+sources, capture URLs and regeneration steps in `seed/README.md`):
+
+- `seed/flpt/`: 15 releases of flpt-en.json, IRCC dates 2025-10-09 to
+  2026-12-07, original bytes gzipped (about 430 KB), listed in `manifest.json`.
+- `seed/pr-card-history.json`: `pr_card.new_pr` from 94 monthly captures of
+  the ptime_nc file, IRCC dates 2018-08-26 to 2026-11-25 (about 40 KB).
+
+At every boot, after migrations and without delaying startup
+(`src/ircc/seed.ts`), each bundled release that is not already stored is
+inserted through the same code as a live download: same parser, same tables.
+A release counts as already stored when a snapshot of the same source has the
+same sha256 or the same IRCC date, so releases the daily job already
+downloaded (in production, the 2026-11-17 and 2026-12-07 flpt files) are
+skipped. Seeded snapshots have `origin = 'archive'`, `archive_url` = the
+capture URL and `fetched_at` = the capture time; downloads have
+`origin = 'live'`. Each stored release adds a `seeded` run row. The log says
+`archive seed: stored` with counts once, then `archive seed: nothing to do` on
+later boots; errors are logged and never stop the server. The first daily
+ingest waits for seeding to finish.
+
+### flpt (future processing times)
 
 Source: <https://www.canada.ca/content/dam/ircc/documents/json/flpt-en.json>
 (IRCC "future processing times", updated monthly). It is fetched with a plain,
@@ -184,6 +230,24 @@ is stored and an error is logged, so a fixed parser can ingest the same file lat
 - `wait-times` strings map to `status`: `estimate` (with `months_left`),
   `over_10y`, `need_more_time`, `no_data`; the original text is kept in `raw_text`.
   "Less than N people" gives a null `people_ahead` with the text kept.
+
+### ptime_nc (processing times not by country): PR card
+
+Source: <https://www.canada.ca/content/dam/ircc/documents/json/data-ptime-non-country-en.json>
+(under 1 KB; IRCC's processing-times page says "Updated weekly"). Observed
+structure (December 2026): `default-update.lastupdated` ("December 9, 2026") and
+sections of `key: "text"` pairs, e.g. `pr_card.new_pr` ("37 days", a PR card for
+a new permanent resident), `pr_card.existing_pr` ("51 days"), `citizenship.*`,
+`iec.*`.
+
+Only `pr_card.new_pr` is extracted, as step `ecopr_to_pr_card`, into
+`official_step_times` (one row per step per stored snapshot, so the history is
+kept). Values like "37 days", "5 weeks", "2 months", "1 year" (optionally
+"About ...") become whole days (a month is 365.25/12 days); anything else, e.g.
+"Not enough data", is stored with `days` null and the text in `raw_text`. The
+whole file is kept in `official_snapshots.raw` (source `ptime_nc`), so other
+figures can be extracted later. If `pr_card.new_pr` is missing (structure
+change), nothing is stored and the run is recorded as failed.
 
 ## API
 
@@ -283,49 +347,88 @@ Endpoints (all auth):
 ### Application (one per user)
 
 - `GET /v1/application` (auth) ->
-  `{application: {program, region, application_received_date, stats_opt_in} | null}`.
+  `{application: {program, region, application_received_date, stats_opt_in, stats_choice_explicit} | null}`.
 - `PUT /v1/application` (auth)
-  `{program, region, application_received_date: string|null, stats_opt_in: boolean}`
-  (all four required) -> `200 {application}` (create or replace).
+  `{program, region, application_received_date: string|null, stats_opt_in: boolean, stats_choice_explicit?: boolean}`
+  (the first four required) -> `200 {application}` (create or replace).
   - `program`: `cec, fsw, fst, pnp-ee, pnp-base, qsw, aip, caregiver,
     spousal-canada, spousal-abroad, pgp, other`
   - `region`: `roc` (rest of Canada) or `quebec`
   - `application_received_date`: same rule as `entry_date`, or null; its month
     selects the IRCC cohort
-  - `stats_opt_in`: only `true` includes the user in community statistics (users
-    with no application are never counted)
+  - `stats_opt_in`: must be an explicit boolean on every PUT: missing or `null`
+    is `400 validation_error`, never a default. The database default is `false`.
+  - `stats_choice_explicit` (added December 2026): the current app sends `true`,
+    meaning the user picked yes or no with nothing pre-selected. The server then
+    stores `stats_opt_in` as sent and records the time in
+    `applications.stats_choice_at`. Older builds (which showed a pre-selected
+    switch) do not send it and get no error, but their `true` is not stored as a
+    yes: without the marker a `false` is stored as sent, and a `true` only keeps
+    an explicit yes saved earlier (otherwise it is stored as `false`);
+    `stats_choice_at` is left unchanged.
+  - In responses, `stats_choice_explicit` is `false` when no explicit choice has
+    been recorded (rows from before migration 0004, which also set every
+    existing `stats_opt_in` to `false`, or saved only by older builds). The app
+    then shows neither answer selected.
+  - Only `stats_opt_in = true` with a recorded explicit choice includes the
+    user in community statistics (users with no application are never counted).
 
 ### Community statistics
 
-`GET /v1/stats/community?transition=<aor-p2|p2-ecopr|ecopr-pr_card>&program=<program>`
-(auth, both optional) ->
+`GET /v1/stats/community?program=<program>&transition=<aor-p2|p2-ecopr|ecopr-pr_card>`
+(auth; `program` needed, `transition` optional) ->
 
 ```json
-{ "stats": [ { "transition_type": "aor-p2", "start_month": "2026-08-01", "count": 6,
-               "median_days": 35, "p25_days": 23, "p75_days": 48, "waiting_count": 5 } ] }
+{ "stats": [ { "transition_type": "aor-p2", "start_month": "2026-08-01", "count": 12,
+               "median_days": 35, "p25_days": 23, "p75_days": 48, "waiting_count": 5 },
+             { "transition_type": "p2-ecopr", "start_month": "2026-08-01", "count": 6,
+               "median_days": 21, "p25_days": null, "p75_days": null, "waiting_count": 0 } ],
+  "quarters": [ { "transition_type": "ecopr-pr_card", "quarter": "2026-Q4",
+                  "from_month": "2026-10-01", "to_month": "2026-12-01", "count": 7,
+                  "median_days": 41, "p25_days": null, "p75_days": null } ] }
 ```
 
+The full rules and the reasoning behind them are in the comment at the top of
+`src/routes/stats.ts`; the tests that reproduce each known attack are in
+`test/stats-windows.test.ts`. In short:
+
+- One program per request. Without `program`, or with a value that is not a
+  known program, the response is `{ "stats": [], "quarters": [] }` (200, not
+  400, so builds that never sent it keep working). There is no "all programs"
+  figure: next to a per-program one it could be subtracted to isolate the
+  people of the other programs.
 - Aggregates only. Only users who have an application with `stats_opt_in = true`
-  are counted (explicit opt-in; no application = not counted), and only accounts
+  and a recorded explicit choice are counted (no application = not counted), and only accounts
   at least `STATS_MIN_ACCOUNT_AGE_DAYS` (default 7) days old. Both rules apply to
-  completed pairs and to `waiting_count`. With `program`, only users whose
-  application has that program.
+  completed pairs and to `waiting_count`.
 - A pair counts when the end milestone is on or after the start milestone
   (whole days); `waiting_count` = users with the start milestone in that month
   and no end milestone yet, reported as `0` when it is below 5.
-- `start_month` = first day of the start milestone's month; last 24 start
-  months including the current one; groups with `count < 5` are hidden;
-  percentiles are continuous, rounded to whole days; ordered by `start_month`
-  then `transition_type`.
-- Privacy, residual risk: a group of 5 can still be "solved" by someone who
-  controls 4 of its members. With 4 accounts whose dates they choose, an
-  attacker can make the published median (or a percentile) equal the one real
-  user's duration. The account-age minimum and whole-day rounding raise the
-  cost but do not prevent it: there is no email verification yet, so a patient
-  attacker can create accounts, wait out the age window and do it anyway. Treat
-  small groups as potentially revealing; raising `STATS_MIN_ACCOUNT_AGE_DAYS`,
-  adding email verification or raising the minimum group size would help further.
-- Invalid `transition` -> `400 validation_error`. An unknown `program` returns `[]`.
+- `stats`: `start_month` = first day of the start milestone's month (UTC); last
+  24 start months including the current one; groups with `count < 5` are
+  hidden; continuous percentiles rounded to whole days; ordered by
+  `start_month` then `transition_type`.
+- `p25_days` / `p75_days` are `null` when the group has fewer than 10 people
+  (median only from 5 to 9), in `stats` and `quarters` alike.
+- `quarters` (added December 2026): at most one pooled figure per transition,
+  for a whole calendar quarter: the current quarter if it qualifies, else the
+  previous one, else none; never a longer period. Calendar quarters do not
+  slide with the date, so two published quarters are always the same quarter
+  or disjoint. Qualifies = at least 5 people, and the people in it who are not
+  in a month published in the same response's `stats` are 0 or at least 5.
+  It counts only people who started the step in the quarter and have already
+  finished it, so it is biased towards short durations.
+- `stats` and `quarters` are read in one repeatable-read transaction.
+- Residual risk: a median (or, from 10 people, a quartile) can equal one real
+  person's exact duration. A group of 5 can still be "solved" by someone who
+  controls 4 of its members (accounts older than the minimum age, chosen
+  dates); there is no email verification yet, so a patient attacker can do it.
+  Figures that change from one day to the next (a new entry, an edited date, a
+  changed program or sharing choice, an account reaching the minimum age) can
+  be compared over time to learn about the people who changed them. Raising
+  `STATS_MIN_ACCOUNT_AGE_DAYS`, adding email verification or raising the
+  minimum group size would help further.
+- Invalid `transition` -> `400 validation_error`.
 
 ### Official IRCC estimate
 
@@ -336,6 +439,7 @@ Endpoints (all auth):
   "estimate": {
     "program": "cec", "region": "roc", "application_month": "2026-10-01",
     "snapshot_id": 3, "source_last_updated": "2026-11-17", "fetched_at": "2026-11-28T06:30:12.000Z",
+    "checked_at": "2026-12-13T06:30:09.000Z", "origin": "live",
     "estimate_region": "all", "months_left": 4, "status": "estimate",
     "people_ahead": 48200, "people_ahead_text": "About 48,200 people ahead of you",
     "raw_text": "4 months left",
@@ -345,13 +449,38 @@ Endpoints (all auth):
   "cohorts": [
     { "application_month": "2025-11-01", "months_left": null, "status": "need_more_time", "people_ahead": 3900 },
     { "application_month": "2026-10-01", "months_left": 4, "status": "estimate", "people_ahead": 48200 }
+  ],
+  "history": [
+    { "snapshot_id": 2, "source_last_updated": "2026-11-17", "fetched_at": "2026-11-28T06:30:12.000Z",
+      "current_months": 6, "current_text": "6 months",
+      "months_left": 4, "status": "estimate", "people_ahead": 48200,
+      "raw_text": "4 months left", "origin": "live" },
+    { "snapshot_id": 3, "source_last_updated": "2026-12-07", "fetched_at": "2026-12-08T06:30:10.000Z",
+      "current_months": 6, "current_text": "6 months",
+      "months_left": 3, "status": "estimate", "people_ahead": 34800,
+      "raw_text": "3 months left", "origin": "live" }
+  ],
+  "steps": [
+    { "step": "ecopr_to_pr_card", "days": 37, "raw_text": "37 days", "snapshot_id": 4,
+      "source_last_updated": "2026-12-09", "fetched_at": "2026-12-10T06:30:14.000Z",
+      "checked_at": "2026-12-13T06:30:10.000Z", "origin": "live" }
+  ],
+  "step_history": [
+    { "step": "ecopr_to_pr_card", "source_last_updated": "2026-11-25", "days": 33,
+      "raw_text": "33 days", "origin": "archive" },
+    { "step": "ecopr_to_pr_card", "source_last_updated": "2026-12-09", "days": 37,
+      "raw_text": "37 days", "origin": "live" }
   ]
 }
 ```
 
 - `estimate` is null when the user has no application or no snapshot has been ingested yet.
-- Uses the latest snapshot. IRCC rows for the user's region win over region
-  `all`; `estimate_region` says which matched (null if none).
+- Uses the current snapshot: the one with the newest IRCC update date
+  (`source_last_updated`, or the UTC fetch date when IRCC's date could not be
+  read or is more than 1 day after the fetch date, e.g. a typo such as 2062),
+  the most recently fetched on a tie. Not simply the newest row: older
+  releases can be stored later (archive seeding). IRCC rows for the user's
+  region win over region `all`; `estimate_region` says which matched (null if none).
 - `application_month` is the month of `application_received_date` (null if no date).
   Cohort fields (`months_left, status, people_ahead, people_ahead_text, raw_text`)
   are null when IRCC has no row for that program/region/month; program fields
@@ -360,3 +489,47 @@ Endpoints (all auth):
 - `cohorts`: the 12 most recent application months IRCC publishes for the same
   program and matched region in that snapshot, oldest first; `[]` when
   `estimate` is null or IRCC publishes no cohorts for the program.
+- `fetched_at` is when the current snapshot's content was first downloaded; it only
+  changes when IRCC changes the file (about monthly). `checked_at` is the latest
+  daily check that downloaded IRCC's file successfully and found this release
+  (or a newer one), whether or not it had changed (from `official_ingest_runs`,
+  which records every attempt, failed ones included; archive seeding is not a
+  check). A `checked_at` more than a day or two old means the daily job is not
+  running or is failing; null if no check has confirmed the current release.
+- `origin` (estimate and steps): `live` = downloaded by this server, `archive`
+  = an Internet Archive copy stored from `seed/`. `origin: "archive"` with
+  `checked_at: null` means the figure has never been confirmed against IRCC's
+  live file (e.g. right after a fresh deploy, before the first download); the
+  app shows it as not yet verified.
+- `history`: the user's program at each stored IRCC update, oldest first, at most
+  the 24 most recent. One point per IRCC update date (`source_last_updated`, or
+  the UTC fetch date when IRCC's date could not be read); if several stored files
+  share a date, the most recently fetched wins. `current_*` are the program's
+  "applying today" figures; `months_left, status, people_ahead` are the user's
+  application month in that update (null without a received date or a row).
+  Regions match as for `estimate`, per update. Updates with no row at all for the
+  program are left out, so `[]` when `estimate` is null or IRCC publishes nothing
+  for the program. `raw_text` (IRCC's wording for the month) and `origin`
+  (`live` or `archive`) were added in December 2026. History includes the
+  archived releases (see "Archived releases"), so it starts with IRCC's
+  October 2025 release, or later for a program first published later. Program
+  keys are matched exactly per release; keys IRCC renamed in January 2026 are
+  not mapped (`caregiver` history starts in January 2026; see
+  `getOfficialHistory`).
+- `steps` (added December 2026; older apps ignore it): IRCC's published
+  processing time for individual steps, from the latest stored `ptime_nc` file.
+  Not tied to the user's application, so it is returned even when `estimate`
+  is null; `[]` until that file has been ingested once. Today the only step is
+  `ecopr_to_pr_card`: IRCC's processing time for a PR card for a **new**
+  permanent resident (`pr_card.new_pr`). `days` is whole days, null when IRCC
+  gives no number (`raw_text` then says what IRCC published, e.g. "Not enough
+  data"). `source_last_updated` is IRCC's date for the file (null if
+  unreadable); `fetched_at` and `checked_at` mean the same as for `estimate`,
+  for this file. Like `estimate`, the current file is the one with the newest
+  IRCC date, so seeding older releases never replaces it. IRCC does not say from which day it counts this time for a
+  first card, so clients should not claim a start point.
+- `step_history` (added December 2026): the same step figures over time, one
+  point per step per calendar month (the latest IRCC date in that month),
+  oldest first, at most the last 120 months. Includes the archived PR card
+  series from August 2018. `days` null means IRCC published no number
+  (`raw_text` says what it published).

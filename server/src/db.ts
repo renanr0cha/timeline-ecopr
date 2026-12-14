@@ -29,15 +29,27 @@ export function createPool(databaseUrl: string, options: PoolOptions = {}): pg.P
   });
 }
 
+export interface TransactionOptions {
+  /**
+   * 'repeatable read': every statement sees the same snapshot of the data
+   * (taken at the first statement), so several reads agree with each other.
+   */
+  isolation?: 'read committed' | 'repeatable read';
+  readOnly?: boolean;
+}
+
 /** Run `fn` in a transaction on one client; rolls back on any error. */
 export async function withTransaction<T>(
   pool: pg.Pool,
-  fn: (client: PoolClient) => Promise<T>
+  fn: (client: PoolClient) => Promise<T>,
+  options: TransactionOptions = {}
 ): Promise<T> {
   const client = await pool.connect();
   let broken = false;
   try {
-    await client.query('begin');
+    // Fixed strings only, never interpolated from input
+    const isolation = options.isolation === 'repeatable read' ? ' isolation level repeatable read' : '';
+    await client.query(`begin${isolation}${options.readOnly ? ' read only' : ''}`);
     const result = await fn(client);
     await client.query('commit');
     return result;

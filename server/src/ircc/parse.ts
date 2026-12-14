@@ -285,7 +285,8 @@ export function parseFlpt(input: unknown): ParsedFlpt {
       const raw_text = asText(waitTimes[key]);
       const people_ahead_text = asText(peopleAhead[key]);
       const { status, months_left } = parseWaitTime(raw_text);
-      if (raw_text && status === 'no_data' && !/^no data/i.test(raw_text)) {
+      // "No data available" and "Not enough data" (IRCC's wording in 2025) are known no-data texts
+      if (raw_text && status === 'no_data' && !/^(no data|not enough data)/i.test(raw_text)) {
         result.warnings.push(`Unrecognised wait-times value for "${key}": ${raw_text}`);
       }
       result.cohorts.push({
@@ -303,5 +304,128 @@ export function parseFlpt(input: unknown): ParsedFlpt {
     result.warnings.push(`Parser error: ${error instanceof Error ? error.message : String(error)}`);
   }
 
+  return result;
+}
+
+// -----------------------------------------------------------------------------
+// "Processing times, not by country" file
+// (https://www.canada.ca/content/dam/ircc/documents/json/data-ptime-non-country-en.json)
+//
+// Observed structure (December 2026), 894 bytes:
+//   {
+//     "default-update": { "lastupdated": "December 9, 2026" },
+//     "pr_card": { "new_pr": "37 days", "existing_pr": "51 days" },
+//     "citizenship": { "cit_search": "18 months", "cit_resumption": "Not enough data", ... },
+//     "iec": { "iec": "4 weeks", ... }, "eta": { "eta": "5 minutes" }, ...
+//   }
+// Only the figures the app uses are extracted; the whole document is kept raw
+// in official_snapshots.
+// -----------------------------------------------------------------------------
+
+/** Steps of the user's timeline that IRCC publishes a figure for. */
+export type OfficialStep = 'ecopr_to_pr_card';
+
+/** Where each step's figure lives in the document: [section, key]. */
+export const PTIME_STEP_PATHS: Record<OfficialStep, readonly [string, string]> = {
+  // "I'm waiting for my first card": a PR card for a new permanent resident
+  ecopr_to_pr_card: ['pr_card', 'new_pr'],
+};
+
+export interface StepTimeRow {
+  step: OfficialStep;
+  /** Whole days, null when IRCC gives no number (e.g. "Not enough data"). */
+  days: number | null;
+  /** IRCC's text, verbatim (whitespace collapsed). */
+  raw_text: string;
+}
+
+export interface ParsedPtime {
+  /**
+   * ISO date "YYYY-MM-DD" from default-update.lastupdated, or null. Files from
+   * 2018 to about 2021 have no "default-update" section and date the PR card
+   * figures in pr_card.lastupdated instead; that is used only when
+   * default-update has no readable date.
+   */
+  source_last_updated: string | null;
+  /** Which field source_last_updated came from (null when it is null) */
+  source_last_updated_field: 'default-update.lastupdated' | 'pr_card.lastupdated' | null;
+  /** One row per step whose key is present with text; missing keys are left out (with a warning). */
+  steps: StepTimeRow[];
+  warnings: string[];
+}
+
+/** Days per month used to convert "N months" (365.25 / 12). */
+const DAYS_PER_MONTH = 365.25 / 12;
+
+/**
+ * A processing time as whole days: "37 days" -> 37, "5 weeks" -> 35,
+ * "2 months" -> 61 (months are 365.25 / 12 days), "1 year" -> 365, "About 3 weeks" -> 21. A leading "About"
+ * is accepted. Anything else ("Not enough data", "5 minutes", ranges) -> null.
+ */
+export function parseDurationDays(text: string | null): number | null {
+  if (!text) return null;
+  const m = /^(?:about\s+)?([\d,.]+)\s+(days?|weeks?|months?|years?)$/i.exec(text.trim());
+  if (!m) return null;
+  const amount = toNumber(m[1]);
+  if (amount === null || amount < 0) return null;
+  const unit = m[2].toLowerCase();
+  if (unit.startsWith('day')) return Math.round(amount);
+  if (unit.startsWith('week')) return Math.round(amount * 7);
+  if (unit.startsWith('month')) return Math.round(amount * DAYS_PER_MONTH);
+  return Math.round(amount * 365);
+}
+
+/** Parse data-ptime-non-country-en.json. Never throws. */
+export function parsePtimeNonCountry(input: unknown): ParsedPtime {
+  const result: ParsedPtime = {
+    source_last_updated: null,
+    source_last_updated_field: null,
+    steps: [],
+    warnings: [],
+  };
+  try {
+    if (!isRecord(input)) {
+      result.warnings.push('Document is not a JSON object');
+      return result;
+    }
+    const meta = isRecord(input['default-update']) ? input['default-update'] : {};
+    const prCard = isRecord(input['pr_card']) ? input['pr_card'] : {};
+    result.source_last_updated = parseLastUpdated(meta['lastupdated']);
+    if (result.source_last_updated !== null) {
+      result.source_last_updated_field = 'default-update.lastupdated';
+    } else {
+      result.source_last_updated = parseLastUpdated(prCard['lastupdated']);
+      if (result.source_last_updated !== null) {
+        result.source_last_updated_field = 'pr_card.lastupdated';
+      }
+    }
+    if (result.source_last_updated === null) {
+      result.warnings.push(
+        `Could not parse default-update.lastupdated: ${JSON.stringify(meta['lastupdated'] ?? null)}`
+      );
+    }
+
+    for (const [step, [sectionName, key]] of Object.entries(PTIME_STEP_PATHS) as Array<
+      [OfficialStep, readonly [string, string]]
+    >) {
+      const section = input[sectionName];
+      if (!isRecord(section)) {
+        result.warnings.push(`Missing or non-object section "${sectionName}"`);
+        continue;
+      }
+      const raw_text = asText(section[key]);
+      if (raw_text === null) {
+        result.warnings.push(`Missing or empty value "${sectionName}.${key}"`);
+        continue;
+      }
+      const days = parseDurationDays(raw_text);
+      if (days === null && !/^not enough data/i.test(raw_text)) {
+        result.warnings.push(`Unrecognised value for "${sectionName}.${key}": ${raw_text}`);
+      }
+      result.steps.push({ step, days, raw_text: raw_text.slice(0, 200) });
+    }
+  } catch (error) {
+    result.warnings.push(`Parser error: ${error instanceof Error ? error.message : String(error)}`);
+  }
   return result;
 }

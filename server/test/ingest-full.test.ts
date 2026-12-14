@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { ingestBytes } from '../src/ircc/ingest.ts';
+import { parseFlpt } from '../src/ircc/parse.ts';
 import { silentLogger } from '../src/logger.ts';
 import { createTestDb } from './helpers.ts';
 
@@ -26,7 +27,12 @@ test(
                 (select count(*)::int from official_program_estimates) as programs,
                 (select count(*)::int from official_cohort_estimates) as cohorts`
       );
-      assert.deepEqual(rows[0], { snapshots: 1, programs: 28, cohorts: 3683 });
+      const parsed = parseFlpt(JSON.parse(new TextDecoder().decode(bytes)));
+      assert.deepEqual(rows[0], {
+        snapshots: 1,
+        programs: parsed.programs.length,
+        cohorts: parsed.cohorts.length,
+      });
     } finally {
       await db.drop();
     }

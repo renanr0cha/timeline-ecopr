@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { copyFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 
 import pg from 'pg';
 
 import { loadConfig } from '../src/config.ts';
 import { silentLogger } from '../src/logger.ts';
-import { migrate, readMigrations } from '../src/migrate.ts';
+import { migrate, MIGRATIONS_DIR, readMigrations } from '../src/migrate.ts';
 
 test('concurrent runners apply each migration exactly once; re-runs are no-ops', async () => {
   const admin = process.env.TEST_ADMIN_DATABASE_URL!;
@@ -43,8 +46,10 @@ test('concurrent runners apply each migration exactly once; re-runs are no-ops',
       [
         'applications',
         'official_cohort_estimates',
+        'official_ingest_runs',
         'official_program_estimates',
         'official_snapshots',
+        'official_step_times',
         'password_reset_issues',
         'password_resets',
         'schema_migrations',
@@ -55,6 +60,112 @@ test('concurrent runners apply each migration exactly once; re-runs are no-ops',
     );
     await db.end();
   } finally {
+    await c.query(`drop database if exists ${name} with (force)`);
+    await c.end();
+  }
+});
+
+test('on a database with only 0001 and two stored snapshots (production): 0002 backfills checks, 0005 marks them live', async () => {
+  const admin = process.env.TEST_ADMIN_DATABASE_URL!;
+  const name = `m_${randomBytes(6).toString('hex')}`;
+  const c = new pg.Client({ connectionString: admin });
+  await c.connect();
+  await c.query(`create database ${name}`);
+  const u = new URL(admin);
+  u.pathname = `/${name}`;
+  const onlyInit = await mkdtemp(path.join(tmpdir(), 'migrations-'));
+  const db = new pg.Client({ connectionString: u.toString() });
+  try {
+    await copyFile(path.join(MIGRATIONS_DIR, '0001_init.sql'), path.join(onlyInit, '0001_init.sql'));
+    assert.deepEqual((await migrate(u.toString(), silentLogger, onlyInit)).applied, ['0001_init.sql']);
+
+    await db.connect();
+    const { rows: snaps } = await db.query(
+      `insert into official_snapshots (source, sha256, source_last_updated, raw, fetched_at)
+       values ('flpt', 'a', '2026-11-17', '{}', '2026-11-28T06:30:00Z'),
+              ('flpt', 'b', '2026-12-07', '{}', '2026-12-08T06:30:00Z')
+       returning id`
+    );
+
+    const { applied } = await migrate(u.toString(), silentLogger);
+    assert.ok(applied.includes('0002_official_ingest_runs.sql'));
+    const { rows } = await db.query(
+      'select source, status, snapshot_id, checked_at, reason from official_ingest_runs order by id'
+    );
+    assert.deepEqual(rows, [
+      { source: 'flpt', status: 'inserted', snapshot_id: snaps[0].id, checked_at: new Date('2026-11-28T06:30:00Z'), reason: null },
+      { source: 'flpt', status: 'inserted', snapshot_id: snaps[1].id, checked_at: new Date('2026-12-08T06:30:00Z'), reason: null },
+    ]);
+    // 0005: rows already stored were downloaded live
+    const { rows: origins } = await db.query('select origin, archive_url from official_snapshots order by id');
+    assert.deepEqual(origins, [
+      { origin: 'live', archive_url: null },
+      { origin: 'live', archive_url: null },
+    ]);
+    await assert.rejects(
+      db.query("insert into official_snapshots (source, sha256, raw, origin) values ('flpt', 'c', '{}', 'archive')"),
+      /official_snapshots_archive_url_check/
+    );
+  } finally {
+    await db.end().catch(() => {});
+    await rm(onlyInit, { recursive: true, force: true });
+    await c.query(`drop database if exists ${name} with (force)`);
+    await c.end();
+  }
+});
+
+test('0004: default false, every existing row set to false, no explicit choice recorded', async () => {
+  const admin = process.env.TEST_ADMIN_DATABASE_URL!;
+  const name = `m_${randomBytes(6).toString('hex')}`;
+  const c = new pg.Client({ connectionString: admin });
+  await c.connect();
+  await c.query(`create database ${name}`);
+  const u = new URL(admin);
+  u.pathname = `/${name}`;
+  const upTo3 = await mkdtemp(path.join(tmpdir(), 'migrations-'));
+  const db = new pg.Client({ connectionString: u.toString() });
+  try {
+    for (const file of ['0001_init.sql', '0002_official_ingest_runs.sql', '0003_official_step_times.sql']) {
+      await copyFile(path.join(MIGRATIONS_DIR, file), path.join(upTo3, file));
+    }
+    await migrate(u.toString(), silentLogger, upTo3);
+    await db.connect();
+    const { rows: users } = await db.query(
+      "insert into users (email, password_hash) values ('a@example.com', 'x'), ('b@example.com', 'x') returning id"
+    );
+    // before 0004: the old default (true, from the pre-selected switch) and an explicit false
+    await db.query("insert into applications (user_id, program) values ($1, 'cec')", [users[0].id]);
+    await db.query("insert into applications (user_id, program, stats_opt_in) values ($1, 'cec', false)", [users[1].id]);
+
+    const { applied } = await migrate(u.toString(), silentLogger);
+    assert.ok(applied.includes('0004_stats_opt_in_default_false.sql'));
+
+    // pre-launch: no stored true was an explicit choice, so all are false and unchosen
+    const { rows: after } = await db.query(
+      'select user_id, stats_opt_in, stats_choice_at from applications order by user_id'
+    );
+    assert.equal(after.length, 2);
+    for (const row of after) {
+      assert.equal(row.stats_opt_in, false);
+      assert.equal(row.stats_choice_at, null);
+    }
+    const { rows: def } = await db.query(
+      `select column_default from information_schema.columns
+        where table_name = 'applications' and column_name = 'stats_opt_in'`
+    );
+    assert.equal(def[0].column_default, 'false');
+    const { rows: user3 } = await db.query(
+      "insert into users (email, password_hash) values ('c@example.com', 'x') returning id"
+    );
+    const { rows: inserted } = await db.query(
+      "insert into applications (user_id, program) values ($1, 'cec') returning stats_opt_in, stats_choice_at",
+      [user3[0].id]
+    );
+    assert.equal(inserted[0].stats_opt_in, false);
+    assert.equal(inserted[0].stats_choice_at, null);
+  } finally {
+    await db.end().catch(() => {});
+    await rm(upTo3, { recursive: true, force: true });
     await c.query(`drop database if exists ${name} with (force)`);
     await c.end();
   }

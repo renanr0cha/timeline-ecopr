@@ -14,6 +14,9 @@ import { migrate } from '../src/migrate.ts';
 
 export const FIXTURE_PATH = new URL('./fixtures/flpt-trimmed.json', import.meta.url);
 export const fixtureBytes = () => new Uint8Array(readFileSync(FIXTURE_PATH));
+/** The real data-ptime-non-country-en.json downloaded 2026-12-13 (lastupdated "December 9, 2026"). */
+export const PTIME_FIXTURE_PATH = new URL('./fixtures/ptime-non-country.json', import.meta.url);
+export const ptimeFixtureBytes = () => new Uint8Array(readFileSync(PTIME_FIXTURE_PATH));
 
 function adminUrl(): string {
   const url = process.env.TEST_ADMIN_DATABASE_URL;
