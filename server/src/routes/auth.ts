@@ -9,10 +9,17 @@ import {
   safeEqualHex,
   verifyPassword,
 } from '../auth/crypto.ts';
+import {
+  confirmVerificationCode,
+  issueVerificationCode,
+  markEmailVerified,
+  VERIFY_CODE_TTL_MINUTES,
+} from '../auth/email-verification.ts';
 import { createSession, deleteSession } from '../auth/sessions.ts';
 import type { SigninThrottle } from '../auth/signin-throttle.ts';
 import { PG_UNIQUE_VIOLATION, pgErrorCode, queryOne, withTransaction } from '../db.ts';
-import { ApiError, validationError } from '../errors.ts';
+import { ApiError, unauthorized, validationError } from '../errors.ts';
+import { type Locale, mailErrorSummary, normalizeLocale } from '../mail.ts';
 import { requireAuth } from '../middleware/require-auth.ts';
 import type { AppDeps, AppEnv } from '../types.ts';
 import {
@@ -22,6 +29,7 @@ import {
   isPlainObject,
   parseWith,
   readJson,
+  readOptionalJson,
 } from '../validation.ts';
 
 export const RESET_CODE_TTL_MINUTES = 15;
@@ -65,28 +73,62 @@ const invalidCredentials = () =>
 const invalidCode = () =>
   new ApiError(400, 'invalid_code', 'The code is wrong, expired or already used');
 
+/** Email confirmation errors: the caller is signed in, so each case is named. */
+const VERIFICATION_ERRORS = {
+  invalid_code: 'That code is not correct',
+  code_expired: 'This code has expired. Ask for a new one',
+  too_many_attempts: 'Too many wrong codes. Ask for a new one',
+} as const;
+
 export function authRoutes(deps: AppDeps, signinThrottle: SigninThrottle) {
   const { pool, logger, mailer } = deps;
   const app = new Hono<AppEnv>();
+
+  /**
+   * Email a confirmation code in the background, in the language the app
+   * asked for; a failed send never fails the request and is logged without
+   * its message (see mailErrorSummary).
+   */
+  const sendVerificationCode = (userId: string, to: string, code: string, locale: Locale) => {
+    void mailer
+      .sendEmailVerificationCode({
+        to,
+        code,
+        userId,
+        validMinutes: VERIFY_CODE_TTL_MINUTES,
+        locale,
+      })
+      .catch((err: unknown) =>
+        logger.error('email confirmation email failed', { user_id: userId, mail_error: mailErrorSummary(err) })
+      );
+  };
 
   app.post('/signup', async (c) => {
     const body = requireObject(await readJson(c));
     const email = parseWith(emailSchema, body.email, 'invalid_email');
     const password = parseWith(newPasswordSchema, body.password, 'weak_password');
+    // Optional: the app's language, for the confirmation email (old apps send none)
+    const locale = normalizeLocale(body.locale);
     const passwordHash = await hashPassword(password);
 
     try {
-      const result = await withTransaction(pool, async (client) => {
+      const { token, user, issued } = await withTransaction(pool, async (client) => {
         const user = await queryOne<{ id: string; email: string }>(
           client,
           'insert into users (email, password_hash) values ($1, $2) returning id, email::text as email',
           [email, passwordHash]
         );
         const token = await createSession(client, user!.id);
-        return { token, user: user! };
+        // The account works straight away; confirming the email is optional
+        // (old builds never ask) but needed to count in community statistics.
+        const issued = await issueVerificationCode(client, user!.id);
+        return { token, user: user!, issued };
       });
-      logger.info('user signed up', { user_id: result.user.id });
-      return c.json(result, 201);
+      logger.info('user signed up', { user_id: user.id });
+      if (issued.status === 'issued') {
+        sendVerificationCode(user.id, issued.email, issued.code, locale);
+      }
+      return c.json({ token, user: { id: user.id, email: user.email, email_verified: false } }, 201);
     } catch (error) {
       if (pgErrorCode(error) === PG_UNIQUE_VIOLATION) {
         throw new ApiError(409, 'email_taken', 'An account with this email already exists');
@@ -109,9 +151,11 @@ export function authRoutes(deps: AppDeps, signinThrottle: SigninThrottle) {
 
     const user =
       email.length > 0 && email.length <= 254
-        ? await queryOne<{ id: string; email: string; password_hash: string }>(
+        ? await queryOne<{ id: string; email: string; password_hash: string; email_verified: boolean }>(
             pool,
-            'select id, email::text as email, password_hash from users where email = $1',
+            `select id, email::text as email, password_hash,
+                    email_verified_at is not null as email_verified
+               from users where email = $1`,
             [email]
           )
         : null;
@@ -127,7 +171,10 @@ export function authRoutes(deps: AppDeps, signinThrottle: SigninThrottle) {
 
     const token = await createSession(pool, user.id);
     logger.info('user signed in', { user_id: user.id });
-    return c.json({ token, user: { id: user.id, email: user.email } }, 200);
+    return c.json(
+      { token, user: { id: user.id, email: user.email, email_verified: user.email_verified } },
+      200
+    );
   });
 
   app.post('/signout', requireAuth(pool), async (c) => {
@@ -139,6 +186,8 @@ export function authRoutes(deps: AppDeps, signinThrottle: SigninThrottle) {
   app.post('/password-reset/request', async (c) => {
     const body = requireObject(await readJson(c));
     const email = requireString(body, 'email').trim();
+    // Optional: the app's language, for the email (old apps send none)
+    const locale = normalizeLocale(body.locale);
     if (email.length === 0 || email.length > 254) return c.body(null, 204);
 
     const user = await queryOne<{ id: string; email: string }>(
@@ -200,8 +249,11 @@ export function authRoutes(deps: AppDeps, signinThrottle: SigninThrottle) {
         code,
         userId: user.id,
         validMinutes: RESET_CODE_TTL_MINUTES,
+        locale,
       })
-      .catch((err: unknown) => logger.error('password reset email failed', { user_id: user.id, err }));
+      .catch((err: unknown) =>
+        logger.error('password reset email failed', { user_id: user.id, mail_error: mailErrorSummary(err) })
+      );
     return c.body(null, 204);
   });
 
@@ -250,8 +302,14 @@ export function authRoutes(deps: AppDeps, signinThrottle: SigninThrottle) {
       await client.query('update users set password_hash = $2 where id = $1', [row.user_id, passwordHash]);
       await client.query('delete from password_resets where user_id = $1', [row.user_id]);
       await client.query('delete from sessions where user_id = $1', [row.user_id]);
+      // The code reached this mailbox, which is exactly what email confirmation proves.
+      await markEmailVerified(client, row.user_id);
       const token = await createSession(client, row.user_id);
-      return { ok: true as const, token, user: { id: row.user_id, email: row.email } };
+      return {
+        ok: true as const,
+        token,
+        user: { id: row.user_id, email: row.email, email_verified: true },
+      };
     });
 
     if (!outcome.ok) {
@@ -260,6 +318,49 @@ export function authRoutes(deps: AppDeps, signinThrottle: SigninThrottle) {
     }
     logger.info('password reset completed', { user_id: outcome.user.id });
     return c.json({ token: outcome.token, user: outcome.user }, 200);
+  });
+
+  // Email confirmation (signed in). Limits: see auth/email-verification.ts.
+  app.post('/email-verification/request', requireAuth(pool), async (c) => {
+    const { user } = c.get('session');
+    // The body is optional (old apps send none): { locale?: 'en' | 'fr' }
+    const body = await readOptionalJson(c);
+    const locale = normalizeLocale(isPlainObject(body) ? body.locale : undefined);
+    const outcome = await withTransaction(pool, (client) => issueVerificationCode(client, user.id));
+    // Deleted after the session was checked: the session went with it
+    if (outcome.status === 'user_not_found') throw unauthorized();
+    if (outcome.status === 'cooldown' || outcome.status === 'cap') {
+      logger.info('email confirmation code not issued', { user_id: user.id, reason: outcome.status });
+      throw new ApiError(429, 'rate_limited', 'Please wait before asking for another code', {
+        'Retry-After': String(outcome.retryAfter),
+      });
+    }
+    // Already confirmed: nothing to send.
+    if (outcome.status === 'issued') {
+      sendVerificationCode(user.id, outcome.email, outcome.code, locale);
+    }
+    return c.body(null, 204);
+  });
+
+  app.post('/email-verification/confirm', requireAuth(pool), async (c) => {
+    const { user } = c.get('session');
+    const body = requireObject(await readJson(c));
+    const code = requireString(body, 'code').trim();
+    // Malformed input does not use up an attempt.
+    if (!/^\d{6}$/.test(code)) {
+      throw new ApiError(400, 'invalid_code', VERIFICATION_ERRORS.invalid_code);
+    }
+
+    // Committed before answering, so a wrong guess counts even though the request fails.
+    const outcome = await withTransaction(pool, (client) => confirmVerificationCode(client, user.id, code));
+    // Deleted after the session was checked: the session went with it
+    if (outcome === 'user_not_found') throw unauthorized();
+    if (outcome === 'verified' || outcome === 'already_verified') {
+      if (outcome === 'verified') logger.info('email confirmed', { user_id: user.id });
+      return c.json({ user: { id: user.id, email: user.email, email_verified: true } }, 200);
+    }
+    logger.info('email confirmation code rejected', { user_id: user.id, reason: outcome });
+    throw new ApiError(400, outcome, VERIFICATION_ERRORS[outcome]);
   });
 
   return app;

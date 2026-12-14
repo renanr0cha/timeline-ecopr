@@ -7,6 +7,8 @@ export const SESSION_TTL_DAYS = 90;
 export interface AuthUser {
   id: string;
   email: string;
+  /** True once the user has proved they receive email at this address (migration 0006). */
+  email_verified: boolean;
 }
 
 export interface SessionInfo {
@@ -36,10 +38,12 @@ export async function findSession(db: Queryable, token: string): Promise<Session
     session_id: string;
     user_id: string;
     email: string;
+    email_verified: boolean;
     stale: boolean;
   }>(
     db,
     `select s.id as session_id, u.id as user_id, u.email::text as email,
+            u.email_verified_at is not null as email_verified,
             s.last_used_at < now() - interval '1 day' as stale
        from sessions s
        join users u on u.id = s.user_id
@@ -57,18 +61,25 @@ export async function findSession(db: Queryable, token: string): Promise<Session
       [row.session_id, SESSION_TTL_DAYS]
     );
   }
-  return { sessionId: row.session_id, user: { id: row.user_id, email: row.email } };
+  return {
+    sessionId: row.session_id,
+    user: { id: row.user_id, email: row.email, email_verified: row.email_verified },
+  };
 }
 
 export async function deleteSession(db: Queryable, sessionId: string): Promise<void> {
   await db.query('delete from sessions where id = $1', [sessionId]);
 }
 
-/** Housekeeping: drop expired sessions and reset codes. */
-export async function purgeExpired(db: Queryable): Promise<{ sessions: number; resets: number }> {
+/** Housekeeping: drop expired sessions, reset codes and email confirmation codes. */
+export async function purgeExpired(
+  db: Queryable
+): Promise<{ sessions: number; resets: number; verifications: number }> {
   const s = await db.query('delete from sessions where expires_at <= now()');
   const r = await db.query('delete from password_resets where expires_at <= now()');
+  const v = await db.query('delete from email_verifications where expires_at <= now()');
   // Issue history only matters for the rolling 1 h / 24 h caps.
   await db.query("delete from password_reset_issues where issued_at <= now() - interval '24 hours'");
-  return { sessions: s.rowCount ?? 0, resets: r.rowCount ?? 0 };
+  await db.query("delete from email_verification_issues where issued_at <= now() - interval '24 hours'");
+  return { sessions: s.rowCount ?? 0, resets: r.rowCount ?? 0, verifications: v.rowCount ?? 0 };
 }

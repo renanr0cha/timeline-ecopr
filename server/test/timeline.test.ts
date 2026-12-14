@@ -8,7 +8,7 @@ before(async () => {
   s = await startTestServer();
 });
 after(async () => {
-  await s.close();
+  await s?.close();
 });
 
 function assertError(res: { status: number; body: any }, status: number, code: string) {

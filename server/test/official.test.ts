@@ -73,7 +73,7 @@ before(async () => {
   s = await startTestServer();
 });
 after(async () => {
-  await s.close();
+  await s?.close();
 });
 
 describe('before any snapshot', () => {

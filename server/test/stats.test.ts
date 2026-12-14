@@ -21,18 +21,21 @@ const APRIL = '2026-04-01'; // a 10-person cohort (quartiles shown)
 
 /**
  * Insert a user directly. `application` null = no application row.
- * Accounts are 30 days old unless `ageDays` says otherwise (default minimum is 7).
+ * Accounts are 30 days old unless `ageDays` says otherwise (default minimum is 7),
+ * and have a confirmed email unless `verified` is false.
  */
 async function seedUser(
   entries: Array<[string, string]>,
   application: { program: string; stats_opt_in: boolean; explicit?: boolean } | null,
-  ageDays = 30
+  ageDays = 30,
+  verified = true
 ): Promise<string> {
   const { rows } = await s.db.pool.query(
-    `insert into users (email, password_hash, created_at)
-     values (gen_random_uuid()::text || '@seed.test', 'x', now() - make_interval(days => $1))
+    `insert into users (email, password_hash, created_at, email_verified_at)
+     values (gen_random_uuid()::text || '@seed.test', 'x', now() - make_interval(days => $1),
+             case when $2::boolean then now() end)
      returning id`,
-    [ageDays]
+    [ageDays, verified]
   );
   const id = rows[0].id as string;
   for (const [type, date] of entries) {
@@ -110,6 +113,9 @@ before(async () => {
   await seedUser(quick, { program: 'cec', stats_opt_in: true, explicit: false });
   await seedUser(quick, cec, 2); // account younger than 7 days
   await seedUser([['aor', addDays(MAY, 3)]], cec, 2); // young account, waiting: not counted as waiting either
+  // email not confirmed (old enough, explicit yes): neither a pair nor waiting
+  await seedUser(quick, cec, 30, false);
+  await seedUser([['aor', addDays(MAY, 3)]], cec, 30, false);
 
   // fsw ecopr-pr_card starting in June: 1,2,3,4,40 days
   for (const d of [1, 2, 3, 4, 40]) {
@@ -160,10 +166,10 @@ before(async () => {
 });
 
 after(async () => {
-  await s.close();
+  await s?.close();
 });
 
-test('cec: explicit opt-in (with a recorded choice), account age, whole days, quartiles from 10, waiting count', async () => {
+test('cec: explicit opt-in (with a recorded choice), confirmed email, account age, whole days, quartiles from 10, waiting count', async () => {
   const figures = await read('cec');
   assert.deepEqual(figures, {
     stats: [
@@ -221,6 +227,7 @@ test('transition filter selects whole rows', async () => {
 test('minimum account age: 0 disables it; young accounts count for pairs and waiting', async () => {
   const withYoung = await read('cec', 'aor-p2', 0);
   const may = withYoung.stats.find((r) => r.start_month === MAY)!;
+  // the young accounts are added; the unconfirmed ones (old enough) still are not
   assert.equal(may.count, 6);
   assert.equal(may.waiting_count, 6);
   assert.equal(may.median_days, 25); // [1, 10, 20, 30, 40, 50]
@@ -231,6 +238,68 @@ test('minimum account age: 0 disables it; young accounts count for pairs and wai
     strict.stats.map((r) => r.start_month),
     ['2024-12-01']
   );
+});
+
+test('unconfirmed emails are left out of monthly rows, waiting counts and the quarter', async () => {
+  // October 2026: in the current quarter for TODAY (Oct-Dec 2026)
+  const OCT = '2026-10-01';
+  const aip = { program: 'aip', stats_opt_in: true };
+  for (const d of [10, 20, 30, 40, 50]) {
+    await seedUser(
+      [
+        ['aor', addDays(OCT, 1)],
+        ['p2', addDays(OCT, 1 + d)],
+      ],
+      aip
+    );
+  }
+  for (let i = 0; i < 5; i++) await seedUser([['aor', addDays(OCT, 2)]], aip);
+  // Five unconfirmed accounts with 0-day pairs and five waiting: would change
+  // every figure below if they were counted
+  for (let i = 0; i < 5; i++) {
+    await seedUser(
+      [
+        ['aor', addDays(OCT, 3)],
+        ['p2', addDays(OCT, 3)],
+      ],
+      aip,
+      30,
+      false
+    );
+    await seedUser([['aor', addDays(OCT, 3)]], aip, 30, false);
+  }
+
+  const expectedMonth = {
+    transition_type: 'aor-p2',
+    start_month: OCT,
+    count: 5,
+    median_days: 30,
+    p25_days: null,
+    p75_days: null,
+    waiting_count: 5,
+  };
+  const expectedQuarter = {
+    transition_type: 'aor-p2',
+    quarter: '2026-Q4',
+    from_month: OCT,
+    to_month: '2026-12-01',
+    count: 5,
+    median_days: 30,
+    p25_days: null,
+    p75_days: null,
+  };
+  assert.deepEqual(await read('aip'), { stats: [expectedMonth], quarters: [expectedQuarter] });
+
+  // Confirming the emails brings them in (the ten unconfirmed accounts above)
+  await s.db.pool.query(
+    `update users set email_verified_at = now()
+      where email_verified_at is null
+        and id in (select user_id from applications where program = 'aip')`
+  );
+  const after = await read('aip');
+  assert.equal(after.stats[0].count, 10);
+  assert.equal(after.stats[0].waiting_count, 10);
+  assert.equal(after.quarters[0].count, 10);
 });
 
 test('endpoint: per program only; no or unknown program -> empty lists, not an error', async () => {

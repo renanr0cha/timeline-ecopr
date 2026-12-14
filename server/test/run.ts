@@ -4,7 +4,8 @@
  *
  * Set TEST_DATABASE_URL (a role allowed to CREATE DATABASE) to use an existing
  * server instead of Docker. Set TEST_PG_IMAGE to change the image (default postgres:16).
- * Extra arguments are passed to `node --test` (e.g. `npm test -- --test-name-pattern=reset`).
+ * Extra arguments are passed to `node --test` (e.g. `npm test -- --test-name-pattern=reset`;
+ * files with no matching test are reported as passing with no tests).
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -83,6 +84,12 @@ async function main(): Promise<number> {
   const args = [
     '--test',
     '--test-concurrency=4',
+    // With --test-name-pattern, a file where no test matches still starts its
+    // top-level before() (test server, pool, database) but runs after() without
+    // waiting for it, so the server is never closed and the file never exits.
+    // Exit once every test has finished; the after() hooks tolerate a server
+    // that was never assigned (`s?.close()`).
+    '--test-force-exit',
     ...process.argv.slice(2),
     'test/**/*.test.ts',
   ];

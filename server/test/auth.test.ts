@@ -4,6 +4,7 @@ import { after, before, describe, test } from 'node:test';
 import { RESET_MAX_ATTEMPTS, RESET_MAX_CODES_PER_DAY, RESET_MAX_CODES_PER_HOUR } from '../src/routes/auth.ts';
 import { createSigninThrottle } from '../src/auth/signin-throttle.ts';
 import { isTransientConnectionError } from '../src/db.ts';
+import { rateLimitKey } from '../src/middleware/client-ip.ts';
 import { migrate } from '../src/migrate.ts';
 import { silentLogger } from '../src/logger.ts';
 import { startTestServer, type TestServer } from './helpers.ts';
@@ -13,7 +14,7 @@ before(async () => {
   s = await startTestServer();
 });
 after(async () => {
-  await s.close();
+  await s?.close();
 });
 
 function assertError(res: { status: number; body: any }, status: number, code: string) {
@@ -54,8 +55,9 @@ describe('signup / signin / signout', () => {
     });
     assert.equal(res.status, 201);
     assert.match(res.body.token, /^[A-Za-z0-9_-]{43}$/);
-    assert.deepEqual(Object.keys(res.body.user).sort(), ['email', 'id']);
+    assert.deepEqual(Object.keys(res.body.user).sort(), ['email', 'email_verified', 'id']);
     assert.equal(res.body.user.email, 'Alice@Example.com');
+    assert.equal(res.body.user.email_verified, false);
 
     assertError(
       await s.api('POST', '/v1/auth/signup', { body: { email: 'alice@example.COM', password: 'password123' } }),
@@ -231,7 +233,16 @@ describe('account deletion', () => {
     const res = await s.api('DELETE', '/v1/me', { token });
     assert.equal(res.status, 204);
     assertError(await s.api('GET', '/v1/me', { token }), 401, 'unauthorized');
-    for (const table of ['users', 'sessions', 'applications', 'timeline_entries', 'password_resets', 'password_reset_issues']) {
+    for (const table of [
+      'users',
+      'sessions',
+      'applications',
+      'timeline_entries',
+      'password_resets',
+      'password_reset_issues',
+      'email_verifications',
+      'email_verification_issues',
+    ]) {
       const col = table === 'users' ? 'id' : 'user_id';
       const { rows } = await s.db.pool.query(`select count(*)::int as n from ${table} where ${col} = $1`, [user.id]);
       assert.equal(rows[0].n, 0, table);
@@ -517,6 +528,43 @@ describe('rate limiting', () => {
     } finally {
       await limited.close();
     }
+  });
+
+  test('IPv6 clients are counted per /64, IPv4 clients per address', async () => {
+    const limited = await startTestServer({ AUTH_RATE_LIMIT_PER_MINUTE: '3' });
+    try {
+      let n = 0;
+      const attempt = (ip: string) =>
+        limited.api('POST', '/v1/auth/signin', {
+          body: { email: `v6-${++n}@example.com`, password: 'whatever1' },
+          headers: { 'x-forwarded-for': ip },
+        });
+      for (let i = 0; i < 3; i++) assert.equal((await attempt(`2001:db8:1:2::${i + 1}`)).status, 401);
+      // another address in the same /64 shares the budget
+      assertError(await attempt('2001:0db8:0001:0002:ffff:abcd:1234:5678'), 429, 'rate_limited');
+      // an address outside that /64 does not
+      assert.equal((await attempt('2001:db8:1:3::1')).status, 401);
+      // IPv4 is unchanged: neighbouring addresses have their own budget
+      for (let i = 0; i < 3; i++) assert.equal((await attempt('198.51.100.20')).status, 401);
+      assertError(await attempt('198.51.100.20'), 429, 'rate_limited');
+      assert.equal((await attempt('198.51.100.21')).status, 401);
+    } finally {
+      await limited.close();
+    }
+  });
+
+  test('rateLimitKey', () => {
+    assert.equal(rateLimitKey('2001:db8:1:2::1'), '2001:db8:1:2::/64');
+    assert.equal(rateLimitKey('2001:0DB8:0001:0002:ffff:abcd:1234:5678'), '2001:db8:1:2::/64');
+    assert.equal(rateLimitKey('2001:db8:1:3::1'), '2001:db8:1:3::/64');
+    assert.equal(rateLimitKey('2001:db8::'), '2001:db8:0:0::/64');
+    assert.equal(rateLimitKey('[2001:db8:1:2::9]'), '2001:db8:1:2::/64');
+    assert.equal(rateLimitKey('fe80::1%eth0'), 'fe80:0:0:0::/64');
+    assert.equal(rateLimitKey('::1'), '0:0:0:0::/64');
+    assert.equal(rateLimitKey('::ffff:203.0.113.7'), '203.0.113.7');
+    assert.equal(rateLimitKey('64:ff9b::203.0.113.7'), '64:ff9b:0:0::/64');
+    assert.equal(rateLimitKey('203.0.113.7'), '203.0.113.7');
+    assert.equal(rateLimitKey('unknown'), 'unknown');
   });
 });
 

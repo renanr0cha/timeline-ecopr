@@ -70,7 +70,7 @@ export function generateSessionToken(): string {
   return randomBytes(32).toString('base64url');
 }
 
-/** Uniformly random 6-digit numeric code, "000000".."999999". */
+/** Uniformly random 6-digit numeric code, "000000".."999999" (reset and email confirmation codes). */
 export function generateResetCode(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, '0');
 }
@@ -78,6 +78,15 @@ export function generateResetCode(): string {
 /** Reset codes are bound to the user so equal codes hash differently per user. */
 export function hashResetCode(userId: string, code: string): string {
   return sha256Hex(`password-reset:${userId}:${code}`);
+}
+
+/**
+ * Email confirmation codes are bound to the user and to the address they were
+ * sent to (lower-cased, as the column is case-insensitive), and use their own
+ * prefix so a reset code can never be accepted as a confirmation code.
+ */
+export function hashEmailVerificationCode(userId: string, email: string, code: string): string {
+  return sha256Hex(`email-verification:${userId}:${email.toLowerCase()}:${code}`);
 }
 
 export function safeEqualHex(a: string, b: string): boolean {

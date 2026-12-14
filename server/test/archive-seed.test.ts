@@ -136,8 +136,8 @@ before(async () => {
 });
 
 after(async () => {
-  await rm(seedDir, { recursive: true, force: true });
-  await s.close();
+  if (seedDir) await rm(seedDir, { recursive: true, force: true });
+  await s?.close();
 });
 
 describe('archive seeding', () => {

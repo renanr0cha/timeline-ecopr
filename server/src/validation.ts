@@ -100,6 +100,25 @@ export async function readJson(c: Context): Promise<unknown> {
   }
 }
 
+/**
+ * Like readJson, for routes whose body is optional: no body (or only
+ * whitespace) gives undefined. A body that is there must still be valid JSON.
+ */
+export async function readOptionalJson(c: Context): Promise<unknown> {
+  let text: string;
+  try {
+    text = await c.req.text();
+  } catch {
+    throw validationError('Could not read request body');
+  }
+  if (text.trim() === '') return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw validationError('Request body is not valid JSON');
+  }
+}
+
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

@@ -10,9 +10,11 @@ import { PROGRAMS, TRANSITIONS } from '../validation.ts';
  * Community step-duration statistics: what is published, and why.
  *
  * Everything here is an aggregate of the dates shared by users who explicitly
- * chose to share them (stats_opt_in with stats_choice_at set, migration 0004)
- * and whose account is at least STATS_MIN_ACCOUNT_AGE_DAYS old. No user ids
- * or single rows leave these queries. Durations are whole days from the start
+ * chose to share them (stats_opt_in with stats_choice_at set, migration 0004),
+ * whose email address is confirmed (users.email_verified_at, migration 0006)
+ * and whose account is at least STATS_MIN_ACCOUNT_AGE_DAYS old. All three
+ * rules live in ELIGIBLE_CTE, which every query below (monthly rows, waiting
+ * counts, quarters) reads from. No user ids or single rows leave these queries. Durations are whole days from the start
  * milestone of a step to its end milestone (end on or after start).
  *
  * Publication rules
@@ -69,11 +71,15 @@ import { PROGRAMS, TRANSITIONS } from '../validation.ts';
  *    exact duration; it does not say whose.
  *  - Someone who controls 4 accounts in a group of 5 (accounts at least the
  *    minimum age, plausible dates, explicit opt-in) can learn the fifth
- *    person's duration from the median. The account-age rule raises the cost;
- *    it does not prevent it.
+ *    person's duration from the median. The account-age rule and the
+ *    confirmed-email rule raise the cost: each fake account now needs its own
+ *    working mailbox and has to wait out the minimum age. Mailboxes are cheap
+ *    to create (free providers, aliases, a domain with a catch-all address),
+ *    so this does not eliminate the risk; it only makes the attack slower and
+ *    more deliberate.
  *  - Figures change when people add, edit or delete dates, change program,
- *    change their sharing choice, or when an account reaches the minimum
- *    age. Someone who saves the figures every day and sees exactly one
+ *    change their sharing choice, confirm their email, or when an account
+ *    reaches the minimum age. Someone who saves the figures every day and sees exactly one
  *    person change between two days can learn something about that person.
  *    Whole days, the minimum group sizes and the quartile threshold limit
  *    this; they do not remove it.
@@ -134,7 +140,12 @@ const TRANSITIONS_CTE = `transitions (t_type, start_type, end_type) as (
               ('ecopr-pr_card', 'ecopr', 'pr_card')
      )`;
 
-/** $2 = program, $3 = minimum account age in days */
+/**
+ * Who counts: an explicit yes to sharing, a confirmed email, an account at
+ * least the minimum age, the requested program. The only source of rows for
+ * the monthly figures, the waiting counts and the quarters.
+ * $2 = program, $3 = minimum account age in days
+ */
 const ELIGIBLE_CTE = `eligible as (
        select te.user_id, te.entry_type, te.entry_date
          from timeline_entries te
@@ -143,6 +154,7 @@ const ELIGIBLE_CTE = `eligible as (
         where a.stats_opt_in
           and a.stats_choice_at is not null
           and a.program = $2::text
+          and u.email_verified_at is not null
           and u.created_at <= now() - make_interval(days => $3::int)
      )`;
 

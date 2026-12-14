@@ -25,11 +25,11 @@ import { addDays, startTestServer, type TestServer } from './helpers.ts';
 let s: TestServer;
 let token: string;
 
-/** One opted-in person (30-day-old account) with a completed pair, or only a start date. */
+/** One opted-in person (30-day-old account, confirmed email) with a completed pair, or only a start date. */
 async function person(program: string, start: [string, string], end?: [string, string]): Promise<void> {
   const { rows } = await s.db.pool.query(
-    `insert into users (email, password_hash, created_at)
-     values (gen_random_uuid()::text || '@seed.test', 'x', now() - interval '30 days')
+    `insert into users (email, password_hash, created_at, email_verified_at)
+     values (gen_random_uuid()::text || '@seed.test', 'x', now() - interval '30 days', now())
      returning id`
   );
   const id = rows[0].id as string;
@@ -73,7 +73,7 @@ before(async () => {
 });
 
 after(async () => {
-  await s.close();
+  await s?.close();
 });
 
 describe('1. one granularity: per program only', () => {

@@ -44,7 +44,7 @@ before(async () => {
   });
 });
 after(async () => {
-  await s.close();
+  await s?.close();
 });
 
 test('an older release stored after a newer one does not become current', async () => {

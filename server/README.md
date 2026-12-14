@@ -49,8 +49,8 @@ curl http://localhost:3000/healthz
 ```
 
 `npm run dev` loads `.env`; `npm start` (what the image runs) reads only the real
-environment. Without `SMTP_URL`, password-reset codes are printed in the log
-(development only). Set `INGEST_ENABLED=false` in `.env` if you don't want the
+environment. Without `SMTP_URL`, password-reset and email confirmation codes
+are printed in the log (development only). Set `INGEST_ENABLED=false` in `.env` if you don't want the
 IRCC download 30 s after every restart. To ingest once by hand:
 
 ```sh
@@ -78,7 +78,8 @@ removes the container afterwards (also on failure). Options:
 - `IRCC_FULL_FILE=/path/to/flpt-en.json npm test` also parses and ingests a full
   downloaded IRCC file (the repo only holds a trimmed fixture,
   `test/fixtures/flpt-trimmed.json`).
-- `npm test -- --test-name-pattern=reset` runs a subset.
+- `npm test -- --test-name-pattern=reset` runs a subset (the runner uses
+  `--test-force-exit`, so files with no matching test end at once).
 
 ## Deploy on Coolify
 
@@ -112,7 +113,7 @@ the default `postgres` superuser can create.
    | name | value |
    | --- | --- |
    | `DATABASE_URL` | the internal Postgres URL from step 1 (tick **Is Literal** so `$` in the password is not interpolated) |
-   | `SMTP_URL` | e.g. `smtp://user:pass@smtp.provider.com:587` (optional, but password reset needs it; see the note on ports below) |
+   | `SMTP_URL` | e.g. `smtp://user:pass@smtp.provider.com:587` (optional, but password reset and email confirmation need it; see the note on ports below) |
    | `MAIL_FROM` | e.g. `Timeline PR <no-reply@your-domain.example>` (required when `SMTP_URL` is set) |
 
    `NODE_ENV=production` and `PORT=3000` are already set in the image. Leave the
@@ -144,8 +145,8 @@ old container drains in-flight requests on SIGTERM (10 s grace).
 | --- | --- | --- |
 | `DATABASE_URL` | (required) | `postgres://` or `postgresql://` URL. `?sslmode=require` etc. are honoured. |
 | `PORT` | `3000` | HTTP port. |
-| `NODE_ENV` | `development` (`production` in the image) | In production reset codes are never logged. |
-| `SMTP_URL` | unset | `smtp://` or `smtps://` URL for nodemailer. Prefer `smtp://user:pass@host:587` (STARTTLS); `smtps://` only with port 465, which some hosts (Hetzner) block along with 25. Write an `@` in the username as `%40`. Unset: reset codes are logged in non-production; in production a warning is logged at boot and codes are not delivered (the request still returns 204). |
+| `NODE_ENV` | `development` (`production` in the image) | In production reset and confirmation codes are never logged. |
+| `SMTP_URL` | unset | `smtp://` or `smtps://` URL for nodemailer. Prefer `smtp://user:pass@host:587` (STARTTLS); `smtps://` only with port 465, which some hosts (Hetzner) block along with 25. Write an `@` in the username as `%40`. Unset: reset and confirmation codes are logged in non-production; in production a warning is logged at boot and codes are not delivered (the requests still succeed). |
 | `MAIL_FROM` | unset | Sender; required when `SMTP_URL` is set. |
 | `CORS_ORIGIN` | unset | Comma-separated allowed origins, or `*`. Unset: no CORS headers (native apps don't need them). |
 | `INGEST_ENABLED` | `true` | `false` disables the daily IRCC download (the scheduler still purges expired sessions). |
@@ -162,7 +163,7 @@ variable (never its value).
 - **Logs**: one JSON object per line on stdout/stderr (`ts`, `level`, `msg`, ...).
   Request lines carry method, path (no query string), status and duration. No
   emails, tokens, passwords, codes or IPs are logged (the only exception: reset
-  codes in non-production when SMTP is not configured).
+  and confirmation codes in non-production when SMTP is not configured).
 - **Database pool**: at most 5 connections, 15 s statement timeout.
 - **Rate limiting** is in memory, per container, fixed windows; it resets on
   restart. Per IP: one-minute windows on `/v1/auth/*` (many users behind one
@@ -170,8 +171,8 @@ variable (never its value).
   15 minutes. Running more than one container would need a shared store.
 - **Scheduler**: first run 30 s after boot, then every 24 h: IRCC ingestion
   (both files, see "IRCC data"; one failing does not stop the other), and
-  deletion of expired sessions, expired reset codes and reset-issue history
-  older than 24 h. Failures are logged, never fatal.
+  deletion of expired sessions, expired reset and email confirmation codes, and
+  reset/confirmation issue history older than 24 h. Failures are logged, never fatal.
 - **Migrations**: add `migrations/NNNN_name.sql` (next number). Each file runs
   once, in a transaction. Never edit an applied file (a warning is logged if its
   checksum changes).
@@ -264,13 +265,13 @@ limited to 16 KB.
 | status | code | when |
 | --- | --- | --- |
 | 400 | `validation_error` | malformed JSON or invalid fields (message names the field) |
-| 400 | `invalid_email`, `weak_password`, `invalid_code` | auth routes, see below |
+| 400 | `invalid_email`, `weak_password`, `invalid_code`, `code_expired`, `too_many_attempts` | auth routes, see below |
 | 401 | `unauthorized` | missing, invalid or expired token |
 | 401 | `invalid_credentials` | sign-in failed |
 | 404 | `not_found` | unknown route, or a resource that is not the caller's |
 | 409 | `email_taken`, `duplicate_entry` | see below |
 | 413 | `payload_too_large` | body over 16 KB |
-| 429 | `rate_limited` | per-IP auth limit, or the per-account sign-in throttle (`Retry-After` header in seconds) |
+| 429 | `rate_limited` | per-IP auth limit, the per-account sign-in throttle, or the email confirmation code limits (`Retry-After` header in seconds) |
 | 500 | `internal_error` | anything unexpected (details only in the server log) |
 | 503 | `unavailable` | `/healthz` when the database is unreachable |
 
@@ -283,10 +284,13 @@ limited to 16 KB.
 Sessions last 90 days from last use (sliding; extended at most once a day).
 Tokens are 43-character base64url strings (32 random bytes).
 
-- `POST /v1/auth/signup` `{email, password}` -> `201 {token, user: {id, email}}`.
+- `POST /v1/auth/signup` `{email, password, locale?}` -> `201 {token, user: {id, email, email_verified: false}}`.
   `400 invalid_email` (missing or not an email, max 254 chars), `400 weak_password`
-  (8 to 200 characters), `409 email_taken` (case-insensitive).
-- `POST /v1/auth/signin` `{email, password}` -> `200 {token, user}`.
+  (8 to 200 characters), `409 email_taken` (case-insensitive). Also emails a
+  6-digit confirmation code (in the background; a failed send does not fail
+  the signup). The account works without confirming. `locale` (optional, see
+  "Email language" below) picks the language of that email.
+- `POST /v1/auth/signin` `{email, password}` -> `200 {token, user: {id, email, email_verified}}`.
   `401 invalid_credentials` with the same body and similar timing whether or not
   the email exists. `400 validation_error` if either field is not a string.
   After 10 failed sign-ins for the same email (case-insensitive) within 15
@@ -295,7 +299,7 @@ Tokens are 43-character base64url strings (32 random bytes).
   applies the same way to emails with no account, so it reveals nothing. A
   successful sign-in before the limit clears the counter.
 - `POST /v1/auth/signout` (auth) -> `204`; deletes that session only.
-- `POST /v1/auth/password-reset/request` `{email}` -> always `204` (for any string;
+- `POST /v1/auth/password-reset/request` `{email, locale?}` -> always `204` (for any string;
   `400 validation_error` only if `email` is not a string). If the account exists,
   emails a 6-digit code valid 15 minutes and replaces any previous code (one
   active code per account). Requests are silently ignored (still `204`, nothing
@@ -303,7 +307,8 @@ Tokens are 43-character base64url strings (32 random bytes).
   when the account already got 5 codes in the last hour or 10 in the last 24 h.
 - `POST /v1/auth/password-reset/confirm` `{email, code, password}` ->
   `200 {token, user}`; sets the new password, deletes the code and **all** the
-  user's existing sessions, and returns a new session.
+  user's existing sessions, and returns a new session. It also marks the email
+  as confirmed (the code reached the mailbox), so `user.email_verified` is `true`.
   `400 weak_password` (checked first, does not use up an attempt),
   `400 invalid_code` (wrong, expired, used, or too many attempts; always the same
   response). Each code allows 5 wrong guesses, then it is dead; requesting a new
@@ -314,12 +319,54 @@ Tokens are 43-character base64url strings (32 random bytes).
   cap (each code is emailed to the owner), delaying the owner's reset by up to
   an hour, or a day if they keep at it.
 - All `/v1/auth/*` routes also share a per-IP limit (default 10 requests/minute).
+  IPv6 clients are counted per /64 prefix (one client can use any address in
+  its /64); IPv4 clients per address.
+
+#### Email language (added December 2026)
+
+Sign-up, `password-reset/request` and `email-verification/request` accept an
+optional `locale`: the app's language, so the emailed code comes in English or
+French. Any string starting with `fr` (`fr`, `fr-CA`, `fr_FR`) means French;
+anything else, a missing field or a non-string means English, never an error,
+so builds that send no `locale` keep getting English emails. The locale is
+used for that one email and neither stored nor logged (each request that
+sends an email carries it). API errors stay machine-readable codes with an English `message`
+for developers; the app shows its own text for each `code`.
+Only the email text is translated; the brand "PR Timeline" is not.
+
+#### Email confirmation (added December 2026)
+
+`users.email_verified_at` (migration 0006) records when the user proved they
+receive email at their address: a confirmation code, or a completed password
+reset. Accounts created before 0006 start unconfirmed. Confirming is never
+required to sign in or use the API (builds that predate it keep working); it
+is required to be counted in community statistics. Codes follow the reset
+code rules in their own tables (`email_verifications`,
+`email_verification_issues`): 6 digits, only a hash stored (bound to the user
+and the address), one active code per user, valid 15 minutes, 5 wrong guesses
+per code, and per account at most one code a minute, 5 an hour and 10 a day
+(the signup code included). The per-IP limit applies too.
+
+- `POST /v1/auth/email-verification/request` (auth; optional body `{locale?}`,
+  no body is fine) -> `204`; emails a new code, replacing any earlier one. `204` without sending anything when the
+  email is already confirmed. `429 rate_limited` with `Retry-After` (seconds)
+  during the one-minute cooldown (also right after signup) or when the
+  hourly/daily cap is reached.
+- `POST /v1/auth/email-verification/confirm` (auth) `{code}` ->
+  `200 {user: {id, email, email_verified: true}}`; also when the email was
+  already confirmed (the code is then not checked). Errors, all `400`:
+  `invalid_code` (wrong code, counted; or not 6 digits, not counted),
+  `code_expired` (expired, or no active code: request a new one),
+  `too_many_attempts` (the 5th wrong guess and every try after it, until a new
+  code is requested). `validation_error` if `code` is not a string.
 
 ### Account
 
-- `GET /v1/me` (auth) -> `{user: {id, email}}`.
+- `GET /v1/me` (auth) -> `{user: {id, email, email_verified}}` (`email_verified`
+  added December 2026).
 - `DELETE /v1/me` (auth) -> `204`; deletes the user and everything of theirs
-  (sessions, reset codes and their history, application, timeline entries).
+  (sessions, reset and confirmation codes and their history, application,
+  timeline entries).
 
 ### Timeline
 
@@ -371,7 +418,9 @@ Endpoints (all auth):
     existing `stats_opt_in` to `false`, or saved only by older builds). The app
     then shows neither answer selected.
   - Only `stats_opt_in = true` with a recorded explicit choice includes the
-    user in community statistics (users with no application are never counted).
+    user in community statistics (users with no application are never counted),
+    and only once their email is confirmed. Saving a yes is never blocked by an
+    unconfirmed email.
 
 ### Community statistics
 
@@ -398,9 +447,10 @@ The full rules and the reasoning behind them are in the comment at the top of
   figure: next to a per-program one it could be subtracted to isolate the
   people of the other programs.
 - Aggregates only. Only users who have an application with `stats_opt_in = true`
-  and a recorded explicit choice are counted (no application = not counted), and only accounts
-  at least `STATS_MIN_ACCOUNT_AGE_DAYS` (default 7) days old. Both rules apply to
-  completed pairs and to `waiting_count`.
+  and a recorded explicit choice are counted (no application = not counted), only
+  accounts with a confirmed email (`users.email_verified_at`), and only accounts
+  at least `STATS_MIN_ACCOUNT_AGE_DAYS` (default 7) days old. These rules apply to
+  completed pairs, to `waiting_count` and to `quarters`.
 - A pair counts when the end milestone is on or after the start milestone
   (whole days); `waiting_count` = users with the start milestone in that month
   and no end milestone yet, reported as `0` when it is below 5.
@@ -422,11 +472,12 @@ The full rules and the reasoning behind them are in the comment at the top of
 - Residual risk: a median (or, from 10 people, a quartile) can equal one real
   person's exact duration. A group of 5 can still be "solved" by someone who
   controls 4 of its members (accounts older than the minimum age, chosen
-  dates); there is no email verification yet, so a patient attacker can do it.
-  Figures that change from one day to the next (a new entry, an edited date, a
-  changed program or sharing choice, an account reaching the minimum age) can
-  be compared over time to learn about the people who changed them. Raising
-  `STATS_MIN_ACCOUNT_AGE_DAYS`, adding email verification or raising the
+  dates). Each of those accounts now needs its own confirmed, working mailbox,
+  which raises the cost; mailboxes are easy to create, so a patient attacker
+  can still do it. Figures that change from one day to the next (a new entry,
+  an edited date, a changed program or sharing choice, a confirmed email, an
+  account reaching the minimum age) can be compared over time to learn about
+  the people who changed them. Raising `STATS_MIN_ACCOUNT_AGE_DAYS` or the
   minimum group size would help further.
 - Invalid `transition` -> `400 validation_error`.
 

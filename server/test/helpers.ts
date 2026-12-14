@@ -9,7 +9,7 @@ import { createApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { createPool, type Pool } from '../src/db.ts';
 import { silentLogger } from '../src/logger.ts';
-import type { Mailer, PasswordResetMessage } from '../src/mail.ts';
+import type { EmailVerificationMessage, Mailer, PasswordResetMessage } from '../src/mail.ts';
 import { migrate } from '../src/migrate.ts';
 
 export const FIXTURE_PATH = new URL('./fixtures/flpt-trimmed.json', import.meta.url);
@@ -55,18 +55,18 @@ export async function createTestDb(): Promise<TestDb> {
   };
 }
 
-export class CapturingMailer implements Mailer {
-  sent: PasswordResetMessage[] = [];
-  private waiters: Array<(m: PasswordResetMessage) => void> = [];
+/** Collects messages of one kind; `next` waits for one that has not arrived yet. */
+class Outbox<M> {
+  sent: M[] = [];
+  private waiters: Array<(m: M) => void> = [];
 
-  async sendPasswordResetCode(message: PasswordResetMessage): Promise<void> {
+  push(message: M) {
     this.sent.push(message);
     const w = this.waiters.shift();
     w?.(message);
   }
 
-  /** Resolves with the next message (or one already sent after index `from`). */
-  next(from = this.sent.length, timeoutMs = 3000): Promise<PasswordResetMessage> {
+  next(from: number, timeoutMs: number): Promise<M> {
     if (this.sent.length > from) return Promise.resolve(this.sent[from]);
     return new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error('no email sent')), timeoutMs);
@@ -75,6 +75,44 @@ export class CapturingMailer implements Mailer {
         resolve(m);
       });
     });
+  }
+}
+
+/**
+ * Password reset and email confirmation messages are kept apart, so a
+ * confirmation code sent in the background after a signup never shows up
+ * where a test waits for a reset code.
+ */
+export class CapturingMailer implements Mailer {
+  private resets = new Outbox<PasswordResetMessage>();
+  private verifications = new Outbox<EmailVerificationMessage>();
+
+  /** Password reset messages, oldest first. */
+  get sent(): PasswordResetMessage[] {
+    return this.resets.sent;
+  }
+
+  /** Email confirmation messages, oldest first. */
+  get verificationsSent(): EmailVerificationMessage[] {
+    return this.verifications.sent;
+  }
+
+  async sendPasswordResetCode(message: PasswordResetMessage): Promise<void> {
+    this.resets.push(message);
+  }
+
+  async sendEmailVerificationCode(message: EmailVerificationMessage): Promise<void> {
+    this.verifications.push(message);
+  }
+
+  /** Resolves with the next reset message (or one already sent after index `from`). */
+  next(from = this.sent.length, timeoutMs = 3000): Promise<PasswordResetMessage> {
+    return this.resets.next(from, timeoutMs);
+  }
+
+  /** Resolves with the next confirmation message (or one already sent after index `from`). */
+  nextVerification(from = this.verificationsSent.length, timeoutMs = 3000): Promise<EmailVerificationMessage> {
+    return this.verifications.next(from, timeoutMs);
   }
 }
 
@@ -94,7 +132,12 @@ export interface TestServer {
     options?: { token?: string; body?: unknown; rawBody?: string; headers?: Record<string, string> }
   ): Promise<ApiResponse<T>>;
   /** Sign up a fresh user; returns token and user. */
-  signup(email?: string, password?: string): Promise<{ token: string; user: { id: string; email: string } }>;
+  signup(
+    email?: string,
+    password?: string
+  ): Promise<{ token: string; user: { id: string; email: string; email_verified: boolean } }>;
+  /** Sign up a fresh user and confirm their email directly in the database. */
+  signupVerified(email?: string, password?: string): ReturnType<TestServer['signup']>;
   resetRateLimit(): void;
   close(): Promise<void>;
 }
@@ -148,12 +191,19 @@ export async function startTestServer(env: Record<string, string> = {}): Promise
     return res.body;
   };
 
+  const signupVerified: TestServer['signupVerified'] = async (email, password) => {
+    const result = await signup(email, password);
+    await db.pool.query('update users set email_verified_at = now() where id = $1', [result.user.id]);
+    return { ...result, user: { ...result.user, email_verified: true } };
+  };
+
   return {
     baseUrl,
     db,
     mailer,
     api,
     signup,
+    signupVerified,
     resetRateLimit: () => created.authRateLimiter.reset(),
     async close() {
       created.close();

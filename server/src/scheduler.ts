@@ -1,7 +1,7 @@
 /**
  * In-process daily jobs (no cron dependency): IRCC ingestion (the flpt file,
  * then the non-country processing-times file for the PR card) and cleanup of
- * expired sessions / reset codes. First run ~30 s after boot, then every 24 h.
+ * expired sessions / reset codes / email confirmation codes. First run ~30 s after boot, then every 24 h.
  * Errors are logged and never escape.
  */
 import { purgeExpired } from './auth/sessions.ts';
@@ -48,7 +48,9 @@ export function startScheduler(
     }
     try {
       const purged = await purgeExpired(pool);
-      if (purged.sessions > 0 || purged.resets > 0) logger.info('purged expired rows', purged);
+      if (purged.sessions > 0 || purged.resets > 0 || purged.verifications > 0) {
+        logger.info('purged expired rows', purged);
+      }
     } catch (err) {
       logger.error('purge failed', { err });
     }

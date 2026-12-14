@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from 'hono';
 
 import { ApiError } from '../errors.ts';
-import { getClientIp } from './client-ip.ts';
+import { getClientIp, rateLimitKey } from './client-ip.ts';
 
 interface Bucket {
   count: number;
@@ -17,7 +17,8 @@ export interface RateLimiter {
 
 /**
  * Fixed-window, per-IP, in-memory rate limiter. Good enough for a single
- * container; counters reset on restart.
+ * container; counters reset on restart. IPv6 clients are counted per /64
+ * (see rateLimitKey).
  */
 export function createRateLimiter(options: {
   limit: number;
@@ -37,7 +38,7 @@ export function createRateLimiter(options: {
 
   const middleware: MiddlewareHandler = async (c, next) => {
     const now = Date.now();
-    const key = getClientIp(c, options.trustedProxyHops);
+    const key = rateLimitKey(getClientIp(c, options.trustedProxyHops));
     let bucket = buckets.get(key);
     if (!bucket || bucket.resetAt <= now) {
       if (buckets.size >= maxKeys) sweep();

@@ -45,6 +45,8 @@ test('concurrent runners apply each migration exactly once; re-runs are no-ops',
       tables.rows.map((r) => r.table_name),
       [
         'applications',
+        'email_verification_issues',
+        'email_verifications',
         'official_cohort_estimates',
         'official_ingest_runs',
         'official_program_estimates',
@@ -166,6 +168,90 @@ test('0004: default false, every existing row set to false, no explicit choice r
   } finally {
     await db.end().catch(() => {});
     await rm(upTo3, { recursive: true, force: true });
+    await c.query(`drop database if exists ${name} with (force)`);
+    await c.end();
+  }
+});
+
+test('0006 on a database at 0005 with existing users: all stay unconfirmed, nothing else changes', async () => {
+  const admin = process.env.TEST_ADMIN_DATABASE_URL!;
+  const name = `m_${randomBytes(6).toString('hex')}`;
+  const c = new pg.Client({ connectionString: admin });
+  await c.connect();
+  await c.query(`create database ${name}`);
+  const u = new URL(admin);
+  u.pathname = `/${name}`;
+  const upTo5 = await mkdtemp(path.join(tmpdir(), 'migrations-'));
+  const db = new pg.Client({ connectionString: u.toString() });
+  try {
+    const before6 = (await readMigrations()).filter((f) => f.version < '0006');
+    assert.deepEqual(
+      before6.map((f) => f.version),
+      ['0001', '0002', '0003', '0004', '0005']
+    );
+    for (const file of before6) await copyFile(path.join(MIGRATIONS_DIR, file.name), path.join(upTo5, file.name));
+    await migrate(u.toString(), silentLogger, upTo5);
+    await db.connect();
+
+    // Production-like state: accounts with sessions, a pending reset code,
+    // and an explicit yes to community statistics
+    const { rows: users } = await db.query(
+      `insert into users (email, password_hash) values ('a@example.com', 'x'), ('b@example.com', 'y')
+       returning id`
+    );
+    await db.query(
+      `insert into sessions (user_id, token_hash, expires_at) values ($1, 'h1', now() + interval '1 day')`,
+      [users[0].id]
+    );
+    await db.query(
+      `insert into password_resets (user_id, code_hash, expires_at) values ($1, 'c', now() + interval '15 minutes')`,
+      [users[1].id]
+    );
+    await db.query(
+      `insert into applications (user_id, program, stats_opt_in, stats_choice_at) values ($1, 'cec', true, now())`,
+      [users[0].id]
+    );
+
+    const { applied } = await migrate(u.toString(), silentLogger);
+    assert.deepEqual(applied, ['0006_email_verification.sql']);
+
+    const { rows: after } = await db.query(
+      'select email::text as email, password_hash, email_verified_at from users order by email'
+    );
+    assert.deepEqual(after, [
+      { email: 'a@example.com', password_hash: 'x', email_verified_at: null },
+      { email: 'b@example.com', password_hash: 'y', email_verified_at: null },
+    ]);
+    const counts = await db.query(
+      `select (select count(*)::int from sessions) as sessions,
+              (select count(*)::int from password_resets) as resets,
+              (select count(*)::int from applications where stats_opt_in and stats_choice_at is not null) as sharing,
+              (select count(*)::int from email_verifications) as verifications`
+    );
+    assert.deepEqual(counts.rows[0], { sessions: 1, resets: 1, sharing: 1, verifications: 0 });
+
+    // The new tables cascade with the user and enforce one code per user
+    await db.query(
+      `insert into email_verifications (user_id, code_hash, expires_at) values ($1, 'v', now() + interval '15 minutes')`,
+      [users[0].id]
+    );
+    await assert.rejects(
+      db.query(
+        `insert into email_verifications (user_id, code_hash, expires_at) values ($1, 'w', now() + interval '15 minutes')`,
+        [users[0].id]
+      ),
+      /email_verifications_pkey/
+    );
+    await db.query('insert into email_verification_issues (user_id) values ($1)', [users[0].id]);
+    await db.query('delete from users where id = $1', [users[0].id]);
+    const left = await db.query(
+      `select (select count(*)::int from email_verifications) as v,
+              (select count(*)::int from email_verification_issues) as i`
+    );
+    assert.deepEqual(left.rows[0], { v: 0, i: 0 });
+  } finally {
+    await db.end().catch(() => {});
+    await rm(upTo5, { recursive: true, force: true });
     await c.query(`drop database if exists ${name} with (force)`);
     await c.end();
   }
