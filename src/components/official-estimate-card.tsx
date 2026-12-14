@@ -3,9 +3,12 @@ import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 
 import { getProgramLabel } from '../constants/programs';
+import { getLanguage, t, tp } from '../i18n';
+import { formatNumber } from '../i18n/format';
+import { irccText } from '../i18n/ircc-text';
 import { Application, OfficialEstimate } from '../types';
 import {
-  ADD_RECEIVED_DATE_HINT,
+  addReceivedDateHint,
   dataAsOfLine,
   daysWaiting,
   describeFreshness,
@@ -46,16 +49,17 @@ export function OfficialEstimateCard({
   if (!application) {
     return (
       <ThemedCard className="mb-5">
-        <Text className="mb-1 text-base font-bold text-text-primary">How long will you wait?</Text>
+        <Text className="mb-1 text-base font-bold text-text-primary">
+          {t('estimateCard.setup.title')}
+        </Text>
         <Text className="mb-4 text-sm leading-5 text-text-secondary">
-          Tell us your program and when IRCC received your application to see the official
-          processing-time estimate for applications like yours.
+          {t('estimateCard.setup.body')}
         </Text>
         <TouchableOpacity
           onPress={onEditApplication}
           accessibilityRole="button"
           className="min-h-[44px] items-center justify-center self-start rounded-full bg-maple-red px-5">
-          <Text className="text-sm font-semibold text-white">Set up my application</Text>
+          <Text className="text-sm font-semibold text-white">{t('common.setUpApplication')}</Text>
         </TouchableOpacity>
       </ThemedCard>
     );
@@ -67,7 +71,7 @@ export function OfficialEstimateCard({
         <View className="mb-2 flex-row items-start justify-between">
           <View className="flex-1">
             <Text className="text-xs font-semibold uppercase text-text-tertiary">
-              Your application
+              {t('estimateCard.yourApplication')}
             </Text>
             <Text className="text-sm text-text-secondary">
               {getProgramLabel(application.program)}
@@ -76,13 +80,15 @@ export function OfficialEstimateCard({
           <TouchableOpacity
             onPress={onEditApplication}
             accessibilityRole="button"
-            accessibilityLabel="Edit application details"
+            accessibilityLabel={t('estimateCard.editA11y')}
             hitSlop={12}
             className="p-1">
             <Ionicons name="create-outline" size={20} color="#4A4F54" />
           </TouchableOpacity>
         </View>
-        <Text className="mb-1 text-2xl font-bold text-text-primary">Application finalised</Text>
+        <Text className="mb-1 text-2xl font-bold text-text-primary">
+          {t('estimateCard.finalised')}
+        </Text>
         <Text className="text-sm leading-5 text-text-secondary">
           {finalisedApplicationText(finalisedBy)}
         </Text>
@@ -102,7 +108,7 @@ export function OfficialEstimateCard({
       <View className="mb-2 flex-row items-start justify-between">
         <View className="flex-1">
           <Text className="text-xs font-semibold uppercase text-text-tertiary">
-            Official IRCC estimate
+            {t('estimateCard.officialEstimate')}
           </Text>
           <Text className="text-sm text-text-secondary">
             {getProgramLabel(application.program)}
@@ -111,7 +117,7 @@ export function OfficialEstimateCard({
         <TouchableOpacity
           onPress={onEditApplication}
           accessibilityRole="button"
-          accessibilityLabel="Edit application details"
+          accessibilityLabel={t('estimateCard.editA11y')}
           hitSlop={12}
           className="p-1">
           <Ionicons name="create-outline" size={20} color="#4A4F54" />
@@ -125,47 +131,49 @@ export function OfficialEstimateCard({
         </>
       ) : (
         <Text className="mb-3 text-sm leading-5 text-text-secondary">
-          Official processing-time data is not available right now. Please check again later.
+          {t('common.officialDataUnavailable')}
         </Text>
       )}
 
       <View className="flex-row flex-wrap">
         {waited !== null && (
           <View className="mb-2 mr-6">
-            <Text className="text-lg font-bold text-text-primary">{waited}</Text>
+            <Text className="text-lg font-bold text-text-primary">
+              {formatNumber(waited, getLanguage())}
+            </Text>
             <Text className="text-xs text-text-tertiary">
-              {waited === 1 ? 'day' : 'days'} since received
+              {tp('estimateCard.daysSinceReceived', waited)}
             </Text>
           </View>
         )}
         {estimate?.people_ahead_text ? (
           <View className="mb-2 flex-1">
             <Text className="text-sm font-semibold text-text-primary">
-              {estimate.people_ahead_text}
+              {irccText(estimate.people_ahead_text, getLanguage())}
             </Text>
-            <Text className="text-xs text-text-tertiary">in the same program</Text>
+            <Text className="text-xs text-text-tertiary">{t('estimateCard.inSameProgram')}</Text>
           </View>
         ) : null}
       </View>
 
       {!!summary && !!trendLine && (
         <Text className="mt-1 text-xs leading-4 text-text-secondary">
-          {trendLine} The Statistics tab shows the IRCC updates stored here.
+          {t('estimateCard.trendLine', { line: trendLine })}
         </Text>
       )}
 
       {!application.application_received_date && !summary?.asksForReceivedDate && (
-        <Text className="mt-1 text-xs text-text-tertiary">{ADD_RECEIVED_DATE_HINT}</Text>
+        <Text className="mt-1 text-xs text-text-tertiary">{addReceivedDateHint()}</Text>
       )}
 
       {!!asOfLine && (
         <Text className="mt-2 text-xs text-text-tertiary">
-          {asOfLine}. An estimate, not a guarantee.
+          {t('estimateCard.asOf', { line: asOfLine })}
         </Text>
       )}
       {freshness?.stale && (
         <Text className="mt-1 text-xs font-semibold text-text-primary">
-          These figures may be out of date. IRCC&apos;s own page has the latest.
+          {t('common.mayBeOutOfDatePlural')}
         </Text>
       )}
     </ThemedCard>

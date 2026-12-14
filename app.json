@@ -20,13 +20,31 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["en", "fr"],
+            "android": ["en", "fr"]
+          }
+        }
+      ],
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/"
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.timeline.pr",
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {
@@ -42,6 +60,10 @@
         "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
+    "locales": {
+      "en": "./languages/en.json",
+      "fr": "./languages/fr.json"
+    },
     "web": {
       "favicon": "./assets/favicon.png"
     },
@@ -50,6 +72,14 @@
         "projectId": "3d68fe1e-b7fc-418b-b556-96a2f6238cbc"
       }
     },
-    "owner": "carlosrenan"
+    "owner": "carlosrenan",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/3d68fe1e-b7fc-418b-b556-96a2f6238cbc",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

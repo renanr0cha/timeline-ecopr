@@ -15,8 +15,11 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://prcanada-api.northedge.app",
         "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://prcanada.northedge.app/privacy",
-        "EXPO_PUBLIC_SUPPORT_URL": "https://prcanada.northedge.app/support"
-      }
+        "EXPO_PUBLIC_SUPPORT_URL": "https://prcanada.northedge.app/support",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://26d725a1bdfd52d4d61bd072ef742f55@o4512504457068544.ingest.us.sentry.io/4512600283742208",
+        "SENTRY_ALLOW_FAILURE": "true"
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -24,8 +27,11 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://prcanada-api.northedge.app",
         "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://prcanada.northedge.app/privacy",
-        "EXPO_PUBLIC_SUPPORT_URL": "https://prcanada.northedge.app/support"
-      }
+        "EXPO_PUBLIC_SUPPORT_URL": "https://prcanada.northedge.app/support",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://26d725a1bdfd52d4d61bd072ef742f55@o4512504457068544.ingest.us.sentry.io/4512600283742208",
+        "SENTRY_ALLOW_FAILURE": "true"
+      },
+      "channel": "production"
     }
   },
   "submit": {

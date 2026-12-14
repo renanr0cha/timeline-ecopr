@@ -6,15 +6,25 @@ import { ActivityIndicator, Alert, Linking, Text, TouchableOpacity, View } from 
 import { ScreenContent } from '../components/screen-content';
 import { ThemedCard } from '../components/themed-card';
 import {
-  COMMUNITY_DATA_NOTICE,
-  ESTIMATES_NOTICE,
-  NON_AFFILIATION,
-  OFFICIAL_DATA_ATTRIBUTION,
-  OFFICIAL_SOURCES,
+  communityDataNotice,
+  estimatesNotice,
+  nonAffiliation,
+  officialDataAttribution,
+  officialSources,
 } from '../constants/legal';
+import { Language, t } from '../i18n';
+import {
+  LANGUAGE_PREFERENCES,
+  languagePreference,
+  LanguagePreference,
+  useDeviceLanguage,
+  useLanguage,
+  useLanguagePreference,
+} from '../i18n/language';
 import { sessionStore } from '../lib/api';
 import { deleteAccount, signOut } from '../lib/auth';
-import { env } from '../lib/env';
+import { useEmailVerification } from '../lib/email-verification';
+import { env, localizedSiteUrl } from '../lib/env';
 import { logger } from '../lib/logger';
 import { appVersionLine } from '../utils/app-version';
 
@@ -50,8 +60,59 @@ const openUrl = async (url: string) => {
     await Linking.openURL(url);
   } catch (error) {
     logger.error('Could not open link', { error });
-    Alert.alert('Could not open link', url);
+    Alert.alert(t('settings.openFailed'), url);
   }
+};
+
+/** Each language's name in that language, as language pickers show them */
+const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', fr: 'Français' };
+
+/** System / English / Français. Applied at once and saved on the device. */
+const LanguagePicker = () => {
+  const preference = useLanguagePreference();
+  const device = useDeviceLanguage();
+  const label = (option: LanguagePreference) =>
+    option === 'system' ? t('settings.language.system') : LANGUAGE_NAMES[option];
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.language')}>
+      {LANGUAGE_PREFERENCES.map((option, index) => {
+        const selected = preference === option;
+        const detail =
+          option === 'system'
+            ? t('settings.language.systemDetail', { language: LANGUAGE_NAMES[device] })
+            : null;
+        return (
+          <TouchableOpacity
+            key={option}
+            onPress={() => void languagePreference.set(option)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected, checked: selected }}
+            accessibilityLabel={
+              detail
+                ? t('common.labelDescription', { label: label(option), description: detail })
+                : label(option)
+            }
+            // Read "Français" with French pronunciation whatever the app's language
+            accessibilityLanguage={option === 'system' ? undefined : option}
+            className={`min-h-[48px] flex-row items-center py-2 ${
+              index < LANGUAGE_PREFERENCES.length - 1 ? 'border-b border-frost' : ''
+            }`}>
+            <Ionicons
+              name={selected ? 'radio-button-on' : 'radio-button-off'}
+              size={22}
+              color={selected ? '#D10024' : '#6C757D'}
+            />
+            <View className="ml-3 flex-1">
+              <Text className={`text-base text-text-primary ${selected ? 'font-semibold' : ''}`}>
+                {label(option)}
+              </Text>
+              {!!detail && <Text className="text-xs text-text-tertiary">{detail}</Text>}
+            </View>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
 };
 
 /**
@@ -59,21 +120,23 @@ const openUrl = async (url: string) => {
  * the app stores require.
  */
 export default function SettingsScreen() {
+  const language = useLanguage();
   const email = sessionStore.get()?.user.email ?? null;
   const [deleting, setDeleting] = useState(false);
   const navigation = useNavigation<any>();
+  const verification = useEmailVerification();
 
   const handleSignOut = () => {
-    Alert.alert('Sign out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('settings.signOut'), t('settings.signOut.message'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Sign out',
+        text: t('settings.signOut'),
         style: 'destructive',
         onPress: async () => {
           try {
             await signOut();
           } catch {
-            Alert.alert('Error', 'Failed to sign out. Please try again.');
+            Alert.alert(t('common.error'), t('settings.signOut.failed'));
           }
         },
       },
@@ -86,63 +149,72 @@ export default function SettingsScreen() {
       await deleteAccount();
       // The auth listener in App.tsx returns the user to the login screen
     } catch {
-      Alert.alert(
-        'Could not delete account',
-        'Something went wrong and your account was not deleted. Please try again.'
-      );
+      Alert.alert(t('settings.delete.failedTitle'), t('settings.delete.failedMessage'));
     } finally {
       setDeleting(false);
     }
   };
 
   const handleDeleteAccount = () => {
-    Alert.alert(
-      'Delete account?',
-      'This permanently deletes your account, your timeline and your notes. Your dates are also removed from community statistics. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Continue',
-          style: 'destructive',
-          onPress: () =>
-            Alert.alert('Are you sure?', 'Your account and all your data will be deleted now.', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Delete my account', style: 'destructive', onPress: runDelete },
-            ]),
-        },
-      ]
-    );
+    Alert.alert(t('settings.delete.title'), t('settings.delete.message'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.continue'),
+        style: 'destructive',
+        onPress: () =>
+          Alert.alert(t('settings.delete.confirmTitle'), t('settings.delete.confirmMessage'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('settings.delete.button'), style: 'destructive', onPress: runDelete },
+          ]),
+      },
+    ]);
   };
 
   const version = appVersionLine();
+  const sources = officialSources();
+  // The website's French pages are under /fr
+  const supportUrl = localizedSiteUrl(env.supportUrl, language);
+  const privacyPolicyUrl = localizedSiteUrl(env.privacyPolicyUrl, language);
 
   return (
     <ScreenContent scrollable>
       <View className="py-6">
         <Text className="mb-4 text-2xl font-bold text-text-primary" accessibilityRole="header">
-          Settings
+          {t('settings.title')}
         </Text>
 
         <ThemedCard className="mb-4">
-          <Text className="mb-1 text-xs font-semibold uppercase text-text-tertiary">Account</Text>
+          <Text className="mb-1 text-xs font-semibold uppercase text-text-tertiary">
+            {t('settings.account')}
+          </Text>
           {email && <Text className="mb-2 text-sm text-text-secondary">{email}</Text>}
+          {verification.status === 'unverified' && (
+            <>
+              <Row
+                icon="mail-unread-outline"
+                label={t('common.confirmYourEmail')}
+                onPress={() => navigation.navigate('ConfirmEmail')}
+              />
+              <View className="h-[1px] bg-frost" />
+            </>
+          )}
           <Row
             icon="document-text-outline"
-            label="Application details"
+            label={t('settings.applicationDetails')}
             onPress={() => navigation.navigate('ApplicationProfile')}
           />
           <View className="h-[1px] bg-frost" />
-          <Row icon="log-out-outline" label="Sign out" onPress={handleSignOut} />
+          <Row icon="log-out-outline" label={t('settings.signOut')} onPress={handleSignOut} />
           <View className="h-[1px] bg-frost" />
           {deleting ? (
             <View className="min-h-[48px] flex-row items-center py-3">
               <ActivityIndicator color="#B91C1C" />
-              <Text className="ml-3 text-base text-[#B91C1C]">Deleting your account…</Text>
+              <Text className="ml-3 text-base text-[#B91C1C]">{t('settings.deleting')}</Text>
             </View>
           ) : (
             <Row
               icon="trash-outline"
-              label="Delete account and data"
+              label={t('settings.deleteAccount')}
               onPress={handleDeleteAccount}
               destructive
             />
@@ -151,31 +223,38 @@ export default function SettingsScreen() {
 
         <ThemedCard className="mb-4">
           <Text className="mb-1 text-xs font-semibold uppercase text-text-tertiary">
-            Help, privacy and sources
+            {t('settings.language')}
           </Text>
-          {!!env.supportUrl && (
+          <LanguagePicker />
+        </ThemedCard>
+
+        <ThemedCard className="mb-4">
+          <Text className="mb-1 text-xs font-semibold uppercase text-text-tertiary">
+            {t('settings.help')}
+          </Text>
+          {!!supportUrl && (
             <>
               <Row
                 icon="help-circle-outline"
-                label="Help and support"
-                onPress={() => openUrl(env.supportUrl)}
+                label={t('settings.support')}
+                onPress={() => openUrl(supportUrl)}
                 external
               />
               <View className="h-[1px] bg-frost" />
             </>
           )}
-          {!!env.privacyPolicyUrl && (
+          {!!privacyPolicyUrl && (
             <>
               <Row
                 icon="shield-checkmark-outline"
-                label="Privacy policy"
-                onPress={() => openUrl(env.privacyPolicyUrl)}
+                label={t('settings.privacy')}
+                onPress={() => openUrl(privacyPolicyUrl)}
                 external
               />
               <View className="h-[1px] bg-frost" />
             </>
           )}
-          {OFFICIAL_SOURCES.map((source, index) => (
+          {sources.map((source, index) => (
             <React.Fragment key={source.url}>
               <Row
                 icon="link-outline"
@@ -183,23 +262,25 @@ export default function SettingsScreen() {
                 onPress={() => openUrl(source.url)}
                 external
               />
-              {index < OFFICIAL_SOURCES.length - 1 && <View className="h-[1px] bg-frost" />}
+              {index < sources.length - 1 && <View className="h-[1px] bg-frost" />}
             </React.Fragment>
           ))}
         </ThemedCard>
 
         <ThemedCard className="mb-4">
-          <Text className="mb-2 text-xs font-semibold uppercase text-text-tertiary">About</Text>
-          <Text className="mb-3 text-sm leading-5 text-text-secondary">{NON_AFFILIATION}</Text>
-          <Text className="mb-3 text-sm leading-5 text-text-secondary">
-            {OFFICIAL_DATA_ATTRIBUTION}
+          <Text className="mb-2 text-xs font-semibold uppercase text-text-tertiary">
+            {t('settings.about')}
           </Text>
-          <Text className="mb-3 text-sm leading-5 text-text-secondary">{ESTIMATES_NOTICE}</Text>
+          <Text className="mb-3 text-sm leading-5 text-text-secondary">{nonAffiliation()}</Text>
           <Text className="mb-3 text-sm leading-5 text-text-secondary">
-            {COMMUNITY_DATA_NOTICE}
+            {officialDataAttribution()}
+          </Text>
+          <Text className="mb-3 text-sm leading-5 text-text-secondary">{estimatesNotice()}</Text>
+          <Text className="mb-3 text-sm leading-5 text-text-secondary">
+            {communityDataNotice()}
           </Text>
           <Text className="text-sm leading-5 text-text-secondary">
-            Do not enter application numbers, UCI numbers or other identifying details in notes.
+            {t('settings.notesWarning')}
           </Text>
         </ThemedCard>
 

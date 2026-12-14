@@ -1,6 +1,8 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 
+import { t } from '../../i18n';
+
 export interface BarListItem {
   key: string;
   /** Row label, e.g. "Mar 2026" */
@@ -47,7 +49,10 @@ export function BarList({ items, accessibilityLabel }: BarListProps) {
           key={item.key}
           className="py-2"
           accessible
-          accessibilityLabel={`${item.label}${item.highlighted ? ', your month' : ''}: ${item.valueText}${item.detail ? `, ${item.detail}` : ''}`}>
+          accessibilityLabel={`${t('common.labelValue', {
+            label: item.highlighted ? t('chart.yourMonth', { label: item.label }) : item.label,
+            value: item.valueText,
+          })}${item.detail ? `, ${item.detail}` : ''}`}>
           <View className="mb-1 flex-row items-center justify-between">
             <View className="flex-1 flex-row items-center">
               <Text
@@ -56,7 +61,7 @@ export function BarList({ items, accessibilityLabel }: BarListProps) {
               </Text>
               {item.highlighted && (
                 <View className="ml-2 rounded-full bg-maple-red px-2 py-0.5">
-                  <Text className="text-xs font-semibold text-white">You</Text>
+                  <Text className="text-xs font-semibold text-white">{t('chart.you')}</Text>
                 </View>
               )}
             </View>

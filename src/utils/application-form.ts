@@ -1,3 +1,4 @@
+import { getLanguage, Language, t, TextKey } from '../i18n';
 import { Application, Program, Region } from '../types';
 import { parseDateOnly, todayDateOnly } from './dates';
 
@@ -5,18 +6,22 @@ import { parseDateOnly, todayDateOnly } from './dates';
  * The two answers to "include my dates in community statistics?". Neither is
  * pre-selected on a new profile: sharing has to be an explicit choice.
  */
-export const SHARING_OPTIONS: { value: boolean; label: string; description: string }[] = [
-  {
-    value: true,
-    label: 'Yes, include my dates',
-    description: 'Your milestone dates count towards the combined figures other users see.',
-  },
-  {
-    value: false,
-    label: 'No, keep them out',
-    description: 'Your dates are only used for your own timeline and estimates.',
-  },
-];
+export function sharingOptions(
+  language: Language = getLanguage()
+): { value: boolean; label: string; description: string }[] {
+  return [
+    {
+      value: true,
+      label: t('profile.sharing.yes', undefined, language),
+      description: t('profile.sharing.yesDescription', undefined, language),
+    },
+    {
+      value: false,
+      label: t('profile.sharing.no', undefined, language),
+      description: t('profile.sharing.noDescription', undefined, language),
+    },
+  ];
+}
 
 /**
  * The sharing answer to show for a saved profile: the saved yes or no only if
@@ -33,7 +38,12 @@ export function initialSharingChoice(
 
 export interface ApplicationFormState {
   program: Program | null;
-  region: Region;
+  /**
+   * null until the user has chosen: for spouse or partner and parents or
+   * grandparents, IRCC publishes separate Quebec estimates, so a default
+   * would pick an estimate on the user's behalf
+   */
+  region: Region | null;
   /** As typed, YYYY-MM-DD or empty */
   receivedDate: string;
   /** null until the user has chosen */
@@ -54,39 +64,37 @@ export type ApplicationFormResult =
  */
 export function validateApplicationForm(
   form: ApplicationFormState,
-  today: string = todayDateOnly()
+  today: string = todayDateOnly(),
+  language: Language = getLanguage()
 ): ApplicationFormResult {
+  const fail = (title: TextKey, message: TextKey): ApplicationFormResult => ({
+    ok: false,
+    title: t(title, undefined, language),
+    message: t(message, undefined, language),
+  });
+
   if (!form.program) {
-    return {
-      ok: false,
-      title: 'Choose a program',
-      message: 'Select the program you applied under.',
-    };
+    return fail('profile.error.program.title', 'profile.error.program.message');
+  }
+
+  if (!form.region) {
+    return fail('profile.error.region.title', 'profile.error.region.message');
   }
 
   if (form.statsOptIn === null) {
-    return {
-      ok: false,
-      title: 'Choose whether to share your dates',
-      message:
-        'Under "Community statistics", choose "Yes, include my dates" or "No, keep them out". You can change this later.',
-    };
+    return fail('profile.error.sharing.title', 'profile.error.sharing.message');
   }
 
   let date: string | null = null;
   if (form.receivedDate) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(form.receivedDate) || !parseDateOnly(form.receivedDate)) {
-      return {
-        ok: false,
-        title: 'Invalid date',
-        message: 'Enter the date as YYYY-MM-DD, or leave it empty.',
-      };
+      return fail('profile.error.invalidDate.title', 'profile.error.invalidDate.message');
     }
     if (form.receivedDate > today) {
-      return { ok: false, title: 'Future date', message: 'The date cannot be in the future.' };
+      return fail('profile.error.future.title', 'profile.error.future.message');
     }
     if (form.receivedDate < '2015-01-01') {
-      return { ok: false, title: 'Invalid date', message: 'Please check the year of this date.' };
+      return fail('profile.error.invalidDate.title', 'profile.error.year.message');
     }
     date = form.receivedDate;
   }

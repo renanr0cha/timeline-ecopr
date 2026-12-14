@@ -10,6 +10,8 @@ import {
   getMilestoneName,
   tintOnWhite,
 } from '../constants/milestone-utils';
+import { getLanguage, t, TextKey, tp } from '../i18n';
+import { formatNumber } from '../i18n/format';
 import { EntryType, TimelineEntry } from '../types';
 import { daysSince, formatDisplayDate, toDateOnly } from '../utils/dates';
 import { stepDurations } from '../utils/insights';
@@ -212,33 +214,34 @@ export const ProgressSummary = ({
   // checks in different orders.
   const getStatusMessage = (): string => {
     if (completedIndex === -1) {
-      return entries.length > 0
-        ? 'Add your submission or AOR date to track your progress.'
-        : 'Add your first milestone to start your timeline.';
+      return t(
+        entries.length > 0 ? 'progress.status.addSubmissionOrAor' : 'progress.status.addFirst'
+      );
     }
-    const messages: Partial<Record<EntryType, string>> = {
-      submission: 'Application submitted. Next is usually the acknowledgement of receipt (AOR).',
-      aor: 'AOR received. Your application is in processing.',
-      biometrics_request: 'Biometrics requested. Book your appointment.',
-      biometrics_complete: 'Biometrics done. Your application is in processing.',
-      medicals_complete: 'Medical exam passed. Your application is in processing.',
-      background_complete: 'Background check completed. Waiting for the PR portal emails.',
-      p1: 'P1 received. Waiting for the P2 portal email.',
-      p2: 'P2 received. Waiting for your eCOPR.',
-      ecopr: 'eCOPR received. You are a permanent resident. Waiting for your PR card.',
-      pr_card: 'PR card received. Your journey is complete.',
+    const messages: Partial<Record<EntryType, TextKey>> = {
+      submission: 'progress.status.submission',
+      aor: 'progress.status.aor',
+      biometrics_request: 'progress.status.biometricsRequest',
+      biometrics_complete: 'progress.status.biometricsComplete',
+      medicals_complete: 'progress.status.medicalsComplete',
+      background_complete: 'progress.status.backgroundComplete',
+      p1: 'progress.status.p1',
+      p2: 'progress.status.p2',
+      ecopr: 'progress.status.ecopr',
+      pr_card: 'progress.status.prCard',
     };
-    return messages[milestones[completedIndex]] ?? '';
+    const key = messages[milestones[completedIndex]];
+    return key ? t(key) : '';
   };
 
   // Get a motivating message based on the completion percentage
   const getMotivationMessage = (): string => {
-    if (progress === 0) return 'Ready to start your PR journey!';
-    if (progress <= 0.25) return 'Great start! Keep going!';
-    if (progress <= 0.5) return "You're making good progress!";
-    if (progress <= 0.75) return 'Almost there! Keep pushing forward!';
-    if (progress < 1) return 'The finish line is in sight!';
-    return 'Congratulations on completing your PR journey!';
+    if (progress === 0) return t('progress.motivation.start');
+    if (progress <= 0.25) return t('progress.motivation.quarter');
+    if (progress <= 0.5) return t('progress.motivation.half');
+    if (progress <= 0.75) return t('progress.motivation.threeQuarters');
+    if (progress < 1) return t('progress.motivation.almost');
+    return t('progress.motivation.done');
   };
 
   // Keep the edit-button animations in step when edit mode ends without the toggle
@@ -297,11 +300,16 @@ export const ProgressSummary = ({
     <Animated.View style={[{ opacity: fadeIn, transform: [{ scale: scaleInOut }] }]}>
       <ThemedCard className="mb-5 bg-transparent">
         <View className="mb-3 flex-row items-center justify-between">
-          <Text className="text-lg font-bold text-[#1e293b]">Your PR Journey</Text>
-          <View className="flex-row items-center">
+          <Text className="mr-2 flex-1 text-lg font-bold text-[#1e293b]">
+            {t('progress.title')}
+          </Text>
+          <View className="shrink-0 flex-row items-center">
             <View className="rounded-2xl bg-maple-red px-3 py-1.5">
               <Text className="text-sm font-semibold text-white">
-                Step {Math.max(completedIndex + 1, 0)} of {milestones.length}
+                {t('progress.step', {
+                  current: Math.max(completedIndex + 1, 0),
+                  total: milestones.length,
+                })}
               </Text>
             </View>
           </View>
@@ -429,21 +437,23 @@ export const ProgressSummary = ({
                           <Text className="mt-0.5 text-xs text-[#64748b]">{milestoneDate}</Text>
                         ) : (
                           <Text className="mt-0.5 text-xs text-[#64748b]">
-                            {isCompleted
-                              ? 'Completed'
-                              : isNextPending
-                                ? 'Next step'
-                                : isSkipped
-                                  ? 'Not recorded'
-                                  : 'Pending'}
+                            {t(
+                              isCompleted
+                                ? 'progress.completed'
+                                : isNextPending
+                                  ? 'progress.nextStep'
+                                  : isSkipped
+                                    ? 'progress.notRecorded'
+                                    : 'progress.pending'
+                            )}
                           </Text>
                         )}
 
                         {durations[milestone] && (
                           <Text className="mt-0.5 text-xs font-medium text-[#475569]">
-                            {durations[milestone]!.days}{' '}
-                            {durations[milestone]!.days === 1 ? 'day' : 'days'} after{' '}
-                            {getMilestoneName(durations[milestone]!.after)}
+                            {tp('progress.daysAfter', durations[milestone]!.days, {
+                              milestone: getMilestoneName(durations[milestone]!.after),
+                            })}
                           </Text>
                         )}
 
@@ -459,12 +469,12 @@ export const ProgressSummary = ({
                         <View
                           className="min-w-[45px] items-center pl-2"
                           accessible
-                          accessibilityLabel={`${daysAgo} ${daysAgo === 1 ? 'day' : 'days'} ago`}>
+                          accessibilityLabel={tp('progress.daysAgo', daysAgo)}>
                           <Text className="text-lg font-bold leading-[20px] text-text-primary">
-                            {daysAgo}
+                            {formatNumber(daysAgo, getLanguage())}
                           </Text>
                           <Text className="text-[10px] leading-[12px] text-text-secondary">
-                            {daysAgo === 1 ? 'day ago' : 'days ago'}
+                            {tp('progress.daysAgoLabel', daysAgo)}
                           </Text>
                         </View>
                       )}
@@ -479,7 +489,9 @@ export const ProgressSummary = ({
                           <TouchableOpacity
                             onPress={() => handleEditEntry(entry)}
                             accessibilityRole="button"
-                            accessibilityLabel={`Edit ${getMilestoneName(milestone)}`}
+                            accessibilityLabel={t('progress.editA11y', {
+                              milestone: getMilestoneName(milestone),
+                            })}
                             hitSlop={8}
                             className="elevation-1">
                             <View
@@ -492,7 +504,9 @@ export const ProgressSummary = ({
                                 elevation: 1,
                               }}>
                               <Ionicons name="pencil-outline" size={16} color={colors.maple.red} />
-                              <Text className="ml-1 text-sm font-medium text-maple-red">Edit</Text>
+                              <Text className="ml-1 text-sm font-medium text-maple-red">
+                                {t('progress.edit')}
+                              </Text>
                             </View>
                           </TouchableOpacity>
                         </Animated.View>
@@ -503,17 +517,23 @@ export const ProgressSummary = ({
                         <TouchableOpacity
                           onPress={() => handleAddEntry(milestone)}
                           accessibilityRole="button"
-                          accessibilityLabel={`Add ${getMilestoneName(milestone)}`}
+                          accessibilityLabel={t('progress.addA11y', {
+                            milestone: getMilestoneName(milestone),
+                          })}
                           hitSlop={8}>
                           {isNextPending || (emptyState && index === 0) ? (
                             <View className="flex-row items-center rounded-2xl bg-maple-red px-3 py-2">
                               <Ionicons name="add-circle-outline" size={16} color="#FFFFFF" />
-                              <Text className="ml-1 text-sm font-medium text-white">Add</Text>
+                              <Text className="ml-1 text-sm font-medium text-white">
+                                {t('progress.add')}
+                              </Text>
                             </View>
                           ) : (
                             <View className="flex-row items-center rounded-2xl border border-[#cbd5e1] bg-white px-3 py-2">
                               <Ionicons name="add" size={16} color="#475569" />
-                              <Text className="ml-1 text-sm font-medium text-[#475569]">Add</Text>
+                              <Text className="ml-1 text-sm font-medium text-[#475569]">
+                                {t('progress.add')}
+                              </Text>
                             </View>
                           )}
                         </TouchableOpacity>
@@ -568,7 +588,7 @@ export const ProgressSummary = ({
                 />
               </Animated.View>
               <Text className="ml-2 text-sm font-medium text-maple-red">
-                {editMode ? 'Exit Edit Mode' : 'Edit Milestones'}
+                {t(editMode ? 'progress.exitEditMode' : 'progress.editMilestones')}
               </Text>
             </View>
           </TouchableOpacity>

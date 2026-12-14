@@ -4,6 +4,7 @@ import {
   finalisedApplicationText,
   finalisedMilestone,
   homeEstimateState,
+  keepShownDataOnFailure,
   prCardFigureForStep,
 } from '../../src/utils/home-data';
 
@@ -58,6 +59,22 @@ describe('homeEstimateState', () => {
     const state = homeEstimateState(failed(), ok(application), ok(stats));
     expect(state).toMatchObject({ steps: [], estimate: null, estimatesFailed: true });
     expect(state.communityStats).toEqual(stats);
+  });
+});
+
+describe('keepShownDataOnFailure', () => {
+  it('keeps data loaded earlier in this session when a refresh fails', () => {
+    expect(keepShownDataOnFailure('live', 'live')).toBe(true);
+    expect(keepShownDataOnFailure('mock', 'mock')).toBe(true);
+  });
+
+  it('shows the full error card when nothing was loaded yet', () => {
+    expect(keepShownDataOnFailure(null, 'live')).toBe(false);
+  });
+
+  it('never keeps mock data on screen as if it were the real timeline (or the reverse)', () => {
+    expect(keepShownDataOnFailure('mock', 'live')).toBe(false);
+    expect(keepShownDataOnFailure('live', 'mock')).toBe(false);
   });
 });
 

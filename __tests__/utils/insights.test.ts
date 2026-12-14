@@ -1,3 +1,4 @@
+import { tp } from '../../src/i18n';
 import { CommunityStat, TimelineEntry } from '../../src/types';
 import { formatDateOnly } from '../../src/utils/dates';
 import { currentStepInsight, stepDurations, typicalDuration } from '../../src/utils/insights';
@@ -52,27 +53,50 @@ describe('typicalDuration', () => {
 describe('currentStepInsight', () => {
   const stats = [stat('p2-ecopr', '2026-09-01', 20, 20)]; // middle half 15–25 days
 
-  it('finds the step the user is waiting on and compares it', () => {
+  it('finds the step the user is waiting on, with the figures to show side by side', () => {
     const entries = [entry('aor', daysAgo(200)), entry('p2', daysAgo(18))];
     expect(currentStepInsight(entries, stats)).toMatchObject({
       transition: 'p2-ecopr',
       from: 'p2',
       to: 'ecopr',
       daysWaiting: 18,
-      verdict: 'usual',
+      typical: { medianDays: 20, p25Days: 15, p75Days: 25, reports: 20 },
     });
   });
 
-  it('says early below the middle half and long above it', () => {
-    expect(currentStepInsight([entry('p2', daysAgo(3))], stats)?.verdict).toBe('early');
-    expect(currentStepInsight([entry('p2', daysAgo(60))], stats)?.verdict).toBe('long');
+  it('never classifies the wait (no verdict, whatever the number of days)', () => {
+    for (const days of [3, 18, 60]) {
+      const insight = currentStepInsight([entry('p2', daysAgo(days))], stats);
+      expect(insight?.daysWaiting).toBe(days);
+      expect(insight).not.toHaveProperty('verdict');
+    }
   });
 
-  it('gives what is typical but no range or verdict when months have fewer than 10 reports', () => {
+  it('states the user days and the middle half as plain figures, in both languages', () => {
+    const forbidden = {
+      en: /\b(early|late|usual|normal|longer|shorter|most|behind|ahead|fast\w*|slow\w*|delay\w*)\b/i,
+      fr: /(plus longtemps|moins longtemps|la plupart|habituel\p{L}*|normal\p{L}*|retard|avance|rapide\p{L}*|lent\p{L}*)/iu,
+    };
+    expect(tp('currentStep.figures', 18, { p25: 15, p75: 25 }, 'en')).toBe(
+      'You: 18 days. Middle half of recent reports from app users who shared their dates: 15–25 days.'
+    );
+    expect(tp('currentStep.figures', 1, { p25: 15, p75: 25 }, 'en')).toMatch(/^You: 1 day\./);
+    expect(tp('currentStep.figures', 18, { p25: 15, p75: 25 }, 'fr')).toBe(
+      'Vous\u00a0: 18\u00a0jours. Moitié centrale des déclarations récentes d’utilisateurs de l’application qui ont partagé leurs dates\u00a0: de 15 à 25\u00a0jours.'
+    );
+    for (const language of ['en', 'fr'] as const) {
+      for (const days of [1, 18]) {
+        expect(tp('currentStep.figures', days, { p25: 15, p75: 25 }, language)).not.toMatch(
+          forbidden[language]
+        );
+      }
+    }
+  });
+
+  it('gives what is typical but no range when months have fewer than 10 reports', () => {
     const small = { ...stat('p2-ecopr', '2026-09-01', 6, 20), p25_days: null, p75_days: null };
     const insight = currentStepInsight([entry('p2', daysAgo(18))], [small]);
     expect(insight?.typical).toEqual({ medianDays: 20, p25Days: null, p75Days: null, reports: 6 });
-    expect(insight?.verdict).toBeNull();
     // one month without a range: no pooled range either
     expect(typicalDuration([stats[0], small], 'p2-ecopr')).toMatchObject({
       p25Days: null,
@@ -80,10 +104,9 @@ describe('currentStepInsight', () => {
     });
   });
 
-  it('gives the wait without a verdict when there are no reports', () => {
+  it('gives the wait alone when there are no reports', () => {
     const insight = currentStepInsight([entry('aor', daysAgo(40))], stats);
     expect(insight).toMatchObject({ transition: 'aor-p2', daysWaiting: 40, typical: null });
-    expect(insight?.verdict).toBeNull();
   });
 
   it('is null before AOR and after the PR card', () => {

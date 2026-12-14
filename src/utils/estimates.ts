@@ -1,4 +1,6 @@
 import type { BarListItem } from '../components/charts/bar-list';
+import { getLanguage, Language, lowerFirst, t, tp } from '../i18n';
+import { irccText } from '../i18n/ircc-text';
 import {
   OfficialDataOrigin,
   OfficialEstimate,
@@ -15,13 +17,15 @@ import {
   todayDateOnly,
 } from './dates';
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
-/** "about 4 months", "less than a month" */
-export function formatMonths(months: number): string {
-  if (months < 1) return 'less than a month';
-  return `about ${plural(Math.round(months), 'month')}`;
+/** "about 4 months", "less than a month" ("environ 4 mois", "moins d'un mois") */
+export function formatMonths(months: number, language: Language = getLanguage()): string {
+  if (months < 1) return t('estimate.months.lessThanOne', undefined, language);
+  return tp('estimate.months.about', Math.round(months), undefined, language);
 }
+
+/** "37 days" / "37 jours" */
+export const daysText = (days: number, language: Language = getLanguage()): string =>
+  tp('units.days', days, undefined, language);
 
 export interface EstimateSummary {
   /** Main line, e.g. "About 4 months left" */
@@ -30,32 +34,54 @@ export interface EstimateSummary {
   explanation: string;
   /** e.g. "IRCC data updated Nov 17, 2026" */
   asOf: string | null;
-  /** True when `explanation` already ends with ADD_RECEIVED_DATE_HINT */
+  /** True when `explanation` already ends with addReceivedDateHint() */
   asksForReceivedDate: boolean;
 }
 
 /** Asks a user with no received date to add it */
-export const ADD_RECEIVED_DATE_HINT =
-  'Add the date IRCC received your application to see the estimate for your month.';
+export const addReceivedDateHint = (language: Language = getLanguage()): string =>
+  t('estimate.addReceivedDateHint', undefined, language);
 
 /**
  * Turn IRCC's estimate into plain language. The wording stays close to
  * IRCC's own: this is their estimate of time to a final decision, not a
  * prediction of any single step, and not a guarantee.
  */
-export function summariseEstimate(estimate: OfficialEstimate): EstimateSummary {
-  const month = formatMonthYear(estimate.application_month);
-  const forCohort = month ? `applications received in ${month}` : 'your application';
-  const updated = formatDisplayDate(estimate.source_last_updated);
-  const asOf = updated ? `IRCC data updated ${updated}` : null;
+export function summariseEstimate(
+  estimate: OfficialEstimate,
+  language: Language = getLanguage()
+): EstimateSummary {
+  const month = formatMonthYear(estimate.application_month, language);
+  const updated = formatDisplayDate(estimate.source_last_updated, language);
+  const asOf = updated ? t('estimate.asOf', { date: updated }, language) : null;
+  const explain = (
+    withMonth:
+      | 'estimate.explanation.estimate.month'
+      | 'estimate.explanation.needMoreTime.month'
+      | 'estimate.explanation.over10y.month',
+    withoutMonth:
+      | 'estimate.explanation.estimate.noMonth'
+      | 'estimate.explanation.needMoreTime.noMonth'
+      | 'estimate.explanation.over10y.noMonth'
+  ) => (month ? t(withMonth, { month }, language) : t(withoutMonth, undefined, language));
 
   switch (estimate.status) {
     case 'estimate':
       if (estimate.months_left !== null) {
-        const text = formatMonths(estimate.months_left);
         return {
-          headline: `${text.charAt(0).toUpperCase()}${text.slice(1)} left`,
-          explanation: `IRCC's estimate of the time left to a final decision for ${forCohort}.`,
+          headline:
+            estimate.months_left < 1
+              ? t('estimate.headline.lessThanOne', undefined, language)
+              : tp(
+                  'estimate.headline.about',
+                  Math.round(estimate.months_left),
+                  undefined,
+                  language
+                ),
+          explanation: explain(
+            'estimate.explanation.estimate.month',
+            'estimate.explanation.estimate.noMonth'
+          ),
           asOf,
           asksForReceivedDate: false,
         };
@@ -63,15 +89,21 @@ export function summariseEstimate(estimate: OfficialEstimate): EstimateSummary {
       break;
     case 'need_more_time':
       return {
-        headline: 'Past the usual processing time',
-        explanation: `IRCC says it needs more time for ${forCohort} and gives no estimate. This is common for older applications and does not mean a problem with yours.`,
+        headline: t('estimate.headline.needMoreTime', undefined, language),
+        explanation: explain(
+          'estimate.explanation.needMoreTime.month',
+          'estimate.explanation.needMoreTime.noMonth'
+        ),
         asOf,
         asksForReceivedDate: false,
       };
     case 'over_10y':
       return {
-        headline: 'More than 10 years',
-        explanation: `IRCC's current estimate for ${forCohort}.`,
+        headline: t('estimate.headline.over10y', undefined, language),
+        explanation: explain(
+          'estimate.explanation.over10y.month',
+          'estimate.explanation.over10y.noMonth'
+        ),
         asOf,
         asksForReceivedDate: false,
       };
@@ -80,21 +112,44 @@ export function summariseEstimate(estimate: OfficialEstimate): EstimateSummary {
   if (estimate.current_text) {
     const asksForReceivedDate = !estimate.application_month;
     return {
-      headline: estimate.current_text,
-      explanation: asksForReceivedDate
-        ? `IRCC's estimate for someone applying today. ${ADD_RECEIVED_DATE_HINT}`
-        : "IRCC's estimate for someone applying today. No estimate is published for your application month.",
+      // IRCC's "applying today" figure, in its own words (rebuilt in French)
+      headline: currentText(estimate.current_text, estimate.current_months, language),
+      explanation: t(
+        asksForReceivedDate
+          ? 'estimate.explanation.applyingToday.addDate'
+          : 'estimate.explanation.applyingToday.noMonthEstimate',
+        undefined,
+        language
+      ),
       asOf,
       asksForReceivedDate,
     };
   }
 
   return {
-    headline: 'No official estimate',
-    explanation: 'IRCC does not publish a processing-time estimate for this program.',
+    headline: t('estimate.headline.none', undefined, language),
+    explanation: t('estimate.explanation.none', undefined, language),
     asOf,
     asksForReceivedDate: false,
   };
+}
+
+/**
+ * IRCC's "applying today" text ("About 6 months") in the app's language: as
+ * published in English; rebuilt in French from its wording, or from the
+ * number when the wording is not recognised (IRCC's English as a last resort).
+ */
+export function currentText(
+  text: string,
+  months: number | null,
+  language: Language = getLanguage()
+): string {
+  const shown = irccText(text, language) ?? text;
+  if (language !== 'en' && shown === text && months !== null) {
+    const words = formatMonths(months, language);
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+  return shown;
 }
 
 /** Days since IRCC received the application, or null if unknown. */
@@ -107,13 +162,18 @@ export function daysWaiting(receivedDate: string | null | undefined): number | n
 /** Value text for one IRCC application-month estimate, e.g. "about 4 months left" */
 export function statusValueText(
   status: OfficialEstimateStatus | null,
-  monthsLeft: number | null
+  monthsLeft: number | null,
+  language: Language = getLanguage()
 ): string {
-  if (status === 'estimate' && monthsLeft !== null) return `${formatMonths(monthsLeft)} left`;
-  if (status === 'need_more_time') return 'no estimate';
-  if (status === 'over_10y') return 'over 10 years';
-  if (status === 'no_data') return 'no data';
-  return 'not published';
+  if (status === 'estimate' && monthsLeft !== null) {
+    return monthsLeft < 1
+      ? t('estimate.value.lessThanOne', undefined, language)
+      : tp('estimate.value.about', Math.round(monthsLeft), undefined, language);
+  }
+  if (status === 'need_more_time') return t('estimate.value.noEstimate', undefined, language);
+  if (status === 'over_10y') return t('estimate.value.over10y', undefined, language);
+  if (status === 'no_data') return t('estimate.value.noData', undefined, language);
+  return t('estimate.value.notPublished', undefined, language);
 }
 
 /** A server timestamp (ISO 8601) as the local calendar day, YYYY-MM-DD; null if invalid. */
@@ -139,8 +199,8 @@ export interface Freshness {
 }
 
 /** Shown for an archived copy that no live check has confirmed */
-export const UNVERIFIED_ARCHIVE_TEXT =
-  "from an archived copy, not yet checked against IRCC's current file";
+export const unverifiedArchiveText = (language: Language = getLanguage()): string =>
+  t('freshness.unverifiedArchive', undefined, language);
 
 /**
  * When the server last confirmed it has IRCC's current file. IRCC changes the
@@ -154,27 +214,39 @@ export const UNVERIFIED_ARCHIVE_TEXT =
 export function describeFreshness(
   checkedAt: string | null | undefined,
   today: string = todayDateOnly(),
-  origin?: OfficialDataOrigin | null
+  origin?: OfficialDataOrigin | null,
+  language: Language = getLanguage()
 ): Freshness | null {
   const day = timestampToLocalDay(checkedAt);
   if (!day) {
-    return origin === 'archive' ? { text: UNVERIFIED_ARCHIVE_TEXT, stale: true } : null;
+    return origin === 'archive' ? { text: unverifiedArchiveText(language), stale: true } : null;
   }
   const days = daysBetween(day, today);
   if (days === null) return null;
-  if (days <= 0) return { text: 'checked for updates today', stale: false };
-  if (days === 1) return { text: 'checked for updates yesterday', stale: false };
+  if (days <= 0) return { text: t('freshness.today', undefined, language), stale: false };
+  if (days === 1) return { text: t('freshness.yesterday', undefined, language), stale: false };
   if (days <= STALE_AFTER_DAYS)
-    return { text: `checked for updates ${days} days ago`, stale: false };
-  return { text: `not checked for updates since ${formatDisplayDate(day)}`, stale: true };
+    return { text: tp('freshness.daysAgo', days, undefined, language), stale: false };
+  return {
+    text: t('freshness.notSince', { date: formatDisplayDate(day, language) }, language),
+    stale: true,
+  };
 }
 
 /** "IRCC data updated Dec 7, 2026, checked for updates today" */
-export function dataAsOfLine(estimate: OfficialEstimate, today?: string): string | null {
-  const { asOf } = summariseEstimate(estimate);
-  const freshness = describeFreshness(estimate.checked_at, today, estimate.origin);
-  if (!asOf) return freshness ? `IRCC data ${freshness.text}` : null;
-  return freshness ? `${asOf}, ${freshness.text}` : asOf;
+export function dataAsOfLine(
+  estimate: OfficialEstimate,
+  today?: string,
+  language: Language = getLanguage()
+): string | null {
+  const updated = formatDisplayDate(estimate.source_last_updated, language);
+  const freshness = describeFreshness(estimate.checked_at, today, estimate.origin, language);
+  if (!updated) {
+    return freshness ? t('estimate.freshnessOnly', { freshness: freshness.text }, language) : null;
+  }
+  return freshness
+    ? t('estimate.asOfWithFreshness', { date: updated, freshness: freshness.text }, language)
+    : t('estimate.asOf', { date: updated }, language);
 }
 
 export interface HistorySummary {
@@ -190,12 +262,10 @@ export interface HistorySummary {
   accessibilityLabel: string;
 }
 
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-
-const pointLabel = (point: OfficialHistoryPoint): string =>
-  formatDisplayDate(point.source_last_updated) ??
-  formatDisplayDate(timestampToLocalDay(point.fetched_at)) ??
-  'Unknown date';
+const pointLabel = (point: OfficialHistoryPoint, language: Language): string =>
+  formatDisplayDate(point.source_last_updated, language) ??
+  formatDisplayDate(timestampToLocalDay(point.fetched_at), language) ??
+  t('history.unknownDate', undefined, language);
 
 /**
  * How IRCC's published estimate moved across its updates. Uses the user's
@@ -206,11 +276,12 @@ const pointLabel = (point: OfficialHistoryPoint): string =>
  */
 export function summariseHistory(
   history: OfficialHistoryPoint[],
-  applicationMonth: string | null
+  applicationMonth: string | null,
+  language: Language = getLanguage()
 ): HistorySummary | null {
   if (history.length === 0) return null;
 
-  const month = formatMonthYear(applicationMonth);
+  const month = formatMonthYear(applicationMonth, language);
   const mode: HistorySummary['mode'] | null =
     month && history.some((p) => p.status !== null)
       ? 'your_month'
@@ -222,94 +293,115 @@ export function summariseHistory(
   const newestFirst = [...history].reverse();
   const first = history[0];
   const last = history[history.length - 1];
+  const label = (p: OfficialHistoryPoint) => pointLabel(p, language);
 
   if (mode === 'your_month') {
     const items: BarListItem[] = newestFirst.map((p) => {
       const detail = [
         p.people_ahead !== null
-          ? `About ${p.people_ahead.toLocaleString('en-CA')} people ahead`
+          ? tp('common.peopleAhead', p.people_ahead, undefined, language)
           : null,
-        p.current_text ? `Applying today: ${p.current_text}` : null,
+        p.current_text
+          ? t(
+              'history.applyingToday',
+              { value: currentText(p.current_text, p.current_months, language) },
+              language
+            )
+          : null,
       ]
         .filter(Boolean)
         .join(' · ');
       return {
         key: String(p.snapshot_id),
-        label: pointLabel(p),
+        label: label(p),
         value: p.status === 'estimate' ? p.months_left : null,
-        valueText: statusValueText(p.status, p.months_left),
+        valueText: statusValueText(p.status, p.months_left, language),
         detail: detail || undefined,
       };
     });
 
     let sentence: string;
     if (history.length === 1) {
-      sentence = onlyOneUpdate(first);
+      sentence = onlyOneUpdate(first, language);
     } else {
-      const from = statusValueText(first.status, first.months_left);
-      const to = statusValueText(last.status, last.months_left);
+      const fromValue = statusValueText(first.status, first.months_left, language);
+      const toValue = statusValueText(last.status, last.months_left, language);
       sentence =
-        from === to
-          ? `From ${pointLabel(first)} to ${pointLabel(last)}, IRCC's estimate for applications received in ${month} stayed at ${to}.`
-          : `From ${pointLabel(first)} to ${pointLabel(last)}, IRCC's estimate for applications received in ${month} went from ${from} to ${to}.`;
+        fromValue === toValue
+          ? t(
+              'history.month.stayed',
+              { from: label(first), to: label(last), month, value: toValue },
+              language
+            )
+          : t(
+              'history.month.changed',
+              { from: label(first), to: label(last), month, fromValue, toValue },
+              language
+            );
     }
 
     return {
       mode,
-      description: `IRCC's estimate of time left for applications received in ${month}, as published at each update. Newest first.`,
+      description: t('history.month.description', { month }, language),
       sentence,
       items,
-      accessibilityLabel: `IRCC's estimate of time left for applications received in ${month}, at each IRCC update, newest first`,
+      accessibilityLabel: t('history.month.a11y', { month }, language),
     };
   }
 
   const todayText = (p: OfficialHistoryPoint): string =>
-    p.current_text ??
-    (p.current_months !== null ? formatMonths(p.current_months) : 'not published');
+    p.current_text
+      ? currentText(p.current_text, p.current_months, language)
+      : p.current_months !== null
+        ? formatMonths(p.current_months, language)
+        : t('estimate.value.notPublished', undefined, language);
   const items: BarListItem[] = newestFirst.map((p) => ({
     key: String(p.snapshot_id),
-    label: pointLabel(p),
+    label: label(p),
     value: p.current_months,
     valueText: todayText(p),
   }));
 
   let sentence: string;
   if (history.length === 1) {
-    sentence = onlyOneUpdate(first);
+    sentence = onlyOneUpdate(first, language);
   } else {
     // Mid-sentence, so "About 6 months" reads "about 6 months"
-    const from = lowerFirst(todayText(first));
-    const to = lowerFirst(todayText(last));
+    const fromValue = lowerFirst(todayText(first));
+    const toValue = lowerFirst(todayText(last));
     // IRCC's wording varies between updates ("6 months", "About 6 months"):
     // compare the numbers when both are known
     const unchanged =
       first.current_months !== null && last.current_months !== null
         ? first.current_months === last.current_months
-        : from === to;
+        : fromValue === toValue;
     sentence = unchanged
-      ? `From ${pointLabel(first)} to ${pointLabel(last)}, IRCC's estimate for someone applying today stayed at ${to}.`
-      : `From ${pointLabel(first)} to ${pointLabel(last)}, IRCC's estimate for someone applying today went from ${from} to ${to}.`;
+      ? t('history.today.stayed', { from: label(first), to: label(last), value: toValue }, language)
+      : t(
+          'history.today.changed',
+          { from: label(first), to: label(last), fromValue, toValue },
+          language
+        );
   }
 
   return {
     mode,
-    description:
-      "IRCC's processing-time estimate for someone applying today, as published at each update. Newest first.",
+    description: t('history.today.description', undefined, language),
     sentence,
     items,
-    accessibilityLabel:
-      "IRCC's processing-time estimate for someone applying today, at each IRCC update, newest first",
+    accessibilityLabel: t('history.today.a11y', undefined, language),
   };
 }
 
-const onlyOneUpdate = (point: OfficialHistoryPoint): string =>
-  `Only one IRCC update (${pointLabel(point)}) has been recorded so far. IRCC updates these estimates about once a month; changes will show here after the next update.`;
+const onlyOneUpdate = (point: OfficialHistoryPoint, language: Language): string =>
+  t('history.onlyOne', { date: pointLabel(point, language) }, language);
 
 /** The server's step key for IRCC's PR card time for a new permanent resident */
 export const PR_CARD_STEP = 'ecopr_to_pr_card';
 
 /** Label used wherever IRCC's PR card figure is shown */
-export const PR_CARD_OFFICIAL_LABEL = "IRCC's published processing time for new PR cards";
+export const prCardOfficialLabel = (language: Language = getLanguage()): string =>
+  t('prCard.officialLabel', undefined, language);
 
 /** IRCC's figure for a step, or null when the server did not send one. */
 export function findOfficialStep(
@@ -319,17 +411,29 @@ export function findOfficialStep(
   return steps?.find((s) => s.step === step) ?? null;
 }
 
+/** IRCC's text for a step with no number ("Not enough data"), in the app's language. */
+export const stepRawText = (raw: string, language: Language = getLanguage()): string =>
+  irccText(raw, language) ?? raw;
+
 /**
  * One sentence stating IRCC's PR card figure, for places that mention it in
  * passing. Reads correctly when IRCC gives no number ("Not enough data").
  */
-export function officialStepSentence(step: OfficialStepTime): string {
-  const updated = formatDisplayDate(step.source_last_updated);
-  const when = updated ? ` (updated by IRCC ${updated})` : '';
+export function officialStepSentence(
+  step: OfficialStepTime,
+  language: Language = getLanguage()
+): string {
+  const date = formatDisplayDate(step.source_last_updated, language);
   if (step.days !== null) {
-    return `${PR_CARD_OFFICIAL_LABEL} is ${plural(step.days, 'day')}${when}.`;
+    const days = daysText(step.days, language);
+    return date
+      ? t('prCard.sentence.daysUpdated', { days, date }, language)
+      : t('prCard.sentence.days', { days }, language);
   }
-  return `IRCC does not publish a number for new PR cards at the moment; it shows "${step.raw_text}"${when}.`;
+  const text = stepRawText(step.raw_text, language);
+  return date
+    ? t('prCard.sentence.noNumberUpdated', { text, date }, language)
+    : t('prCard.sentence.noNumber', { text }, language);
 }
 
 export interface OfficialStepSummary {
@@ -359,29 +463,36 @@ export interface OfficialStepSummary {
 export function summariseOfficialStep(
   step: OfficialStepTime,
   daysSinceEcopr: number | null,
-  today?: string
+  today?: string,
+  language: Language = getLanguage()
 ): OfficialStepSummary {
-  const valueText = step.days !== null ? plural(step.days, 'day') : step.raw_text;
-  const updated = formatDisplayDate(step.source_last_updated);
-  const freshness = describeFreshness(step.checked_at, today, step.origin);
+  const valueText =
+    step.days !== null ? daysText(step.days, language) : stepRawText(step.raw_text, language);
+  const updated = formatDisplayDate(step.source_last_updated, language);
+  const freshness = describeFreshness(step.checked_at, today, step.origin, language);
   const updatedLine = updated
-    ? `Updated by IRCC ${updated}${freshness ? `, ${freshness.text}` : ''}`
+    ? freshness
+      ? t('prCard.updatedLineWithFreshness', { date: updated, freshness: freshness.text }, language)
+      : t('prCard.updatedLine', { date: updated }, language)
     : freshness
-      ? `IRCC figure ${freshness.text}`
+      ? t('prCard.freshnessOnly', { freshness: freshness.text }, language)
       : null;
 
   const official = step.days;
   const canCompare = official !== null && daysSinceEcopr !== null && daysSinceEcopr >= 0;
   return {
-    label: PR_CARD_OFFICIAL_LABEL,
+    label: prCardOfficialLabel(language),
     valueText,
     updatedLine,
     stale: freshness?.stale ?? false,
     comparison: canCompare
-      ? `It has been ${plural(daysSinceEcopr, 'day')} since your eCOPR. IRCC currently publishes ${plural(official, 'day')} for a new PR card.`
+      ? `${tp('prCard.sinceEcopr', daysSinceEcopr, undefined, language)} ${tp(
+          'prCard.officialNow',
+          official,
+          undefined,
+          language
+        )}`
       : null,
-    caveat: canCompare
-      ? 'IRCC does not say which day it counts from, so the two numbers may not start on the same day.'
-      : null,
+    caveat: canCompare ? t('prCard.caveat', undefined, language) : null,
   };
 }

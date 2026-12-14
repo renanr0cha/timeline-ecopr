@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 
-import { ESTIMATES_NOTICE, NON_AFFILIATION } from '../constants/legal';
+import { estimatesNotice, nonAffiliation } from '../constants/legal';
 
 interface DisclaimerProps {
   /** Also show the "estimates are not guarantees" notice */
@@ -16,10 +16,10 @@ interface DisclaimerProps {
 export function Disclaimer({ withEstimatesNotice = false, className = '' }: DisclaimerProps) {
   return (
     <View className={className} accessibilityRole="text">
-      <Text className="text-center text-xs leading-4 text-text-tertiary">{NON_AFFILIATION}</Text>
+      <Text className="text-center text-xs leading-4 text-text-tertiary">{nonAffiliation()}</Text>
       {withEstimatesNotice && (
         <Text className="mt-2 text-center text-xs leading-4 text-text-tertiary">
-          {ESTIMATES_NOTICE}
+          {estimatesNotice()}
         </Text>
       )}
     </View>

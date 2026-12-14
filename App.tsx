@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import './global.css';
 import { ErrorBoundary } from './src/components/error-boundary';
+import { languagePreference, useFollowDeviceLanguage, useLanguage } from './src/i18n/language';
 import { Session, sessionStore } from './src/lib/api';
 import { AppNavigator } from './src/navigation/app-navigator';
 import LoginScreen from './src/screens/login-screen';
@@ -13,11 +14,18 @@ import LoginScreen from './src/screens/login-screen';
 export default function App() {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<Session | null>(null);
+  // Re-render on a language change (Settings or the device's language)
+  useLanguage();
+  useFollowDeviceLanguage();
 
   useEffect(() => {
     // The store notifies on restore, sign-in, sign-out and expired sessions
     const unsubscribe = sessionStore.subscribe(setSession);
-    sessionStore.restore().finally(() => setLoading(false));
+    // The saved language is read before the first screen shows, so a user who
+    // chose English or French does not see the device language flash first
+    Promise.allSettled([sessionStore.restore(), languagePreference.load()]).finally(() =>
+      setLoading(false)
+    );
     return unsubscribe;
   }, []);
 

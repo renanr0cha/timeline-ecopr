@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- PR Timeline mark: a rising timeline, two milestone rings leading to a result disc with a maple leaf. App icon: full-bleed maple red, no transparency, iOS applies its own corner mask. The leaf is a cutout, so it shows the red background. -->
+  <rect width="1024" height="1024" fill="#D10024"/>
+  <g transform="translate(512 512) scale(0.95) translate(-44 44)">
+  <defs>
+    <!-- Cuts the leaf out of the result disc. Original 5-lobe leaf: smooth, unserrated lobes and a short stem. -->
+    <mask id="leaf-cutout" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1200" height="1200">
+      <rect x="-600" y="-600" width="1200" height="1200" fill="#FFFFFF"/>
+      <g fill="#000000" stroke="#000000" stroke-width="20" stroke-linejoin="round">
+      <path d="M193.0 -344.0 L231.1 -283.6 L232.8 -234.2 L278.6 -252.8 L340.4 -244.9 L301.9 -188.3 L262.1 -162.0 L274.9 -138.2 L281.3 -104.0 L240.0 -108.3 L203.9 -132.4 L182.1 -132.4 L146.0 -108.3 L104.7 -104.0 L111.1 -138.2 L123.9 -162.0 L84.1 -188.3 L45.6 -244.9 L107.4 -252.8 L153.2 -234.2 L154.9 -283.6 Z"/>
+      <path d="M193 -173 L193 -73" stroke-width="48" stroke-linecap="round" fill="none"/>
+      </g>
+    </mask>
+  </defs>
+    <g>
+      <!-- connectors: stop inside each ring stroke so the ring holes stay empty -->
+      <path d="M-174 174 L-100 100 M-4 4 L56 -56" stroke="#FFFFFF" stroke-width="60" fill="none"/>
+      <!-- earlier milestones: rings -->
+      <circle cx="-222" cy="222" r="62" stroke="#FFFFFF" stroke-width="52" fill="none"/>
+      <circle cx="-52" cy="52" r="62" stroke="#FFFFFF" stroke-width="52" fill="none"/>
+      <!-- result: solid disc with a maple leaf cut out (the background shows through the leaf) -->
+      <circle cx="193" cy="-193" r="205" fill="#FFFFFF" mask="url(#leaf-cutout)"/>
+    </g>
+  </g>
+</svg>

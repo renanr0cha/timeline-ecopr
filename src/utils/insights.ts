@@ -28,18 +28,18 @@ export interface TypicalDuration {
   reports: number;
 }
 
-export type WaitVerdict = 'early' | 'usual' | 'long';
-
 export interface CurrentStepInsight {
   transition: string;
   from: EntryType;
   to: EntryType;
   /** Days since the user recorded the `from` milestone */
   daysWaiting: number;
-  /** Null while too few people have reported this step */
+  /**
+   * Null while too few people have reported this step. Shown next to the
+   * user's own days as plain figures: the app never says whether a wait is
+   * early, usual or long.
+   */
   typical: TypicalDuration | null;
-  /** Where the user's wait sits against the middle half of reports (null without that range) */
-  verdict: WaitVerdict | null;
 }
 
 /**
@@ -103,14 +103,7 @@ export function currentStepInsight(
     if (daysWaiting === null || daysWaiting < 0) return null;
 
     const typical = typicalDuration(stats, step.transition);
-    let verdict: WaitVerdict | null = null;
-    // A verdict needs the middle-half range
-    if (typical && typical.p25Days !== null && typical.p75Days !== null) {
-      verdict =
-        daysWaiting < typical.p25Days ? 'early' : daysWaiting <= typical.p75Days ? 'usual' : 'long';
-    }
-
-    return { ...step, daysWaiting, typical, verdict };
+    return { ...step, daysWaiting, typical };
   }
 
   return null;

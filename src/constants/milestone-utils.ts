@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 
+import { getLanguage, Language, lowerFirst, t, TextKey } from '../i18n';
 import { EntryType } from '../types';
 import { daysSince, formatDateOnly, toDateOnly } from '../utils/dates';
 
@@ -116,38 +117,63 @@ export const getMilestoneGradient = (
   }
 };
 
+const MILESTONE_NAMES: Record<EntryType, TextKey> = {
+  submission: 'milestone.submission',
+  aor: 'milestone.aor',
+  biometrics_request: 'milestone.biometricsRequest',
+  biometrics_complete: 'milestone.biometricsComplete',
+  medicals_request: 'milestone.medicalsRequest',
+  medicals_complete: 'milestone.medicalsComplete',
+  background_start: 'milestone.backgroundStart',
+  background_complete: 'milestone.backgroundComplete',
+  additional_docs: 'milestone.additionalDocs',
+  p1: 'milestone.p1',
+  p2: 'milestone.p2',
+  ecopr: 'milestone.ecopr',
+  pr_card: 'milestone.prCard',
+};
+
+const MILESTONE_DESCRIPTIONS: Record<EntryType, TextKey> = {
+  submission: 'milestone.description.submission',
+  aor: 'milestone.description.aor',
+  biometrics_request: 'milestone.description.biometricsRequest',
+  biometrics_complete: 'milestone.description.biometricsComplete',
+  medicals_request: 'milestone.description.medicalsRequest',
+  medicals_complete: 'milestone.description.medicalsComplete',
+  background_start: 'milestone.description.backgroundStart',
+  background_complete: 'milestone.description.backgroundComplete',
+  additional_docs: 'milestone.description.additionalDocs',
+  p1: 'milestone.description.p1',
+  p2: 'milestone.description.p2',
+  ecopr: 'milestone.description.ecopr',
+  pr_card: 'milestone.description.prCard',
+};
+
 /**
  * Gets the display name for a milestone
  */
-export const getMilestoneName = (milestone: EntryType): string => {
-  switch (milestone) {
-    case 'submission':
-      return 'Submission';
-    case 'aor':
-      return 'AOR';
-    case 'biometrics_request':
-      return 'Biometrics Request';
-    case 'biometrics_complete':
-      return 'Biometrics Complete';
-    case 'medicals_request':
-      return 'Medicals Request';
-    case 'medicals_complete':
-      return 'Medicals Complete';
-    case 'background_start':
-      return 'Background Check';
-    case 'background_complete':
-      return 'Background Cleared';
-    case 'additional_docs':
-      return 'Additional Docs';
-    case 'p1':
-      return 'P1';
-    case 'p2':
-      return 'P2';
-    case 'ecopr':
-      return 'eCOPR';
-    case 'pr_card':
-      return 'PR card';
-    default:
-      return milestone;
-  }
+export const getMilestoneName = (
+  milestone: EntryType,
+  language: Language = getLanguage()
+): string =>
+  milestone in MILESTONE_NAMES ? t(MILESTONE_NAMES[milestone], undefined, language) : milestone;
+
+/**
+ * The milestone's name inside a sentence ("Waiting for your PR card"): in
+ * French a name that is an ordinary noun is lower case ("votre carte RP"),
+ * while acronyms keep their capitals ("votre AR", "votre CRP électronique").
+ */
+export const getMilestoneNameInSentence = (
+  milestone: EntryType,
+  language: Language = getLanguage()
+): string => {
+  const name = getMilestoneName(milestone, language);
+  if (language === 'en') return name;
+  return /^[A-ZÀ-Ý][a-zà-ÿ]/.test(name) ? lowerFirst(name) : name;
 };
+
+/** One line describing the milestone, e.g. "Acknowledgement of Receipt" */
+export const getMilestoneDescription = (
+  milestone: EntryType,
+  language: Language = getLanguage()
+): string => t(MILESTONE_DESCRIPTIONS[milestone], undefined, language);

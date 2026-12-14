@@ -2,7 +2,7 @@ import { OfficialStepTime } from '../../src/types';
 import {
   findOfficialStep,
   officialStepSentence,
-  PR_CARD_OFFICIAL_LABEL,
+  prCardOfficialLabel,
   PR_CARD_STEP,
   summariseOfficialStep,
 } from '../../src/utils/estimates';
@@ -40,7 +40,7 @@ describe('summariseOfficialStep', () => {
   it('labels the figure as IRCC published, with its update date and freshness', () => {
     const summary = summariseOfficialStep(step(), null, '2026-12-13');
     expect(summary).toEqual({
-      label: PR_CARD_OFFICIAL_LABEL,
+      label: prCardOfficialLabel('en'),
       valueText: '37 days',
       updatedLine: 'Updated by IRCC Dec 9, 2026, checked for updates today',
       stale: false,

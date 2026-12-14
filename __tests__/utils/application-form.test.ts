@@ -1,22 +1,29 @@
 import {
   initialSharingChoice,
-  SHARING_OPTIONS,
+  sharingOptions,
   validateApplicationForm,
 } from '../../src/utils/application-form';
 
 const TODAY = '2026-12-13';
 const base = {
   program: 'cec' as const,
-  region: 'roc' as const,
+  region: 'roc' as 'roc' | 'quebec' | null,
   receivedDate: '2026-10-15',
   statsOptIn: true as boolean | null,
 };
 
-describe('SHARING_OPTIONS', () => {
+describe('sharingOptions', () => {
   it('offers exactly yes and no, clearly labelled', () => {
-    expect(SHARING_OPTIONS.map((o) => [o.value, o.label])).toEqual([
+    expect(sharingOptions('en').map((o) => [o.value, o.label])).toEqual([
       [true, 'Yes, include my dates'],
       [false, 'No, keep them out'],
+    ]);
+  });
+
+  it('labels them in French', () => {
+    expect(sharingOptions('fr').map((o) => [o.value, o.label])).toEqual([
+      [true, 'Oui, inclure mes dates'],
+      [false, 'Non, les exclure'],
     ]);
   });
 });
@@ -43,6 +50,20 @@ describe('validateApplicationForm', () => {
         },
       });
     }
+  });
+
+  it('refuses to save until a region is chosen, and says what is missing', () => {
+    const result = validateApplicationForm({ ...base, region: null }, TODAY);
+    expect(result).toMatchObject({ ok: false, title: 'Choose where you plan to live' });
+    if (result.ok) return;
+    expect(result.message).toContain('"Outside Quebec" or "Quebec"');
+    const fr = validateApplicationForm({ ...base, region: null }, TODAY, 'fr');
+    expect(fr).toMatchObject({ ok: false, title: 'Indiquez où vous prévoyez vivre' });
+  });
+
+  it('sends the region chosen', () => {
+    const quebec = validateApplicationForm({ ...base, region: 'quebec' }, TODAY);
+    expect(quebec.ok && quebec.value.region).toBe('quebec');
   });
 
   it('asks for the program first', () => {

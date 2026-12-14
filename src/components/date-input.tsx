@@ -1,6 +1,7 @@
 import React from 'react';
 import { TextInput, TextInputProps } from 'react-native';
 
+import { t } from '../i18n';
 import { applyDateInputEdit } from '../utils/date-input';
 
 export interface DateInputProps extends Omit<TextInputProps, 'value' | 'onChangeText'> {
@@ -21,7 +22,7 @@ export interface DateInputProps extends Omit<TextInputProps, 'value' | 'onChange
 export function DateInput({
   value,
   onChangeText,
-  placeholder = 'YYYY-MM-DD',
+  placeholder = t('common.datePlaceholder'),
   placeholderTextColor = '#6C757D',
   keyboardType = 'numeric',
   ...props

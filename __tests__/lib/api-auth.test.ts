@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 
 import { api, ApiError, sessionStore } from '../../src/lib/api';
 import {
+  accountDeletedNotice,
   confirmPasswordReset,
   deleteAccount,
   requestPasswordReset,
@@ -77,7 +78,7 @@ describe('auth requests', () => {
     expect(lastCall()).toMatchObject({
       url: 'https://api.example.test/v1/auth/signup',
       method: 'POST',
-      body: { email: 'a@example.test', password: 'password-1' },
+      body: { email: 'a@example.test', password: 'password-1', locale: 'en' },
     });
     expect(lastCall().headers.Authorization).toBeUndefined();
     expect(sessionStore.get()).toEqual(session);
@@ -113,7 +114,7 @@ describe('auth requests', () => {
     await requestPasswordReset('a@example.test');
     expect(lastCall()).toMatchObject({
       url: 'https://api.example.test/v1/auth/password-reset/request',
-      body: { email: 'a@example.test' },
+      body: { email: 'a@example.test', locale: 'en' },
     });
 
     fetchMock.mockReturnValueOnce(respond(200, session));
@@ -137,16 +138,34 @@ describe('auth requests', () => {
   it('deletes the account and clears the session', async () => {
     await sessionStore.set(session);
     fetchMock.mockReturnValue(respond(204));
+    // The login screen opens as the session clears: the notice is already set
+    let pendingWhenCleared: boolean | null = null;
+    const unsubscribe = sessionStore.subscribe((s) => {
+      if (!s) pendingWhenCleared = accountDeletedNotice.pending();
+    });
     await deleteAccount();
+    unsubscribe();
     expect(lastCall()).toMatchObject({ url: 'https://api.example.test/v1/me', method: 'DELETE' });
     expect(sessionStore.get()).toBeNull();
+    expect(pendingWhenCleared).toBe(true);
+    // Shown once
+    accountDeletedNotice.clear();
+    expect(accountDeletedNotice.pending()).toBe(false);
   });
 
-  it('keeps the session when account deletion fails', async () => {
+  it('keeps the session when account deletion fails, and says nothing was deleted', async () => {
     await sessionStore.set(session);
     fetchMock.mockReturnValue(respond(500, { error: { code: 'internal_error', message: 'x' } }));
     await expect(deleteAccount()).rejects.toBeInstanceOf(ApiError);
     expect(sessionStore.get()).toEqual(session);
+    expect(accountDeletedNotice.pending()).toBe(false);
+  });
+
+  it('a plain sign-out shows no deletion notice', async () => {
+    await sessionStore.set(session);
+    fetchMock.mockReturnValue(respond(204));
+    await signOut();
+    expect(accountDeletedNotice.pending()).toBe(false);
   });
 });
 

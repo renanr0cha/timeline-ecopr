@@ -1,6 +1,6 @@
 import { OfficialEstimate, OfficialHistoryPoint } from '../../src/types';
 import {
-  ADD_RECEIVED_DATE_HINT,
+  addReceivedDateHint,
   dataAsOfLine,
   describeFreshness,
   statusValueText,
@@ -263,12 +263,12 @@ describe('summariseEstimate', () => {
     );
     expect(noDate.headline).toBe('6 months');
     expect(noDate.asksForReceivedDate).toBe(true);
-    expect(noDate.explanation.split(ADD_RECEIVED_DATE_HINT)).toHaveLength(2);
+    expect(noDate.explanation.split(addReceivedDateHint('en'))).toHaveLength(2);
 
     expect(summariseEstimate(estimate()).asksForReceivedDate).toBe(false);
     const noRow = summariseEstimate(estimate({ status: null, months_left: null }));
     expect(noRow.asksForReceivedDate).toBe(false);
-    expect(noRow.explanation).not.toContain(ADD_RECEIVED_DATE_HINT);
+    expect(noRow.explanation).not.toContain(addReceivedDateHint('en'));
   });
 
   it('does not claim to ask for the date when IRCC publishes nothing for the program', () => {

@@ -1,6 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-native';
 
 import { CurrentStepCard } from '../components/current-step-card';
 import { OfficialEstimateCard } from '../components/official-estimate-card';
@@ -10,6 +11,15 @@ import { ThemedButton } from '../components/themed-button';
 import { ThemedCard } from '../components/themed-card';
 import { colors } from '../constants/colors';
 import { DevMockToggle, useMockMode } from '../dev/dev-tools';
+import { t } from '../i18n';
+import { useLanguage } from '../i18n/language';
+import { ApiError } from '../lib/api';
+import {
+  describeVerificationError,
+  emailVerification,
+  shouldShowHomeNotice,
+  useEmailVerification,
+} from '../lib/email-verification';
 import { logger } from '../lib/logger';
 import { applicationService } from '../services/application-service';
 import { officialDataService } from '../services/official-data-service';
@@ -24,7 +34,13 @@ import {
   OfficialStepTime,
   TimelineEntry,
 } from '../types';
-import { finalisedMilestone, homeEstimateState, prCardFigureForStep } from '../utils/home-data';
+import {
+  finalisedMilestone,
+  HomeDataSource,
+  homeEstimateState,
+  keepShownDataOnFailure,
+  prCardFigureForStep,
+} from '../utils/home-data';
 import { homeTrendLine } from '../utils/trends';
 import { currentStepInsight } from '../utils/insights';
 
@@ -37,24 +53,58 @@ interface HomeScreenProps {
  * with a visual progress summary.
  */
 export default function HomeScreen({ navigation }: HomeScreenProps) {
+  useLanguage();
   const [entries, setEntries] = useState<TimelineEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  // A refresh failed while data from earlier in this session is on screen
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [application, setApplication] = useState<Application | null>(null);
   const [estimate, setEstimate] = useState<OfficialEstimate | null>(null);
   const [history, setHistory] = useState<OfficialHistoryPoint[]>([]);
   const [communityStats, setCommunityStats] = useState<CommunityStat[]>([]);
   const [officialSteps, setOfficialSteps] = useState<OfficialStepTime[]>([]);
   const [estimatesFailed, setEstimatesFailed] = useState(false);
+  const [sendingCode, setSendingCode] = useState(false);
+  const sendingCodeRef = useRef(false);
+
+  /**
+   * The notice's "Send me a code": accounts from before email confirmation
+   * were never sent one. Emails a code, then opens the confirmation screen.
+   * A 429 means a code went out less than a minute ago (or the hourly limit
+   * applies): the screen then shows the wait and still takes that code.
+   */
+  const handleSendCode = async () => {
+    if (sendingCodeRef.current) return;
+    sendingCodeRef.current = true;
+    setSendingCode(true);
+    try {
+      await emailVerification.requestCode();
+      navigation.navigate('ConfirmEmail');
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'rate_limited') {
+        navigation.navigate('ConfirmEmail');
+      } else {
+        Alert.alert(t('common.error'), describeVerificationError(error, 'request'));
+      }
+    } finally {
+      sendingCodeRef.current = false;
+      setSendingCode(false);
+    }
+  };
   const mockEnabled = useMockMode();
+  const verification = useEmailVerification();
   const requestId = useRef(0);
   const hasLoadedOnce = useRef(false);
+  /** Source of the timeline on screen; null before the first successful load */
+  const shownSource = useRef<HomeDataSource | null>(null);
 
   /**
    * Load timeline entries. Ignores responses from superseded requests.
    */
   const loadEntries = useCallback(async () => {
     const currentRequest = ++requestId.current;
+    const source: HomeDataSource = __DEV__ && mockEnabled ? 'mock' : 'live';
     try {
       // Only show the full-card spinner on first load, not on every refocus
       if (!hasLoadedOnce.current) setLoading(true);
@@ -73,6 +123,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       if (currentRequest !== requestId.current) return;
       setEntries(data);
       hasLoadedOnce.current = true;
+      shownSource.current = source;
+      setRefreshFailed(false);
 
       // The estimate cards are secondary: if they fail, the timeline still
       // shows. Each request is handled on its own, so (for example) failing
@@ -102,7 +154,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     } catch (error) {
       if (currentRequest !== requestId.current) return;
       logger.error('Error loading timeline entries', { error });
-      setLoadFailed(true);
+      if (keepShownDataOnFailure(shownSource.current, source)) setRefreshFailed(true);
+      else setLoadFailed(true);
     } finally {
       if (currentRequest === requestId.current) setLoading(false);
     }
@@ -113,6 +166,15 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     useCallback(() => {
       loadEntries();
     }, [loadEntries])
+  );
+
+  // Whether the email is confirmed may have changed on another device
+  useFocusEffect(
+    useCallback(() => {
+      emailVerification.refresh().catch((error) => {
+        logger.warn('Could not check email confirmation', { error });
+      });
+    }, [])
   );
 
   /**
@@ -147,7 +209,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       return (
         <ThemedCard className="items-center justify-center py-12">
           <ActivityIndicator size="large" color={colors.maple.red} />
-          <Text className="mt-4 text-text-secondary">Loading your journey data...</Text>
+          <Text className="mt-4 text-text-secondary">{t('home.loading')}</Text>
         </ThemedCard>
       );
     }
@@ -156,13 +218,13 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       return (
         <ThemedCard className="items-center justify-center py-10">
           <Text className="mb-1 text-base font-semibold text-text-primary">
-            Couldn&apos;t load your timeline
+            {t('home.loadFailed')}
           </Text>
           <Text className="mb-4 text-center text-sm text-text-secondary">
-            Check your connection and try again.
+            {t('common.checkConnection')}
           </Text>
           <ThemedButton variant="primary" size="sm" onPress={loadEntries}>
-            Try again
+            {t('common.tryAgain')}
           </ThemedButton>
         </ThemedCard>
       );
@@ -172,6 +234,24 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
     return (
       <>
+        {refreshFailed && (
+          <View
+            className="mb-4 flex-row items-center rounded-lg border-l-4 border-l-status-error bg-[rgba(185,28,28,0.08)] px-3 py-2"
+            accessibilityLiveRegion="polite">
+            <Text className="flex-1 text-sm text-text-primary">{t('home.refreshFailed')}</Text>
+            <TouchableOpacity
+              onPress={() => {
+                // Hidden while retrying, so a second failure shows it again
+                setRefreshFailed(false);
+                loadEntries();
+              }}
+              accessibilityRole="button"
+              hitSlop={8}
+              className="ml-3 py-1">
+              <Text className="text-sm font-semibold text-maple-red">{t('common.tryAgain')}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         {stepInsight && (
           <CurrentStepCard
             insight={stepInsight}
@@ -181,7 +261,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         {estimatesFailed ? (
           <ThemedCard className="mb-5">
             <Text className="text-sm leading-5 text-text-secondary">
-              Estimates could not be loaded right now. Your timeline is shown below.
+              {t('home.estimatesFailed')}
             </Text>
           </ThemedCard>
         ) : (
@@ -213,6 +293,40 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     <ScreenContent scrollable>
       <View className="flex-1 py-6">
         <DevMockToggle onOpenDemo={() => navigation.navigate('MockDataDemo')} />
+
+        {shouldShowHomeNotice(verification, mockEnabled) && (
+          <View className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <View className="flex-row items-start">
+              <Ionicons name="mail-unread-outline" size={20} color="#92400E" />
+              <View className="ml-3 flex-1">
+                <Text className="text-base font-semibold text-amber-900">
+                  {t('common.confirmYourEmail')}
+                </Text>
+                <Text className="mt-1 text-sm leading-5 text-amber-900">
+                  {t('home.notice.body')}
+                </Text>
+                <TouchableOpacity
+                  onPress={handleSendCode}
+                  disabled={sendingCode}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: sendingCode, busy: sendingCode }}
+                  hitSlop={8}
+                  className="mt-2 self-start py-1">
+                  <Text className="text-sm font-semibold text-maple-red">
+                    {sendingCode ? t('confirm.sending') : t('home.notice.sendCode')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity
+                onPress={() => emailVerification.dismissNotice()}
+                accessibilityRole="button"
+                accessibilityLabel={t('home.notice.hide')}
+                hitSlop={12}>
+                <Ionicons name="close" size={20} color="#92400E" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
 
         {renderBody()}
       </View>

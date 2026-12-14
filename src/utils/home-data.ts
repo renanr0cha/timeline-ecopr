@@ -1,3 +1,4 @@
+import { getLanguage, Language, t } from '../i18n';
 import type { OfficialData } from '../services/official-data-service';
 import { Application, CommunityStat, OfficialStepTime, TimelineEntry } from '../types';
 import { findOfficialStep } from './estimates';
@@ -39,6 +40,23 @@ export function homeEstimateState(
   };
 }
 
+/** Where the timeline on Home came from: the server, or development mock data */
+export type HomeDataSource = 'live' | 'mock';
+
+/**
+ * After the timeline fails to load: keep what is already on screen (loaded
+ * earlier in this session from the same source) under a small "Couldn't
+ * refresh" banner, rather than replace it with the full error card. With
+ * nothing loaded yet, or only data from the other source (mock data was just
+ * switched on or off), the error card is shown.
+ */
+export function keepShownDataOnFailure(
+  shownSource: HomeDataSource | null,
+  source: HomeDataSource
+): boolean {
+  return shownSource === source;
+}
+
 /**
  * IRCC's PR card figure to show with the user's current step: only while they
  * wait for the PR card (eCOPR recorded, no PR card yet) and IRCC's figure is
@@ -64,7 +82,13 @@ export function finalisedMilestone(entries: TimelineEntry[]): 'ecopr' | 'pr_card
 }
 
 /** What the Home estimate card says once the application is finalised */
-export function finalisedApplicationText(milestone: 'ecopr' | 'pr_card'): string {
-  const name = milestone === 'ecopr' ? 'eCOPR' : 'PR card';
-  return `Your timeline has your ${name}, so IRCC's queue estimate (time left and people ahead) no longer applies to you. The Statistics tab still shows IRCC's estimates for your program over time.`;
+export function finalisedApplicationText(
+  milestone: 'ecopr' | 'pr_card',
+  language: Language = getLanguage()
+): string {
+  return t(
+    milestone === 'ecopr' ? 'home.finalised.ecopr' : 'home.finalised.prCard',
+    undefined,
+    language
+  );
 }

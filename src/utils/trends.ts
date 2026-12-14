@@ -7,6 +7,8 @@
 import type { BarListItem } from '../components/charts/bar-list';
 import type { ColumnChartItem } from '../components/charts/column-chart';
 import { getProgramLabelInSentence } from '../constants/programs';
+import { getLanguage, Language, t, tp } from '../i18n';
+import { durationText, irccTextInSentence, parseIrccDuration } from '../i18n/ircc-text';
 import {
   CommunityQuarter,
   OfficialDataOrigin,
@@ -14,13 +16,14 @@ import {
   OfficialStepHistoryPoint,
   Program,
 } from '../types';
-import { formatDisplayDate, formatMonthYear, formatMonthYearLong } from './dates';
-import { statusValueText } from './estimates';
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const people = (n: number) => `about ${n.toLocaleString('en-CA')}`;
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+import {
+  formatDisplayDate,
+  formatMonthRange,
+  formatMonthYear,
+  formatMonthYearCompact,
+  formatMonthYearLong,
+} from './dates';
+import { daysText as dayCount, formatMonths, statusValueText, stepRawText } from './estimates';
 
 /**
  * Where the figures shown come from: copies saved by the Internet Archive
@@ -31,23 +34,20 @@ const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
  * Null when no point says where it came from (older servers).
  */
 export function historySourceNote(
-  points: { origin?: OfficialDataOrigin | null; source_last_updated: string | null }[]
+  points: { origin?: OfficialDataOrigin | null; source_last_updated: string | null }[],
+  language: Language = getLanguage()
 ): string | null {
   const archived = points.filter((p) => p.origin === 'archive');
   const live = points.filter((p) => p.origin === 'live');
   if (archived.length === 0 && live.length === 0) return null;
-  if (archived.length === 0) {
-    return "Every update shown was downloaded from IRCC's file by this app's daily check.";
-  }
-  if (live.length === 0) {
-    return "Every update shown comes from copies of IRCC's file saved by the Internet Archive.";
-  }
+  if (archived.length === 0) return t('trend.source.allLive', undefined, language);
+  if (live.length === 0) return t('trend.source.allArchive', undefined, language);
   const firstLiveIndex = points.findIndex((p) => p.origin === 'live');
   const archivedFirst = points.map((p) => p.origin).lastIndexOf('archive') < firstLiveIndex;
-  const firstLive = formatDisplayDate(points[firstLiveIndex].source_last_updated);
+  const firstLive = formatDisplayDate(points[firstLiveIndex].source_last_updated, language);
   return archivedFirst && firstLive
-    ? `Updates before ${firstLive} come from copies of IRCC's file saved by the Internet Archive; later ones were downloaded by this app's daily check.`
-    : 'Updates marked "archived copy" come from copies of IRCC\'s file saved by the Internet Archive; the others were downloaded by this app\'s daily check.';
+    ? t('trend.source.archiveBefore', { date: firstLive }, language)
+    : t('trend.source.marked', undefined, language);
 }
 
 /** IRCC date of the earliest release stored on the server (server/seed/flpt/manifest.json) */
@@ -98,28 +98,51 @@ export function isIrccFirstFigure(
 }
 
 /** "the earliest IRCC update stored here", or the capped variant when the server sent its maximum */
-const earliestPhrase = (history: unknown[]) =>
+const earliestPhrase = (history: unknown[], language: Language) =>
   history.length >= HISTORY_POINTS_MAX
-    ? `the earliest of the last ${HISTORY_POINTS_MAX} IRCC updates`
-    : 'the earliest IRCC update stored here';
+    ? t('trend.note.earliestOfLast', { count: HISTORY_POINTS_MAX }, language)
+    : t('trend.note.earliestStored', undefined, language);
 
 /** The release a point belongs to, e.g. "Dec 7, 2026" */
-const releaseLabel = (p: OfficialHistoryPoint) =>
-  formatDisplayDate(p.source_last_updated) ?? 'Unknown date';
+const releaseLabel = (p: OfficialHistoryPoint, language: Language) =>
+  formatDisplayDate(p.source_last_updated, language) ??
+  t('history.unknownDate', undefined, language);
 /** The release month in words, e.g. "December 2026" */
-const releaseMonth = (p: OfficialHistoryPoint) =>
-  formatMonthYearLong(p.source_last_updated) || releaseLabel(p);
+const releaseMonth = (p: OfficialHistoryPoint, language: Language) =>
+  formatMonthYearLong(p.source_last_updated, language) || releaseLabel(p, language);
 /** Short column label, e.g. "Dec '26" (a month, not a day) */
-const shortLabel = (date: string | null) => {
-  const m = formatMonthYear(date);
-  return m ? `${m.slice(0, 3)} '${m.slice(-2)}` : '?';
-};
+const shortLabel = (date: string | null, language: Language) =>
+  formatMonthYearCompact(date, language) || '?';
 
-/** IRCC's figure for the month as a value label, e.g. "6 months left", "about 1 month left" */
-function cohortText(p: OfficialHistoryPoint): string {
-  if (p.status === 'estimate' && p.raw_text) return lowerFirst(p.raw_text);
-  if (p.status === 'need_more_time') return 'no estimate (IRCC said it needs more time)';
-  return statusValueText(p.status, p.months_left);
+/**
+ * IRCC's figure for the month as a value label, e.g. "6 months left", "about
+ * 1 month left". English: IRCC's own words. French: rebuilt from IRCC's words
+ * ("environ 1 mois restant"), else from the number; IRCC's English only when
+ * neither is known.
+ */
+function cohortText(p: OfficialHistoryPoint, language: Language): string {
+  if (p.status === 'estimate' && p.raw_text) {
+    if (language === 'en' || parseIrccDuration(p.raw_text)) {
+      return irccTextInSentence(p.raw_text, language);
+    }
+    if (p.months_left !== null) return statusValueText(p.status, p.months_left, language);
+    return p.raw_text;
+  }
+  if (p.status === 'need_more_time') return t('trend.cohort.needMoreTime', undefined, language);
+  return statusValueText(p.status, p.months_left, language);
+}
+
+/**
+ * The figure as the object of "IRCC estimated ...". English says "6 months
+ * left"; French sentences say "estimait le temps restant à 6 mois", so the
+ * French value is the duration alone.
+ */
+function cohortSentenceValue(p: OfficialHistoryPoint, language: Language): string {
+  if (language === 'en') return cohortText(p, language);
+  const duration = parseIrccDuration(p.raw_text);
+  if (duration) return durationText({ ...duration, left: false }, language);
+  if (p.months_left !== null) return formatMonths(p.months_left, language);
+  return cohortText(p, language);
 }
 
 type FigureKind = 'estimate' | 'over_10y' | 'need_more_time' | 'none';
@@ -130,31 +153,52 @@ const figureKind = (p: OfficialHistoryPoint): FigureKind =>
       ? p.status
       : 'none';
 
-/** IRCC's figure as a past-tense clause, e.g. "IRCC estimated 6 months left for applications received in April 2026" */
-function pastClause(p: OfficialHistoryPoint, forWhat: string): string {
-  switch (figureKind(p)) {
-    case 'estimate':
-      return `IRCC estimated ${cohortText(p)} for ${forWhat}`;
-    case 'over_10y':
-      return `IRCC estimated over 10 years for ${forWhat}`;
-    case 'need_more_time':
-      return `IRCC gave no estimate for ${forWhat}; it said it needed more time`;
-    default:
-      return `IRCC published no figure for ${forWhat}`;
-  }
+const FIRST_SENTENCES = {
+  estimate: 'trend.moved.first.estimate',
+  over_10y: 'trend.moved.first.over10y',
+  need_more_time: 'trend.moved.first.needMoreTime',
+  none: 'trend.moved.first.none',
+} as const;
+
+/** "In May 2026 (note), IRCC estimated 6 months left for applications received in April 2026." */
+function firstSentence(
+  p: OfficialHistoryPoint,
+  note: string,
+  month: string,
+  language: Language
+): string {
+  return t(
+    FIRST_SENTENCES[figureKind(p)],
+    { when: releaseMonth(p, language), note, month, value: cohortSentenceValue(p, language) },
+    language
+  );
 }
 
-/** IRCC's figure as a present-tense predicate for "it", e.g. "estimates about 1 month left" */
-function presentClause(p: OfficialHistoryPoint): string {
+/** "In December 2026 it estimates about 1 month left.", "In ... it still gives no estimate; ..." */
+function lastSentence(p: OfficialHistoryPoint, same: boolean, language: Language): string {
+  const when = releaseMonth(p, language);
+  const value = cohortSentenceValue(p, language);
   switch (figureKind(p)) {
     case 'estimate':
-      return `estimates ${cohortText(p)}`;
+      return t(
+        same ? 'trend.moved.last.same' : 'trend.moved.last.estimate',
+        { when, value },
+        language
+      );
     case 'over_10y':
-      return 'estimates over 10 years';
+      return t(
+        same ? 'trend.moved.last.over10yStill' : 'trend.moved.last.over10y',
+        { when },
+        language
+      );
     case 'need_more_time':
-      return 'gives no estimate; it says it needs more time';
+      return t(
+        same ? 'trend.moved.last.needMoreTimeStill' : 'trend.moved.last.needMoreTime',
+        { when },
+        language
+      );
     default:
-      return 'publishes no figure for this month';
+      return t(same ? 'trend.moved.last.noneStill' : 'trend.moved.last.none', { when }, language);
   }
 }
 
@@ -192,30 +236,35 @@ export interface CohortTrend {
 export function cohortTrend(
   history: OfficialHistoryPoint[],
   applicationMonth: string | null,
-  program?: Program | null
+  program?: Program | null,
+  language: Language = getLanguage()
 ): CohortTrend | null {
-  const monthLong = formatMonthYearLong(applicationMonth);
-  const monthLabel = formatMonthYear(applicationMonth);
+  const monthLong = formatMonthYearLong(applicationMonth, language);
+  const monthLabel = formatMonthYear(applicationMonth, language);
   if (!monthLong) return null;
   const points = history.filter((p) => p.status !== null);
   if (points.length === 0) return null;
 
   const first = points[0];
   const last = points[points.length - 1];
-  const forMonth = `applications received in ${monthLong}`;
+  const release = (p: OfficialHistoryPoint) => releaseLabel(p, language);
+  const text = (p: OfficialHistoryPoint) => cohortText(p, language);
 
   const monthsChart: ColumnChartItem[] = points.map((p) => ({
     key: String(p.snapshot_id),
-    label: shortLabel(p.source_last_updated),
+    label: shortLabel(p.source_last_updated, language),
     value: p.status === 'estimate' ? p.months_left : null,
-    valueText: cohortText(p),
+    valueText: text(p),
   }));
   const peopleChart: ColumnChartItem[] = points.some((p) => p.people_ahead !== null)
     ? points.map((p) => ({
         key: String(p.snapshot_id),
-        label: shortLabel(p.source_last_updated),
+        label: shortLabel(p.source_last_updated, language),
         value: p.people_ahead,
-        valueText: p.people_ahead !== null ? `${people(p.people_ahead)} ahead` : 'not published',
+        valueText:
+          p.people_ahead !== null
+            ? t('trend.peopleChart.value', { count: p.people_ahead }, language)
+            : t('estimate.value.notPublished', undefined, language),
       }))
     : [];
 
@@ -223,21 +272,23 @@ export function cohortTrend(
     .map((p, i) => {
       const previous = i > 0 ? points[i - 1] : null;
       const detail = [
-        p.people_ahead !== null ? `${upperFirst(people(p.people_ahead))} people ahead` : null,
+        p.people_ahead !== null
+          ? tp('common.peopleAhead', p.people_ahead, undefined, language)
+          : null,
         previous && sameFigures(previous, p)
-          ? 'same figures as the update before'
+          ? t('trend.row.sameFigures', undefined, language)
           : previous && p.people_ahead !== null && previous.people_ahead === p.people_ahead
-            ? 'same people-ahead count as the update before'
+            ? t('trend.row.samePeople', undefined, language)
             : null,
-        p.origin === 'archive' ? 'archived copy' : null,
+        p.origin === 'archive' ? t('trend.row.archived', undefined, language) : null,
       ]
         .filter(Boolean)
         .join(' · ');
       return {
         key: String(p.snapshot_id),
-        label: releaseLabel(p),
+        label: release(p),
         value: p.status === 'estimate' ? p.months_left : null,
-        valueText: cohortText(p),
+        valueText: text(p),
         detail: detail || undefined,
       };
     })
@@ -245,24 +296,31 @@ export function cohortTrend(
 
   const firstIsIrccFirst = isIrccFirstFigure(history, applicationMonth, program);
   const firstNote = firstIsIrccFirst
-    ? `IRCC's first update to include ${monthLong}`
-    : earliestPhrase(history);
+    ? t('trend.note.firstToInclude', { month: monthLong }, language)
+    : earliestPhrase(history, language);
   const moved: string[] = [];
   if (points.length === 1) {
     moved.push(
-      `In ${releaseMonth(first)} (${firstNote}), ${pastClause(first, forMonth)}. Changes will show here after IRCC's next update.`
+      `${firstSentence(first, firstNote, monthLong, language)} ${t('trend.moved.nextUpdate', undefined, language)}`
     );
   } else {
-    const same = cohortText(first) === cohortText(last);
+    const same = text(first) === text(last);
     moved.push(
-      `In ${releaseMonth(first)} (${firstNote}), ${pastClause(first, forMonth)}.`,
-      same && figureKind(last) === 'estimate'
-        ? `In ${releaseMonth(last)} it estimates the same: ${cohortText(last)}.`
-        : `In ${releaseMonth(last)} it ${same ? 'still ' : ''}${presentClause(last)}.`
+      firstSentence(first, firstNote, monthLong, language),
+      lastSentence(last, same, language)
     );
     if (first.people_ahead !== null && last.people_ahead !== null) {
       moved.push(
-        `People ahead: ${people(first.people_ahead)} in ${releaseMonth(first)}, ${people(last.people_ahead)} in ${releaseMonth(last)}.`
+        t(
+          'trend.moved.peopleAhead',
+          {
+            first: first.people_ahead,
+            firstWhen: releaseMonth(first, language),
+            last: last.people_ahead,
+            lastWhen: releaseMonth(last, language),
+          },
+          language
+        )
       );
     }
   }
@@ -271,57 +329,79 @@ export function cohortTrend(
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1], points[i]];
     if (sameFigures(a, b)) {
-      repeats.push(
-        `IRCC's ${releaseLabel(b)} update repeats the figures of its ${releaseLabel(a)} update.`
-      );
+      repeats.push(t('trend.repeat.same', { later: release(b), earlier: release(a) }, language));
     } else if (b.people_ahead !== null && a.people_ahead === b.people_ahead) {
       repeats.push(
-        `IRCC's ${releaseLabel(b)} update shows the same number of people ahead as its ${releaseLabel(a)} update (${people(b.people_ahead)}).`
+        t(
+          'trend.repeat.samePeople',
+          { later: release(b), earlier: release(a), count: b.people_ahead },
+          language
+        )
       );
     }
   }
 
   const range =
-    points.length === 1 ? releaseLabel(first) : `${releaseLabel(first)} to ${releaseLabel(last)}`;
+    points.length === 1 ? { date: release(first) } : { from: release(first), to: release(last) };
+  const one = points.length === 1;
   return {
     monthLabel,
     points,
     monthsChart,
-    monthsChartLabel: `IRCC's estimate of months left for ${forMonth}, at each IRCC update from ${range}. Latest: ${cohortText(last)}.`,
+    monthsChartLabel: t(
+      one ? 'trend.monthsChart.one' : 'trend.monthsChart.many',
+      { month: monthLong, ...range, latest: text(last) },
+      language
+    ),
     peopleChart,
     peopleChartLabel:
       last.people_ahead !== null
-        ? `People ahead of ${forMonth}, at each IRCC update from ${range}. Latest: ${people(last.people_ahead)}.`
-        : `People ahead of ${forMonth}, at each IRCC update from ${range}.`,
+        ? t(
+            one ? 'trend.peopleChart.oneLatest' : 'trend.peopleChart.manyLatest',
+            { month: monthLong, ...range, count: last.people_ahead },
+            language
+          )
+        : t(
+            one ? 'trend.peopleChart.one' : 'trend.peopleChart.many',
+            { month: monthLong, ...range },
+            language
+          ),
     rows,
     moved,
     firstIsIrccFirst,
     repeats,
-    sourceNote: historySourceNote(points),
+    sourceNote: historySourceNote(points, language),
   };
 }
 
 /**
  * One line for the Home estimate card: the earliest stored IRCC figure for
  * the user's month (called IRCC's first only when it is, see
- * isIrccFirstFigure), when IRCC has updated it at least once since. Null
- * otherwise.
+ * isIrccFirstFigure), when IRCC has updated it at least once since, naming
+ * both the application month and the month IRCC published it. Null otherwise.
  */
 export function homeTrendLine(
   history: OfficialHistoryPoint[],
   applicationMonth: string | null,
-  program?: Program | null
+  program?: Program | null,
+  language: Language = getLanguage()
 ): string | null {
-  const trend = cohortTrend(history, applicationMonth, program);
+  const trend = cohortTrend(history, applicationMonth, program, language);
   if (!trend || trend.points.length < 2) return null;
   const first = trend.points[0];
-  const when = formatMonthYear(first.source_last_updated);
+  // Both months named: the user's application month, and when IRCC published
+  // the figure ("this month (May 2026)" read as either)
+  const month = formatMonthYearLong(applicationMonth, language);
+  const when = formatMonthYearLong(first.source_last_updated, language);
+  const value = cohortText(first, language);
   if (trend.firstIsIrccFirst) {
     return figureKind(first) === 'estimate'
-      ? `IRCC's first estimate for this month (${when}): ${cohortText(first)}.`
-      : `IRCC's first update for this month (${when}): ${cohortText(first)}.`;
+      ? t('trend.home.firstEstimate', { month, when, value }, language)
+      : t('trend.home.firstUpdate', { month, when, value }, language);
   }
-  return `${upperFirst(earliestPhrase(history))} (${when}), for this month: ${cohortText(first)}.`;
+  return history.length >= HISTORY_POINTS_MAX
+    ? t('trend.home.earliestOfLast', { count: HISTORY_POINTS_MAX, month, when, value }, language)
+    : t('trend.home.earliestStored', { month, when, value }, language);
 }
 
 export interface StepTrend {
@@ -336,8 +416,11 @@ export interface StepTrend {
   sourceNote: string | null;
 }
 
-const daysText = (p: OfficialStepHistoryPoint) =>
-  p.days !== null ? plural(p.days, 'day') : `"${p.raw_text}"`;
+/** "37 days", or IRCC's text in quotes when it gives no number */
+const stepValue = (p: OfficialStepHistoryPoint, language: Language) =>
+  p.days !== null
+    ? dayCount(p.days, language)
+    : t('common.quoted', { text: stepRawText(p.raw_text, language) }, language);
 
 /** Months between two YYYY-MM-DD dates (whole months, by calendar month) */
 const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
@@ -352,7 +435,8 @@ const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date
  */
 export function stepTrend(
   history: OfficialStepHistoryPoint[],
-  step: string = 'ecopr_to_pr_card'
+  step: string = 'ecopr_to_pr_card',
+  language: Language = getLanguage()
 ): StepTrend | null {
   const points = history
     .filter((p) => p.step === step)
@@ -360,6 +444,7 @@ export function stepTrend(
   if (points.length === 0) return null;
   const first = points[0];
   const last = points[points.length - 1];
+  const value = (p: OfficialStepHistoryPoint) => stepValue(p, language);
 
   let resolution: StepTrend['resolution'] = 'month';
   let charted = points;
@@ -372,23 +457,30 @@ export function stepTrend(
   const chart: ColumnChartItem[] = charted.map((p) => ({
     key: p.source_last_updated,
     label:
-      resolution === 'year' ? p.source_last_updated.slice(0, 4) : shortLabel(p.source_last_updated),
+      resolution === 'year'
+        ? p.source_last_updated.slice(0, 4)
+        : shortLabel(p.source_last_updated, language),
     value: p.days,
     valueText:
       resolution === 'year'
-        ? `${daysText(p)} (${formatMonthYear(p.source_last_updated)})`
-        : daysText(p),
+        ? t(
+            'trend.step.yearValue',
+            { value: value(p), month: formatMonthYear(p.source_last_updated, language) },
+            language
+          )
+        : value(p),
   }));
 
   // The sentence starts where the chart does. By year, that is the first
   // column: the last figure stored for the first year, not the oldest one
   const start = charted[0];
-  const startWhen = formatMonthYearLong(start.source_last_updated);
+  const startWhen = formatMonthYearLong(start.source_last_updated, language);
   const lastWhen =
-    formatDisplayDate(last.source_last_updated) ?? formatMonthYearLong(last.source_last_updated);
+    formatDisplayDate(last.source_last_updated, language) ??
+    formatMonthYearLong(last.source_last_updated, language);
   let sentence: string;
   if (points.length === 1) {
-    sentence = `IRCC published ${daysText(last)} in its ${lastWhen} update.`;
+    sentence = t('trend.step.one', { value: value(last), when: lastWhen }, language);
   } else {
     // A point about a year before the latest, when the series reaches that
     // far and it falls after the start
@@ -398,17 +490,23 @@ export function stepTrend(
       .find((p) => monthIndex(p.source_last_updated) <= target);
     const middle =
       yearBefore && yearBefore.source_last_updated > start.source_last_updated
-        ? `${daysText(yearBefore)} in ${formatMonthYearLong(yearBefore.source_last_updated)}`
+        ? {
+            middleValue: value(yearBefore),
+            middleWhen: formatMonthYearLong(yearBefore.source_last_updated, language),
+          }
         : null;
+    const params = {
+      year: start.source_last_updated.slice(0, 4),
+      startValue: value(start),
+      startWhen,
+      lastValue: value(last),
+      lastWhen,
+      ...middle,
+    };
     sentence =
       resolution === 'year'
-        ? `The last figure stored here for ${start.source_last_updated.slice(0, 4)} is ` +
-          `${daysText(start)}, from ${startWhen}. IRCC published ` +
-          (middle ? `${middle} and ` : '') +
-          `${daysText(last)} in its ${lastWhen} update.`
-        : `IRCC published ${daysText(start)} in ${startWhen}` +
-          (middle ? `, ${middle}` : '') +
-          ` and ${daysText(last)} in its ${lastWhen} update.`;
+        ? t(middle ? 'trend.step.yearMiddle' : 'trend.step.year', params, language)
+        : t(middle ? 'trend.step.monthMiddle' : 'trend.step.month', params, language);
   }
 
   const rows: BarListItem[] = points
@@ -416,27 +514,42 @@ export function stepTrend(
     .reverse()
     .map((p) => ({
       key: p.source_last_updated,
-      label: formatDisplayDate(p.source_last_updated) ?? p.source_last_updated,
+      label: formatDisplayDate(p.source_last_updated, language) ?? p.source_last_updated,
       value: p.days,
-      valueText: p.days !== null ? plural(p.days, 'day') : p.raw_text,
-      detail: p.origin === 'archive' ? 'archived copy' : undefined,
+      valueText: p.days !== null ? dayCount(p.days, language) : stepRawText(p.raw_text, language),
+      detail: p.origin === 'archive' ? t('trend.row.archived', undefined, language) : undefined,
     }));
 
-  const span =
+  const latest = value(last);
+  const chartLabel =
     points.length === 1
-      ? lastWhen
+      ? t('trend.step.chart.single', { when: lastWhen, latest }, language)
       : resolution === 'year'
-        ? `${first.source_last_updated.slice(0, 4)} to ${last.source_last_updated.slice(0, 4)}`
-        : `${formatMonthYear(first.source_last_updated)} to ${formatMonthYear(last.source_last_updated)}`;
+        ? t(
+            'trend.step.chart.year',
+            {
+              from: first.source_last_updated.slice(0, 4),
+              to: last.source_last_updated.slice(0, 4),
+              latest,
+            },
+            language
+          )
+        : t(
+            'trend.step.chart.month',
+            {
+              from: formatMonthYear(first.source_last_updated, language),
+              to: formatMonthYear(last.source_last_updated, language),
+              latest,
+            },
+            language
+          );
   return {
     resolution,
     chart,
-    chartLabel: `IRCC's published processing time for new PR cards, ${
-      resolution === 'year' ? 'the last figure stored here for each year' : 'one point per month'
-    }, ${span}. Latest: ${daysText(last)}.`,
+    chartLabel,
     sentence,
     rows,
-    sourceNote: historySourceNote(points),
+    sourceNote: historySourceNote(points, language),
   };
 }
 
@@ -450,29 +563,41 @@ export interface CommunityQuarterSummary {
   detail: string;
 }
 
-/** "Jul–Sep 2026" (or "Nov 2026–Jan 2027" if it ever spans two years) */
-export function quarterLabel(fromMonth: string, toMonth: string): string {
-  const from = formatMonthYear(fromMonth);
-  const to = formatMonthYear(toMonth);
-  if (!from || !to) return `${from}–${to}`;
-  return from.slice(-4) === to.slice(-4) ? `${from.slice(0, 3)}–${to}` : `${from}–${to}`;
+/** "Jul–Sep 2026" (or "Nov 2026–Jan 2027" if it ever spans two years); "juill.–sept. 2026" */
+export function quarterLabel(
+  fromMonth: string,
+  toMonth: string,
+  language: Language = getLanguage()
+): string {
+  return formatMonthRange(fromMonth, toMonth, language);
 }
 
 /** Plain-language lines for a pooled community quarter. */
 export function describeCommunityQuarter(
   quarter: CommunityQuarter,
-  program: Program
+  program: Program,
+  language: Language = getLanguage()
 ): CommunityQuarterSummary {
-  const period = quarterLabel(quarter.from_month, quarter.to_month);
+  const period = quarterLabel(quarter.from_month, quarter.to_month, language);
   const range =
     quarter.p25_days !== null && quarter.p75_days !== null
-      ? ` Half took ${Math.round(quarter.p25_days)}–${Math.round(quarter.p75_days)} days.`
+      ? ` ${t(
+          'community.quarter.range',
+          { p25: Math.round(quarter.p25_days), p75: Math.round(quarter.p75_days) },
+          language
+        )}`
       : '';
   return {
-    headline: `${period}, all ${getProgramLabelInSentence(program)} users who shared: median ${plural(
-      Math.round(quarter.median_days),
-      'day'
-    )} (${quarter.count} ${quarter.count === 1 ? 'person' : 'people'})`,
-    detail: `Counts only people who started this step in ${period} and have already finished it, so it leans towards shorter times than the step may take.${range}`,
+    headline: tp(
+      'community.quarter.headline',
+      quarter.count,
+      {
+        period,
+        program: getProgramLabelInSentence(program, language),
+        median: dayCount(Math.round(quarter.median_days), language),
+      },
+      language
+    ),
+    detail: `${t('community.quarter.detail', { period }, language)}${range}`,
   };
 }

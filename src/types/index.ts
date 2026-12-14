@@ -261,6 +261,7 @@ export type RootStackParamList = {
     existingEntries?: TimelineEntry[];
   };
   ApplicationProfile: undefined;
+  ConfirmEmail: undefined;
   MockDataDemo: undefined;
   StatisticsTab: undefined;
 };

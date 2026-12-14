@@ -1,10 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useState } from 'react';
 
+import { t } from '../i18n';
+import { useLanguage } from '../i18n/language';
+import { emailVerification } from '../lib/email-verification';
 import AddEntryScreen from '../screens/add-entry-screen';
 import ApplicationProfileScreen from '../screens/application-profile-screen';
+import ConfirmEmailScreen from '../screens/confirm-email-screen';
 import HomeScreen from '../screens/home-screen';
 import SettingsScreen from '../screens/settings-screen';
 import StatisticsScreen from '../screens/statistics-screen';
@@ -17,6 +21,7 @@ const Tab = createBottomTabNavigator<TabsParamList>();
  * Bottom tabs navigator component
  */
 const TabsNavigator = () => {
+  useLanguage();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -37,13 +42,17 @@ const TabsNavigator = () => {
         tabBarInactiveTintColor: '#64748b',
         headerShown: false,
       })}>
-      <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: 'Timeline' }} />
+      <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: t('nav.home') }} />
       <Tab.Screen
         name="StatisticsTab"
         component={StatisticsScreen}
-        options={{ title: 'Statistics' }}
+        options={{ title: t('nav.statistics') }}
       />
-      <Tab.Screen name="SettingsTab" component={SettingsScreen} options={{ title: 'Settings' }} />
+      <Tab.Screen
+        name="SettingsTab"
+        component={SettingsScreen}
+        options={{ title: t('nav.settings') }}
+      />
     </Tab.Navigator>
   );
 };
@@ -53,14 +62,24 @@ const TabsNavigator = () => {
  * Sets up the stack navigation structure
  */
 export function AppNavigator() {
+  useLanguage();
+  // Right after sign-up the app opens on "Confirm your email"; "Do this later"
+  // replaces it with the tabs. Read once, when the signed-in app first shows.
+  const [initialRoute] = useState<'Main' | 'ConfirmEmail'>(() =>
+    emailVerification.get().promptAfterSignup ? 'ConfirmEmail' : 'Main'
+  );
+
   return (
     <Stack.Navigator
-      initialRouteName="Main"
+      initialRouteName={initialRoute}
       screenOptions={{
         headerStyle: {
           backgroundColor: '#f8fafc',
         },
         headerShadowVisible: false,
+        // iOS would label the back button with the previous screen's title, or
+        // with its route name ("Main") when it has none: show the arrow only
+        headerBackButtonDisplayMode: 'minimal',
         headerTitleStyle: {
           color: '#0f172a',
           fontWeight: '600',
@@ -76,10 +95,15 @@ export function AppNavigator() {
         name="AddEntry"
         component={AddEntryScreen}
         options={{
-          title: 'Add Entry',
+          title: t('nav.addEntry'),
           presentation: 'modal',
           animation: 'slide_from_bottom',
         }}
+      />
+      <Stack.Screen
+        name="ConfirmEmail"
+        component={ConfirmEmailScreen}
+        options={{ title: t('nav.confirmEmail'), animation: 'slide_from_right' }}
       />
       <Stack.Screen
         name="ApplicationProfile"

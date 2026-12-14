@@ -15,9 +15,18 @@ import { ColumnChart } from '../components/charts/column-chart';
 import { Disclaimer } from '../components/disclaimer';
 import { ScreenContent } from '../components/screen-content';
 import { ThemedCard } from '../components/themed-card';
-import { COMMUNITY_DATA_NOTICE, OFFICIAL_SOURCES } from '../constants/legal';
-import { getProgramLabel, getProgramLabelInSentence, TRANSITIONS } from '../constants/programs';
+import { communityDataNotice, officialSources } from '../constants/legal';
+import {
+  getProgramLabel,
+  getProgramLabelInSentence,
+  TRANSITION_VALUES,
+  transitionLabel,
+  transitionOptions,
+} from '../constants/programs';
 import { DevMockToggle, useMockMode } from '../dev/dev-tools';
+import { t, tp, tSplit } from '../i18n';
+import { irccText, valueAfterLabel } from '../i18n/ircc-text';
+import { useLanguage } from '../i18n/language';
 import { logger } from '../lib/logger';
 import { applicationService } from '../services/application-service';
 import { officialDataService } from '../services/official-data-service';
@@ -34,7 +43,9 @@ import {
 } from '../types';
 import { formatMonthYear } from '../utils/dates';
 import {
+  currentText,
   dataAsOfLine,
+  daysText,
   describeFreshness,
   findOfficialStep,
   officialStepSentence,
@@ -55,10 +66,40 @@ import {
 const MIN_SAMPLE = 5;
 
 /**
+ * "Applying today: About 6 months" with the value in bold. French writes the
+ * value in lower case after the colon ("… : environ 6 mois"), except IRCC's
+ * own English text (`published`), shown exactly as published when it could
+ * not be translated.
+ */
+function LabelledValue({
+  label,
+  value,
+  published,
+  className,
+}: {
+  label: 'stats.applyingToday' | 'stats.inQueue';
+  value: string;
+  published: string;
+  className: string;
+}) {
+  const language = useLanguage();
+  const [before, after] = tSplit(label, 'value');
+  const shown = valueAfterLabel(value, published, language);
+  return (
+    <Text className={className}>
+      {before}
+      <Text className="font-semibold">{shown}</Text>
+      {after}
+    </Text>
+  );
+}
+
+/**
  * Statistics: IRCC's official estimates for the user's program, then
  * community-reported durations for each step.
  */
 export default function StatisticsScreen() {
+  const language = useLanguage();
   const navigation = useNavigation<any>();
   const mockEnabled = useMockMode();
   const requestId = useRef(0);
@@ -77,7 +118,7 @@ export default function StatisticsScreen() {
   const [quarters, setQuarters] = useState<CommunityQuarter[]>([]);
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [showAllPrCard, setShowAllPrCard] = useState(false);
-  const [transition, setTransition] = useState(TRANSITIONS[0].value);
+  const [transition, setTransition] = useState<string>(TRANSITION_VALUES[0]);
 
   const load = useCallback(async () => {
     const currentRequest = ++requestId.current;
@@ -137,17 +178,16 @@ export default function StatisticsScreen() {
       return (
         <ThemedCard className="mb-4">
           <Text className="mb-1 text-base font-bold text-text-primary">
-            See the estimate for your application
+            {t('stats.setup.title')}
           </Text>
           <Text className="mb-4 text-sm leading-5 text-text-secondary">
-            Choose your program and the date IRCC received your application to see official
-            processing-time estimates.
+            {t('stats.setup.body')}
           </Text>
           <TouchableOpacity
             onPress={openProfile}
             accessibilityRole="button"
             className="min-h-[44px] items-center justify-center self-start rounded-full bg-maple-red px-5">
-            <Text className="text-sm font-semibold text-white">Set up my application</Text>
+            <Text className="text-sm font-semibold text-white">{t('common.setUpApplication')}</Text>
           </TouchableOpacity>
         </ThemedCard>
       );
@@ -157,7 +197,7 @@ export default function StatisticsScreen() {
       return (
         <ThemedCard className="mb-4">
           <Text className="text-sm leading-5 text-text-secondary">
-            Official processing-time data is not available right now. Please check again later.
+            {t('common.officialDataUnavailable')}
           </Text>
         </ThemedCard>
       );
@@ -178,16 +218,14 @@ export default function StatisticsScreen() {
       value: cohort.status === 'estimate' ? cohort.months_left : null,
       valueText: statusValueText(cohort.status, cohort.months_left),
       detail:
-        cohort.people_ahead !== null
-          ? `About ${cohort.people_ahead.toLocaleString('en-CA')} people ahead`
-          : undefined,
+        cohort.people_ahead !== null ? tp('common.peopleAhead', cohort.people_ahead) : undefined,
       highlighted: cohort.application_month === userMonth,
     }));
 
     return (
       <ThemedCard className="mb-4">
         <Text className="text-xs font-semibold uppercase text-text-tertiary">
-          Official IRCC estimate
+          {t('estimateCard.officialEstimate')}
         </Text>
         <Text className="mb-2 text-sm text-text-secondary">
           {getProgramLabel(application.program)}
@@ -198,14 +236,20 @@ export default function StatisticsScreen() {
         {(estimate.current_text || estimate.total_waiting_text) && (
           <View className="mb-3 rounded-lg bg-snow-white p-3">
             {!!estimate.current_text && (
-              <Text className="text-sm text-text-primary">
-                Applying today: <Text className="font-semibold">{estimate.current_text}</Text>
-              </Text>
+              <LabelledValue
+                label="stats.applyingToday"
+                value={currentText(estimate.current_text, estimate.current_months, language)}
+                published={estimate.current_text}
+                className="text-sm text-text-primary"
+              />
             )}
             {!!estimate.total_waiting_text && (
-              <Text className="mt-1 text-sm text-text-primary">
-                In the queue: <Text className="font-semibold">{estimate.total_waiting_text}</Text>
-              </Text>
+              <LabelledValue
+                label="stats.inQueue"
+                value={irccText(estimate.total_waiting_text, language) ?? ''}
+                published={estimate.total_waiting_text}
+                className="mt-1 text-sm text-text-primary"
+              />
             )}
           </View>
         )}
@@ -215,16 +259,12 @@ export default function StatisticsScreen() {
             <Text
               className="mb-1 mt-2 text-base font-bold text-text-primary"
               accessibilityRole="header">
-              Time left by application month
+              {t('stats.byMonth.title')}
             </Text>
             <Text className="mb-2 text-xs leading-4 text-text-tertiary">
-              IRCC&apos;s estimate of months left to a final decision, by the month the application
-              was received.
+              {t('stats.byMonth.note')}
             </Text>
-            <BarList
-              items={items}
-              accessibilityLabel="IRCC estimate of months left to a final decision, by application month"
-            />
+            <BarList items={items} accessibilityLabel={t('stats.byMonth.a11y')} />
           </>
         )}
 
@@ -233,18 +273,19 @@ export default function StatisticsScreen() {
             <Text
               className="mb-1 mt-4 text-base font-bold text-text-primary"
               accessibilityRole="header">
-              Your application month over time
+              {t('stats.cohort.title')}
             </Text>
             <Text className="mb-3 text-xs leading-4 text-text-tertiary">
-              IRCC&apos;s published estimate for applications received in {cohort.monthLabel}, at
-              each IRCC update stored here that includes that month. Oldest on the left.
+              {t('stats.cohort.note', { month: cohort.monthLabel })}
             </Text>
-            <Text className="mb-1 text-xs font-semibold text-text-secondary">Months left</Text>
+            <Text className="mb-1 text-xs font-semibold text-text-secondary">
+              {t('stats.monthsLeft')}
+            </Text>
             <ColumnChart items={cohort.monthsChart} accessibilityLabel={cohort.monthsChartLabel} />
             {cohort.peopleChart.length > 0 && (
               <>
                 <Text className="mb-1 mt-3 text-xs font-semibold text-text-secondary">
-                  People ahead
+                  {t('stats.peopleAhead')}
                 </Text>
                 <ColumnChart
                   items={cohort.peopleChart}
@@ -260,21 +301,21 @@ export default function StatisticsScreen() {
               className="mt-2 py-1">
               <Text className="text-xs font-medium text-maple-red">
                 {showAllUpdates
-                  ? 'Hide the list of updates'
-                  : `Show these updates as a list (${cohort.rows.length})`}
+                  ? t('stats.hideList')
+                  : t('stats.showList', { count: cohort.rows.length })}
               </Text>
             </TouchableOpacity>
             {showAllUpdates && (
               <BarList
                 items={cohort.rows}
-                accessibilityLabel={`IRCC's estimate for applications received in ${cohort.monthLabel}, at each IRCC update stored here, newest first`}
+                accessibilityLabel={t('stats.list.a11y', { month: cohort.monthLabel })}
               />
             )}
 
             <Text
               className="mb-1 mt-4 text-base font-bold text-text-primary"
               accessibilityRole="header">
-              How IRCC&apos;s estimate has moved
+              {t('stats.moved.title')}
             </Text>
             {cohort.moved.map((sentence) => (
               <Text key={sentence} className="mb-1 text-sm leading-5 text-text-secondary">
@@ -297,7 +338,7 @@ export default function StatisticsScreen() {
               <Text
                 className="mb-1 mt-4 text-base font-bold text-text-primary"
                 accessibilityRole="header">
-                How IRCC&apos;s estimate has changed
+                {t('stats.changed.title')}
               </Text>
               <Text className="mb-2 text-xs leading-4 text-text-tertiary">{trend.description}</Text>
               <Text className="mb-1 text-sm leading-5 text-text-secondary">{trend.sentence}</Text>
@@ -311,29 +352,27 @@ export default function StatisticsScreen() {
 
         {!!asOfLine && (
           <Text className="mt-3 text-xs text-text-tertiary">
-            {asOfLine}. Estimates, not guarantees.
+            {t('stats.asOf', { line: asOfLine })}
           </Text>
         )}
         {freshness?.stale && (
           <Text className="mt-1 text-xs font-semibold text-text-primary">
-            These figures may be out of date. IRCC&apos;s own page has the latest.
+            {t('common.mayBeOutOfDatePlural')}
           </Text>
         )}
         <TouchableOpacity
-          onPress={() => Linking.openURL(OFFICIAL_SOURCES[0].url)}
+          onPress={() => Linking.openURL(officialSources()[0].url)}
           accessibilityRole="link"
           hitSlop={8}
           className="mt-2 py-1">
-          <Text className="text-xs font-medium text-maple-red">
-            Source: Government of Canada, IRCC processing times
-          </Text>
+          <Text className="text-xs font-medium text-maple-red">{t('stats.source')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={openProfile}
           accessibilityRole="button"
           hitSlop={8}
           className="mt-1 py-1">
-          <Text className="text-xs font-medium text-maple-red">Change program or date</Text>
+          <Text className="text-xs font-medium text-maple-red">{t('stats.changeProfile')}</Text>
         </TouchableOpacity>
       </ThemedCard>
     );
@@ -348,30 +387,30 @@ export default function StatisticsScreen() {
     return (
       <ThemedCard className="mb-4">
         <Text className="text-xs font-semibold uppercase text-text-tertiary">
-          Official IRCC processing time
+          {t('stats.prCard.eyebrow')}
         </Text>
         <Text className="mb-2 text-base font-bold text-text-primary" accessibilityRole="header">
-          PR card for a new permanent resident
+          {t('stats.prCard.title')}
         </Text>
         <View
           className="mb-1 flex-row items-baseline justify-between"
           accessible
-          accessibilityLabel={`${summary.label}: ${summary.valueText}`}>
+          accessibilityLabel={t('common.labelValue', {
+            label: summary.label,
+            value: summary.valueText,
+          })}>
           <Text className="mr-3 flex-1 text-sm text-text-secondary">{summary.label}</Text>
           <Text className="text-base font-semibold text-text-primary">{summary.valueText}</Text>
         </View>
-        <Text className="text-xs leading-4 text-text-tertiary">
-          IRCC&apos;s published time for issuing a first PR card to a new permanent resident. It
-          does not apply to renewing or replacing a card.
-        </Text>
+        <Text className="text-xs leading-4 text-text-tertiary">{t('stats.prCard.note')}</Text>
         {!!summary.updatedLine && (
           <Text className="mt-2 text-xs text-text-tertiary">
-            {summary.updatedLine}. Estimates, not guarantees.
+            {t('stats.asOf', { line: summary.updatedLine })}
           </Text>
         )}
         {summary.stale && (
           <Text className="mt-1 text-xs font-semibold text-text-primary">
-            This figure may be out of date. IRCC&apos;s own page has the latest.
+            {t('common.mayBeOutOfDateSingle')}
           </Text>
         )}
 
@@ -380,14 +419,14 @@ export default function StatisticsScreen() {
             <Text
               className="mb-1 mt-4 text-base font-bold text-text-primary"
               accessibilityRole="header">
-              PR card processing time over time
+              {t('stats.prCard.trendTitle')}
             </Text>
             <Text className="mb-2 text-xs leading-4 text-text-tertiary">
-              IRCC&apos;s published time for a new PR card,{' '}
-              {prTrend.resolution === 'year'
-                ? 'one column per year: the last figure stored here for that year (mostly archived copies, which do not include every IRCC update)'
-                : 'one point per month'}
-              . Oldest on the left.
+              {t(
+                prTrend.resolution === 'year'
+                  ? 'stats.prCard.trendNoteYear'
+                  : 'stats.prCard.trendNoteMonth'
+              )}
             </Text>
             <ColumnChart items={prTrend.chart} accessibilityLabel={prTrend.chartLabel} />
             <Text className="mt-2 text-sm leading-5 text-text-secondary">{prTrend.sentence}</Text>
@@ -399,15 +438,12 @@ export default function StatisticsScreen() {
               className="mt-1 py-1">
               <Text className="text-xs font-medium text-maple-red">
                 {showAllPrCard
-                  ? 'Hide the list of updates'
-                  : `Show recent updates as a list (${prTrend.rows.length})`}
+                  ? t('stats.hideList')
+                  : t('stats.prCard.showList', { count: prTrend.rows.length })}
               </Text>
             </TouchableOpacity>
             {showAllPrCard && (
-              <BarList
-                items={prTrend.rows}
-                accessibilityLabel="IRCC's published processing time for new PR cards, by update, newest first"
-              />
+              <BarList items={prTrend.rows} accessibilityLabel={t('stats.prCard.list.a11y')} />
             )}
             {!!prTrend.sourceNote && (
               <Text className="mt-1 text-xs leading-4 text-text-tertiary">
@@ -418,13 +454,11 @@ export default function StatisticsScreen() {
         )}
 
         <TouchableOpacity
-          onPress={() => Linking.openURL(OFFICIAL_SOURCES[0].url)}
+          onPress={() => Linking.openURL(officialSources()[0].url)}
           accessibilityRole="link"
           hitSlop={8}
           className="mt-2 py-1">
-          <Text className="text-xs font-medium text-maple-red">
-            Source: Government of Canada, IRCC processing times
-          </Text>
+          <Text className="text-xs font-medium text-maple-red">{t('stats.source')}</Text>
         </TouchableOpacity>
       </ThemedCard>
     );
@@ -434,10 +468,10 @@ export default function StatisticsScreen() {
     const header = (
       <>
         <Text className="text-xs font-semibold uppercase text-text-tertiary">
-          Reported by app users
+          {t('community.eyebrow')}
         </Text>
         <Text className="mb-1 text-base font-bold text-text-primary" accessibilityRole="header">
-          How long each step took
+          {t('community.title')}
         </Text>
       </>
     );
@@ -448,14 +482,13 @@ export default function StatisticsScreen() {
         <ThemedCard className="mb-4">
           {header}
           <Text className="mb-4 mt-2 text-sm leading-5 text-text-secondary">
-            Add your program in your application details to see how long each step took for other
-            app users in the same program.
+            {t('community.needProgram')}
           </Text>
           <TouchableOpacity
             onPress={openProfile}
             accessibilityRole="button"
             className="min-h-[44px] items-center justify-center self-start rounded-full bg-maple-red px-5">
-            <Text className="text-sm font-semibold text-white">Add my program</Text>
+            <Text className="text-sm font-semibold text-white">{t('community.addProgram')}</Text>
           </TouchableOpacity>
         </ThemedCard>
       );
@@ -466,7 +499,7 @@ export default function StatisticsScreen() {
     const rows = stats.filter(
       (stat) => stat.transition_type === transition && stat.count >= MIN_SAMPLE
     );
-    const label = TRANSITIONS.find((t) => t.value === transition)?.label ?? transition;
+    const label = transitionLabel(transition);
     const prCardStep = findOfficialStep(officialSteps);
     const prCardText = prCardStep ? officialStepSentence(prCardStep) : null;
     const pooled = quarters.find((q) => q.transition_type === transition);
@@ -483,13 +516,18 @@ export default function StatisticsScreen() {
         key: `${stat.transition_type}-${stat.start_month}`,
         label: formatMonthYear(stat.start_month),
         value: stat.median_days,
-        valueText: `${Math.round(stat.median_days)} days`,
+        valueText: daysText(Math.round(stat.median_days)),
         rangeStart: range?.start,
         rangeEnd: range?.end,
         detail: [
-          range ? `Half took ${Math.round(range.start)}–${Math.round(range.end)} days` : null,
-          `${stat.count} reports`,
-          stat.waiting_count > 0 ? `${stat.waiting_count} still waiting` : null,
+          range
+            ? t('community.halfTook', {
+                p25: Math.round(range.start),
+                p75: Math.round(range.end),
+              })
+            : null,
+          tp('community.reports', stat.count),
+          stat.waiting_count > 0 ? tp('community.stillWaiting', stat.waiting_count) : null,
         ]
           .filter(Boolean)
           .join(' · '),
@@ -502,7 +540,7 @@ export default function StatisticsScreen() {
         <Text className="mb-3 text-sm text-text-secondary">{programLabel}</Text>
 
         <View className="mb-3 flex-row flex-wrap" accessibilityRole="radiogroup">
-          {TRANSITIONS.map((option) => {
+          {transitionOptions().map((option) => {
             const selected = option.value === transition;
             return (
               <TouchableOpacity
@@ -526,12 +564,12 @@ export default function StatisticsScreen() {
           <View
             className="mb-3 rounded-lg bg-snow-white p-3"
             accessible
-            accessibilityLabel={`${pooledSummary.headline}. ${pooledSummary.detail} Reported by app users, not an official figure.`}>
+            accessibilityLabel={`${pooledSummary.headline}. ${pooledSummary.detail} ${t('community.notOfficial')}`}>
             <Text className="text-sm font-semibold text-text-primary">
               {pooledSummary.headline}
             </Text>
             <Text className="mt-1 text-xs leading-4 text-text-tertiary">
-              {pooledSummary.detail} Reported by app users, not an official figure.
+              {pooledSummary.detail} {t('community.notOfficial')}
             </Text>
           </View>
         )}
@@ -540,20 +578,23 @@ export default function StatisticsScreen() {
           <View className="items-center py-6">
             {pooled ? (
               <Text className="px-2 text-center text-sm leading-5 text-text-secondary">
-                No single month has {MIN_SAMPLE} finished reports from {programInSentence} users
-                yet, so only the combined figure for{' '}
-                {quarterLabel(pooled.from_month, pooled.to_month)} is shown. Keeping your timeline
-                up to date helps.
+                {t('community.onlyPooled', {
+                  min: MIN_SAMPLE,
+                  program: programInSentence,
+                  period: quarterLabel(pooled.from_month, pooled.to_month),
+                })}
               </Text>
             ) : (
               <>
                 <Text className="mb-1 text-base font-semibold text-text-primary">
-                  Not enough reports yet
+                  {t('community.notEnough.title')}
                 </Text>
                 <Text className="px-2 text-center text-sm leading-5 text-text-secondary">
-                  {label} times appear once at least {MIN_SAMPLE} {programInSentence} users who
-                  started this step in the same month or quarter have reported finishing it. Keeping
-                  your timeline up to date helps.
+                  {t('community.notEnough.body', {
+                    step: label,
+                    min: MIN_SAMPLE,
+                    program: programInSentence,
+                  })}
                 </Text>
               </>
             )}
@@ -564,25 +605,26 @@ export default function StatisticsScreen() {
             )}
             {!pooled && (
               <Text className="mt-3 px-2 text-center text-xs leading-4 text-text-tertiary">
-                {COMMUNITY_DATA_NOTICE}
+                {communityDataNotice()}
               </Text>
             )}
           </View>
         ) : (
           <>
             <Text className="mb-2 text-xs leading-4 text-text-tertiary">
-              Median days for {label}, by the month the step started.
-              {hasRanges
-                ? ' The darker band is the middle half of reports (shown from 10 reports).'
-                : ' The middle half of reports is shown once a month has 10 reports.'}
+              {t(hasRanges ? 'community.median.ranges' : 'community.median.noRanges', {
+                step: label,
+              })}
             </Text>
             <BarList
               items={items}
-              accessibilityLabel={`Median days for ${label}, ${programLabel}, by the month the step started`}
+              accessibilityLabel={t('community.median.a11y', {
+                step: label,
+                program: programLabel,
+              })}
             />
             <Text className="mt-3 text-xs leading-4 text-text-tertiary">
-              Recent months only count people who have already finished, so they can look faster
-              than they will turn out. {COMMUNITY_DATA_NOTICE}
+              {t('community.recentNote')} {communityDataNotice()}
             </Text>
           </>
         )}
@@ -595,7 +637,7 @@ export default function StatisticsScreen() {
       <ScreenContent>
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#D10024" />
-          <Text className="mt-4 text-text-secondary">Loading statistics...</Text>
+          <Text className="mt-4 text-text-secondary">{t('stats.loading')}</Text>
         </View>
       </ScreenContent>
     );
@@ -620,22 +662,22 @@ export default function StatisticsScreen() {
         <DevMockToggle />
 
         <Text className="mb-4 text-2xl font-bold text-text-primary" accessibilityRole="header">
-          Statistics
+          {t('stats.title')}
         </Text>
 
         {error ? (
           <ThemedCard className="mb-4 items-center py-8">
             <Text className="mb-1 text-base font-semibold text-text-primary">
-              Couldn&apos;t load statistics
+              {t('stats.loadFailed')}
             </Text>
             <Text className="mb-4 text-center text-sm text-text-secondary">
-              Check your connection and try again.
+              {t('common.checkConnection')}
             </Text>
             <TouchableOpacity
               onPress={load}
               accessibilityRole="button"
               className="min-h-[44px] justify-center rounded-full bg-maple-red px-5">
-              <Text className="font-medium text-white">Try again</Text>
+              <Text className="font-medium text-white">{t('common.tryAgain')}</Text>
             </TouchableOpacity>
           </ThemedCard>
         ) : (

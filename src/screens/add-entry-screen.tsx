@@ -23,7 +23,9 @@ import { ThemedInput } from '../components/themed-input';
 import { ApiError } from '../lib/api';
 import { logger } from '../lib/logger';
 import { timelineService } from '../services/timeline-service';
-import { getMilestoneName } from '../constants/milestone-utils';
+import { getMilestoneDescription, getMilestoneName } from '../constants/milestone-utils';
+import { getLanguage, localeTag, t } from '../i18n';
+import { useLanguage } from '../i18n/language';
 import { DuplicateEntryError, EntryType, RootStackParamList, TimelineEntry } from '../types';
 import {
   formatDateOnly,
@@ -48,105 +50,78 @@ interface AddEntryScreenProps {
 }
 
 /**
- * Entry type options and display information
+ * Entry type options: icon and colour (names and descriptions come from
+ * getMilestoneName / getMilestoneDescription, in the app's language)
  */
 const ENTRY_TYPE_OPTIONS: {
   value: EntryType;
-  label: string;
   icon: string;
   color: string;
-  description: string;
 }[] = [
   {
     value: 'submission',
-    label: 'Submission',
     icon: 'paper-plane-outline',
     color: 'bg-purple-500',
-    description: 'Application submission date',
   },
   {
     value: 'aor',
-    label: 'AOR',
     icon: 'document-text-outline',
     color: 'bg-maple-red',
-    description: 'Acknowledgement of Receipt',
   },
   {
     value: 'biometrics_request',
-    label: 'Biometrics Request',
     icon: 'finger-print-outline',
     color: 'bg-teal-500',
-    description: 'Biometrics request received',
   },
   {
     value: 'biometrics_complete',
-    label: 'Biometrics Complete',
     icon: 'checkmark-circle-outline',
     color: 'bg-teal-600',
-    description: 'Biometrics appointment completed',
   },
   {
     value: 'medicals_request',
-    label: 'Medicals Request',
     icon: 'medical-outline',
     color: 'bg-blue-500',
-    description: 'Medical examination request',
   },
   {
     value: 'medicals_complete',
-    label: 'Medicals Complete',
     icon: 'medkit-outline',
     color: 'bg-blue-600',
-    description: 'Medical examination passed',
   },
   {
     value: 'background_start',
-    label: 'Background Check',
     icon: 'shield-outline',
     color: 'bg-yellow-500',
-    description: 'Background check started',
   },
   {
     value: 'background_complete',
-    label: 'Background Cleared',
     icon: 'shield-checkmark-outline',
     color: 'bg-yellow-600',
-    description: 'Background check completed',
   },
   {
     value: 'additional_docs',
-    label: 'Additional Docs',
     icon: 'folder-open-outline',
     color: 'bg-orange-500',
-    description: 'Additional documents submitted',
   },
   {
     value: 'p1',
-    label: 'P1',
     icon: 'person-outline',
     color: 'bg-hope-red',
-    description: 'First PR portal email: confirm you are in Canada',
   },
   {
     value: 'p2',
-    label: 'P2',
     icon: 'people-outline',
     color: 'bg-hope-red',
-    description: 'Second PR portal email: upload photo and address',
   },
   {
     value: 'ecopr',
-    label: 'eCOPR',
     icon: 'mail-outline',
     color: 'bg-success',
-    description: 'Electronic Confirmation of PR',
   },
   {
     value: 'pr_card',
-    label: 'PR card',
     icon: 'card-outline',
     color: 'bg-waiting',
-    description: 'Permanent Resident Card received',
   },
 ];
 
@@ -181,6 +156,7 @@ const ORDERED_PAIRS: [EntryType, EntryType][] = [
  * Enhanced with animations and improved UI
  */
 export default function AddEntryScreen({ route }: AddEntryScreenProps) {
+  useLanguage();
   const {
     entryType: initialEntryType,
     entryId,
@@ -238,7 +214,7 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
     // Edit mode needs the entry from the previous screen
     if (isEditing && !existingEntry) {
       logger.warn('Entry not found in existingEntries', { entryId });
-      Alert.alert('Error', 'Could not find the entry to edit');
+      Alert.alert(t('common.error'), t('entry.error.notFound'));
       navigation.goBack();
     }
     // Runs once; the animation refs are stable for the screen's life
@@ -306,13 +282,21 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
       if (type === later) {
         const earlierDay = dayOf(earlier);
         if (earlierDay && day < earlierDay) {
-          return `${getMilestoneName(later)} cannot be before ${getMilestoneName(earlier)} (${formatDisplayDate(earlierDay)}).`;
+          return t('entry.order.before', {
+            later: getMilestoneName(later),
+            earlier: getMilestoneName(earlier),
+            date: formatDisplayDate(earlierDay),
+          });
         }
       }
       if (type === earlier) {
         const laterDay = dayOf(later);
         if (laterDay && day > laterDay) {
-          return `${getMilestoneName(earlier)} cannot be after ${getMilestoneName(later)} (${formatDisplayDate(laterDay)}).`;
+          return t('entry.order.after', {
+            earlier: getMilestoneName(earlier),
+            later: getMilestoneName(later),
+            date: formatDisplayDate(laterDay),
+          });
         }
       }
     }
@@ -345,8 +329,8 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
     } catch (error) {
       if (error instanceof DuplicateEntryError) {
         Alert.alert(
-          'Milestone already recorded',
-          `You already have a ${getMilestoneName(entryType)} entry. Edit that entry instead.`
+          t('entry.duplicate.title'),
+          t('entry.duplicate.useExisting', { milestone: getMilestoneName(entryType) })
         );
         return;
       }
@@ -355,7 +339,7 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
         return;
       }
       logger.error('Error submitting entry', { error });
-      Alert.alert('Error', 'There was a problem saving your entry. Please try again.');
+      Alert.alert(t('common.error'), t('entry.saveFailed'));
     } finally {
       savingRef.current = false;
       setSubmitting(false);
@@ -368,24 +352,24 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
   const handleSubmit = () => {
     const parsedDate = parseDate(dateText);
     if (!parsedDate) {
-      Alert.alert('Invalid Date', 'Please enter a valid date in YYYY-MM-DD format');
+      Alert.alert(t('entry.invalidDate.title'), t('entry.invalidDate.message'));
       return;
     }
 
     // Compare calendar days as strings; YYYY-MM-DD sorts chronologically
     if (dateText > todayDateOnly()) {
-      Alert.alert('Future Date', 'The date cannot be in the future');
+      Alert.alert(t('entry.future.title'), t('entry.future.message'));
       return;
     }
 
     if (dateText < '2015-01-01') {
-      Alert.alert('Invalid Date', 'Please check the year of this date');
+      Alert.alert(t('entry.invalidDate.title'), t('entry.year.message'));
       return;
     }
 
     const orderProblem = getOrderProblem(entryType, dateText);
     if (orderProblem) {
-      Alert.alert('Check the date', orderProblem);
+      Alert.alert(t('entry.order.title'), orderProblem);
       return;
     }
 
@@ -393,17 +377,20 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
     if (duplicate) {
       if (isEditing) {
         Alert.alert(
-          'Milestone already recorded',
-          `You already have a ${getMilestoneName(entryType)} entry. Edit or delete that one first.`
+          t('entry.duplicate.title'),
+          t('entry.duplicate.editOrDelete', { milestone: getMilestoneName(entryType) })
         );
         return;
       }
       Alert.alert(
-        'Replace existing entry?',
-        `You already recorded ${getMilestoneName(entryType)} on ${formatDisplayDate(duplicate.entry_date)}. Replace its date and notes?`,
+        t('entry.replace.title'),
+        t('entry.replace.message', {
+          milestone: getMilestoneName(entryType),
+          date: formatDisplayDate(duplicate.entry_date),
+        }),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Replace', style: 'destructive', onPress: () => save(true) },
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('entry.replace.button'), style: 'destructive', onPress: () => save(true) },
         ]
       );
       return;
@@ -418,12 +405,12 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
   const handleDelete = () => {
     if (!entryId) return;
     Alert.alert(
-      'Delete entry?',
-      `This removes your ${getMilestoneName(entryType)} entry. This cannot be undone.`,
+      t('entry.delete.title'),
+      t('entry.delete.message', { milestone: getMilestoneName(entryType) }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: async () => {
             try {
@@ -432,7 +419,7 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
               navigation.goBack();
             } catch (error) {
               logger.error('Error deleting entry', { error });
-              Alert.alert('Error', 'There was a problem deleting your entry. Please try again.');
+              Alert.alert(t('common.error'), t('entry.deleteFailed'));
             } finally {
               setSubmitting(false);
             }
@@ -451,8 +438,8 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
         }}
         className="flex-1 py-6">
         <SectionHeader
-          title={isEditing ? 'Edit Timeline Entry' : 'Add Timeline Entry'}
-          description="Record your PR journey milestones"
+          title={t(isEditing ? 'entry.title.edit' : 'entry.title.add')}
+          description={t('entry.subtitle')}
           size="lg"
           className="mb-6"
         />
@@ -460,11 +447,11 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
         <ThemedCard className="mb-6">
           {/* Entry Type Selection */}
           <View className="mb-4">
-            <Text className="mb-2 text-sm font-medium text-text-primary">Milestone Type</Text>
+            <Text className="mb-2 text-sm font-medium text-text-primary">{t('entry.type')}</Text>
             <TouchableOpacity
               onPress={() => setShowEntryTypeSelection(!showEntryTypeSelection)}
               accessibilityRole="button"
-              accessibilityLabel="Milestone type"
+              accessibilityLabel={t('entry.typeA11y')}
               accessibilityState={{ expanded: showEntryTypeSelection }}
               className="flex-row items-center justify-between rounded-lg border border-frost bg-pure-white p-3">
               <View className="flex-1 flex-row items-center">
@@ -478,10 +465,10 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
                 </View>
                 <View className="flex-1">
                   <Text className="text-base font-medium text-text-primary">
-                    {ENTRY_TYPE_OPTIONS.find((opt) => opt.value === entryType)?.label}
+                    {getMilestoneName(entryType)}
                   </Text>
                   <Text className="text-sm text-text-secondary">
-                    {ENTRY_TYPE_OPTIONS.find((opt) => opt.value === entryType)?.description}
+                    {getMilestoneDescription(entryType)}
                   </Text>
                 </View>
               </View>
@@ -510,9 +497,11 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
                     </View>
                     <View className="flex-1">
                       <Text className="text-base font-medium text-text-primary">
-                        {option.label}
+                        {getMilestoneName(option.value)}
                       </Text>
-                      <Text className="text-sm text-text-secondary">{option.description}</Text>
+                      <Text className="text-sm text-text-secondary">
+                        {getMilestoneDescription(option.value)}
+                      </Text>
                     </View>
                   </TouchableOpacity>
                 ))}
@@ -522,16 +511,16 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
 
           {/* Date Input */}
           <View className="mb-4">
-            <Text className="mb-2 text-sm font-medium text-text-primary">Date Received</Text>
+            <Text className="mb-2 text-sm font-medium text-text-primary">{t('entry.date')}</Text>
             <View className="flex-row items-center">
               <View className="flex-1">
                 <DateInput
                   onChangeText={handleDateTextChange}
                   value={dateText}
-                  placeholder="YYYY-MM-DD"
+                  placeholder={t('common.datePlaceholder')}
                   placeholderTextColor="#6C757D"
                   keyboardType="numeric"
-                  accessibilityLabel="Date received, year month day"
+                  accessibilityLabel={t('entry.dateA11y')}
                   className="rounded-lg border border-frost bg-pure-white px-4 text-base text-text-primary"
                   style={{
                     backgroundColor: '#FFFFFF',
@@ -548,7 +537,7 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
               <TouchableOpacity
                 onPress={handleCalendarPress}
                 accessibilityRole="button"
-                accessibilityLabel="Choose date from calendar"
+                accessibilityLabel={t('entry.calendarA11y')}
                 className="ml-2 rounded-lg border border-frost bg-pure-white"
                 style={{
                   height: 56, // Match the input height
@@ -563,11 +552,11 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
 
           {/* Notes Input */}
           <ThemedInput
-            label="Notes (Optional)"
+            label={t('entry.notes')}
             value={notes}
             onChangeText={setNotes}
             maxLength={MAX_NOTES_LENGTH}
-            placeholder="Add any additional details..."
+            placeholder={t('entry.notesPlaceholder')}
             multiline
             numberOfLines={4}
             className="h-24"
@@ -581,18 +570,18 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
               onPress={handleDelete}
               disabled={submitting}
               accessibilityRole="button"
-              accessibilityLabel="Delete this entry"
+              accessibilityLabel={t('entry.deleteA11y')}
               hitSlop={8}
               className="mr-auto flex-row items-center px-2 py-3">
               <Ionicons name="trash-outline" size={18} color="#B91C1C" />
-              <Text className="ml-1 text-sm font-medium text-[#B91C1C]">Delete</Text>
+              <Text className="ml-1 text-sm font-medium text-[#B91C1C]">{t('common.delete')}</Text>
             </TouchableOpacity>
           )}
           <ThemedButton variant="secondary" onPress={() => navigation.goBack()}>
-            Cancel
+            {t('common.cancel')}
           </ThemedButton>
           <ThemedButton variant="primary" onPress={handleSubmit} loading={submitting}>
-            {isEditing ? 'Save Changes' : 'Add Entry'}
+            {t(isEditing ? 'entry.save' : 'entry.add')}
           </ThemedButton>
         </View>
 
@@ -611,11 +600,11 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
                       variant="secondary"
                       size="sm"
                       onPress={() => setShowDatePicker(false)}>
-                      Cancel
+                      {t('common.cancel')}
                     </ThemedButton>
-                    <Text className="text-lg font-medium">Select Date</Text>
+                    <Text className="text-lg font-medium">{t('entry.picker.title')}</Text>
                     <ThemedButton variant="primary" size="sm" onPress={confirmPickerDate}>
-                      Done
+                      {t('common.done')}
                     </ThemedButton>
                   </View>
 
@@ -627,6 +616,8 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
                     textColor="#D10024"
                     accentColor="#D10024"
                     maximumDate={new Date()}
+                    // Month names in the app's language (iOS; Android's dialog follows the device)
+                    locale={localeTag(getLanguage())}
                   />
                 </View>
               </View>

@@ -177,7 +177,7 @@ describe('isIrccFirstFigure', () => {
       "In May 2026 (IRCC's first update to include April 2026), IRCC estimated 6 months left for applications received in April 2026."
     );
     expect(homeTrendLine(history, '2026-04-01', 'cec')).toBe(
-      "IRCC's first estimate for this month (May 2026): 6 months left."
+      "For applications received in April 2026, IRCC's first estimate (published in May 2026) said: 6 months left."
     );
   });
 
@@ -201,10 +201,25 @@ describe('isIrccFirstFigure', () => {
 describe('homeTrendLine', () => {
   it('shows the earliest stored estimate once IRCC has updated it, without calling it the first', () => {
     expect(homeTrendLine(cec, '2026-04-01')).toBe(
-      'The earliest IRCC update stored here (May 2026), for this month: 6 months left.'
+      'For applications received in April 2026, the earliest IRCC update stored here (published in May 2026) said: 6 months left.'
     );
     expect(homeTrendLine([cec[7]], '2026-04-01')).toBeNull();
     expect(homeTrendLine(cec, null)).toBeNull();
+  });
+
+  it('names the application month and the month IRCC published the figure; "first" only when it is', () => {
+    const blank = { ...cec[0], snapshot_id: 99, source_last_updated: '2026-04-07' };
+    const history = [
+      { ...blank, status: null, months_left: null, people_ahead: null, raw_text: null },
+      ...cec,
+    ];
+    // A renamed IRCC key: never called the first, even with an empty update before it
+    expect(homeTrendLine(history, '2026-04-01', 'caregiver')).toBe(
+      'For applications received in April 2026, the earliest IRCC update stored here (published in May 2026) said: 6 months left.'
+    );
+    expect(homeTrendLine(history, '2026-04-01', 'cec', 'fr')).toBe(
+      'Pour les demandes reçues en avril 2026, la première estimation d’IRCC (publiée en mai 2026) indiquait\u00a0: 6\u00a0mois restants.'
+    );
   });
 });
 

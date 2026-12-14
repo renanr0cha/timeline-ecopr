@@ -29,6 +29,12 @@ const REQUEST_TIMEOUT_MS = 15_000;
 export interface SessionUser {
   id: string;
   email: string;
+  /**
+   * Whether the user has confirmed their email address. Missing in sessions
+   * saved by older versions and from servers that predate email confirmation
+   * (then unknown, see lib/email-verification).
+   */
+  email_verified?: boolean;
 }
 
 export interface Session {
@@ -42,12 +48,15 @@ export class ApiError extends Error {
   code: string;
   /** HTTP status, or 0 when the request never got a response */
   status: number;
+  /** Seconds from the Retry-After header of a 429, when the server sent one */
+  retryAfter?: number;
 
-  constructor(code: string, message: string, status: number) {
+  constructor(code: string, message: string, status: number, retryAfter?: number) {
     super(message);
     this.name = 'ApiError';
     this.code = code;
     this.status = status;
+    if (retryAfter !== undefined) this.retryAfter = retryAfter;
     Object.setPrototypeOf(this, ApiError.prototype);
   }
 }
@@ -79,9 +88,12 @@ function queued<T>(operation: () => Promise<T>): Promise<T> {
 /** The parsed session, or null if the stored value is not a valid session. */
 function parseSession(token: unknown, user: unknown): Session | null {
   if (typeof token !== 'string' || !token || !user || typeof user !== 'object') return null;
-  const { id, email } = user as Partial<SessionUser>;
+  const { id, email, email_verified } = user as Partial<SessionUser>;
   if (typeof id !== 'string' || typeof email !== 'string') return null;
-  return { token, user: { id, email } };
+  return {
+    token,
+    user: typeof email_verified === 'boolean' ? { id, email, email_verified } : { id, email },
+  };
 }
 
 /**
@@ -306,6 +318,7 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
       }
     }
   } catch {
+    // The message is for logs; screens show describeApiError(error), by code
     throw new ApiError(
       'network_error',
       'Could not reach the server. Check your connection and try again.',
@@ -323,10 +336,12 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
     if (response.status === 401 && sentToken && currentSession?.token === sentToken) {
       await sessionStore.clear();
     }
+    const retryAfter = Number(response.headers?.get?.('Retry-After') ?? NaN);
     throw new ApiError(
       payload?.error?.code ?? 'internal_error',
       payload?.error?.message ?? 'Something went wrong. Please try again.',
-      response.status
+      response.status,
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined
     );
   }
 

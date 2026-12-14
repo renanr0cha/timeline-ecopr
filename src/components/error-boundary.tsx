@@ -1,6 +1,8 @@
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 
+import { t } from '../i18n';
+import { reportRenderError } from '../lib/crash-reporting';
 import { logger } from '../lib/logger';
 
 interface ErrorBoundaryProps {
@@ -22,8 +24,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error) {
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
     logger.error('Unhandled render error', { error });
+    // Errors caught here never reach the global handler, so report them directly
+    reportRenderError(error, info.componentStack);
   }
 
   render() {
@@ -31,15 +35,13 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
     return (
       <View className="flex-1 items-center justify-center bg-white p-6">
-        <Text className="mb-2 text-lg font-bold text-gray-900">Something went wrong</Text>
-        <Text className="mb-6 text-center text-sm text-gray-600">
-          The app ran into an unexpected problem. Your saved timeline is not affected.
-        </Text>
+        <Text className="mb-2 text-lg font-bold text-gray-900">{t('errorBoundary.title')}</Text>
+        <Text className="mb-6 text-center text-sm text-gray-600">{t('errorBoundary.body')}</Text>
         <TouchableOpacity
           onPress={() => this.setState({ hasError: false })}
           accessibilityRole="button"
           className="rounded-full bg-maple-red px-6 py-3">
-          <Text className="font-medium text-white">Try again</Text>
+          <Text className="font-medium text-white">{t('common.tryAgain')}</Text>
         </TouchableOpacity>
       </View>
     );

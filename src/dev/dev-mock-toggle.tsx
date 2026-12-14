@@ -57,7 +57,8 @@ export function DevMockSignInImpl() {
         mockMode.set(true);
         sessionStore.setTransient({
           token: 'dev-mock-session',
-          user: { id: 'mock-user-id', email: 'mock.user@example.test' },
+          // Treated as confirmed: no email confirmation prompts in mock mode
+          user: { id: 'mock-user-id', email: 'mock.user@example.test', email_verified: true },
         });
       }}
       accessibilityRole="button"
