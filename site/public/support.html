@@ -9,6 +9,9 @@
   <meta name="theme-color" content="#D10024">
   <link rel="icon" href="/favicon.png" type="image/png">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="alternate" hreflang="en" href="https://prcanada.northedge.app/support">
+  <link rel="alternate" hreflang="fr" href="https://prcanada.northedge.app/fr/support">
+  <link rel="alternate" hreflang="x-default" href="https://prcanada.northedge.app/support">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -20,6 +23,7 @@
           <li><a href="/privacy">Privacy</a></li>
           <li><a href="/delete-account">Delete account</a></li>
           <li><a href="/support" aria-current="page">Support</a></li>
+          <li class="lang-switch"><a href="/fr/support" lang="fr" hreflang="fr">Français</a></li>
         </ul>
       </nav>
     </div>
@@ -48,13 +52,16 @@
       <dd>Check that you have chosen your program and entered the date IRCC received your application in <span class="ui">Application details</span>. IRCC does not publish estimates for every program or every month.</dd>
 
       <dt>How do community statistics work?</dt>
-      <dd>They show how many days the steps from AOR to P2, P2 to eCOPR and eCOPR to PR card took for app users who chose to share their dates, grouped by the month each step started, for your own program only (add your program in <span class="ui">Application details</span> to see them). Only combined figures are shown: a month appears only when at least 5 people have completed that step, with the median number of days, and the middle half of the range only from 10 people. When single months are too small, the app may show one combined figure for a calendar quarter (for example July to September), under the same rules. Accounts less than 7 days old are not counted, and notes are never used. The figures are self-reported by users and may not match your situation. Full details are in the <a href="/privacy#community">privacy policy</a>.</dd>
+      <dd>They show how many days the steps from AOR to P2, P2 to eCOPR and eCOPR to PR card took for app users who chose to share their dates, grouped by the month each step started, for your own program only (add your program in <span class="ui">Application details</span> to see them). Only combined figures are shown: a month appears only when at least 5 people have completed that step, with the median number of days, and the middle half of the range only from 10 people. When single months are too small, the app may show one combined figure for a calendar quarter (for example July to September), under the same rules. Accounts less than 7 days old and accounts without a confirmed email are not counted, and notes are never used. The figures are self-reported by users and may not match your situation. Full details are in the <a href="/privacy#community">privacy policy</a>.</dd>
 
       <dt>How do I stop sharing my dates in community statistics?</dt>
       <dd>Go to <span class="ui">Settings</span> → <span class="ui">Application details</span>, choose <span class="ui">No, keep them out</span> under <span class="ui">Community statistics</span> and tap <span class="ui">Save</span>. Your dates stop being counted straight away. You can still see the statistics.</dd>
 
       <dt>I forgot my password.</dt>
       <dd>On the sign-in screen, tap <span class="ui">Forgot password?</span> and enter your email. If an account exists, we send a 6-digit code that is valid for 15 minutes. Check your spam folder if it does not arrive.</dd>
+
+      <dt>I did not get the confirmation email.</dt>
+      <dd>Check your spam or junk folder first. Then, in the app, go to <span class="ui">Settings</span> → <span class="ui">Confirm your email</span> and tap <span class="ui">Send a new code</span> (you can ask for a new code once a minute). Each code lasts 15 minutes, and a new code replaces the previous one, so use the latest email. Confirming is optional for using the app, but only accounts with a confirmed email are counted in community statistics.</dd>
 
       <dt>How do I delete my account?</dt>
       <dd>In <span class="ui">Settings</span>, tap <span class="ui">Delete account and data</span>. See <a href="/delete-account">Delete your account</a> for the full steps and how to ask by email.</dd>
@@ -67,7 +74,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <p>PR Timeline is not affiliated with IRCC or the Government of Canada.</p>
-      <p>Published by Northedge. Contact: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
+      <p>Published by Renan Rocha, operating as Northedge. Contact: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
     </div>
   </footer>
 </body>

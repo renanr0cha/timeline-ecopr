@@ -9,6 +9,9 @@
   <meta name="theme-color" content="#D10024">
   <link rel="icon" href="/favicon.png" type="image/png">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="alternate" hreflang="en" href="https://prcanada.northedge.app/privacy">
+  <link rel="alternate" hreflang="fr" href="https://prcanada.northedge.app/fr/privacy">
+  <link rel="alternate" hreflang="x-default" href="https://prcanada.northedge.app/privacy">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -20,6 +23,7 @@
           <li><a href="/privacy" aria-current="page">Privacy</a></li>
           <li><a href="/delete-account">Delete account</a></li>
           <li><a href="/support">Support</a></li>
+          <li class="lang-switch"><a href="/fr/privacy" lang="fr" hreflang="fr">Français</a></li>
         </ul>
       </nav>
     </div>
@@ -27,9 +31,9 @@
 
   <main id="main" class="wrap">
     <h1>Privacy policy</h1>
-    <p class="meta">Effective <time datetime="2026-12-13">13 December 2026</time></p>
+    <p class="meta">Effective <time datetime="2026-12-14">14 December 2026</time></p>
 
-    <p>This policy explains what the PR Timeline app and its server do with your information. PR Timeline is published by Northedge (“we”, “us”). It applies to the PR Timeline mobile app, its server, and this website.</p>
+    <p>This policy explains what the PR Timeline app and its server do with your information. PR Timeline is published by Renan Rocha, a sole proprietor in Canada operating as Northedge (“we”, “us”). It applies to the PR Timeline mobile app, its server, and this website.</p>
 
     <div class="note">
       <p><strong>In short</strong></p>
@@ -66,9 +70,10 @@
 
     <h3>Your account</h3>
     <ul>
-      <li><strong>Email address.</strong> Used to sign in and to send you password reset codes.</li>
+      <li><strong>Email address.</strong> Used to sign in, to confirm that the address is yours, and to send you password reset codes.</li>
       <li><strong>Password.</strong> We never store your password itself. The server stores only a one-way hash made with scrypt, a standard password-hashing method. We cannot read your password from it.</li>
       <li><strong>The date your account was created.</strong></li>
+      <li><strong>Whether your email address is confirmed,</strong> and when you confirmed it.</li>
     </ul>
 
     <h3>Your application details</h3>
@@ -92,17 +97,31 @@
     <h3>Password reset codes</h3>
     <p>If you ask to reset your password, the server emails you a 6-digit code. It stores only a one-way hash of the code, its expiry time and the number of wrong attempts. It also records the time each code was issued, to limit how many codes can be sent to one account.</p>
 
+    <h3 id="email-confirmation">Email confirmation codes</h3>
+    <p>When you create an account, and whenever you ask for a new code in the app, the server emails you a 6-digit code to confirm that the address is yours. As for reset codes, it stores only a one-way hash of the code, its expiry time and the number of wrong attempts, and records the time each code was issued, to limit how many codes can be sent to one account. Confirming is not required to use the app, but only accounts with a confirmed email are counted in community statistics (see <a href="#community">section 4</a>). Completing a password reset also confirms your email, because the reset code reached it.</p>
+
     <h3>Technical information</h3>
     <ul>
-      <li><strong>IP address.</strong> For requests to sign up, sign in, sign out or reset a password, the server uses your IP address to limit how many requests one address can make per minute. These counters are kept only in the server's memory. They are not written to the database or to logs, and are removed within a few minutes, or when the server restarts.</li>
+      <li><strong>IP address.</strong> For requests to sign up, sign in, sign out, reset a password or confirm your email, the server uses your IP address to limit how many requests one address can make per minute. These counters are kept only in the server's memory. They are not written to the database or to logs, and are removed within a few minutes, or when the server restarts.</li>
       <li><strong>Failed sign-in counter.</strong> To slow down password guessing, the server counts failed sign-ins per email address. It keeps a one-way hash of the email address, not the address itself, in memory only. The count expires after 15 minutes and is erased when the server restarts.</li>
-      <li><strong>Server logs.</strong> The server writes a line for each request: the method (for example GET), the path, the response status, the duration and a random request ID. It also logs events such as sign-up, sign-in, password reset and account deletion with your account's internal random ID. The server is designed not to log email addresses, passwords, tokens, reset codes, IP addresses, query strings or request contents, so your dates and notes are not in the logs.</li>
+      <li><strong>Language.</strong> When you sign up, ask for a password reset code or ask for a new email confirmation code, the app sends its language (English or French) so that the email is written in that language. The server uses it only to write that email; it does not store it or log it. The language you choose in the app is stored only on your device.</li>
+      <li><strong>Server logs.</strong> The server writes a line for each request: the method (for example GET), the path, the response status, the duration and a random request ID. It also logs events such as sign-up, sign-in, password reset, email confirmation and account deletion with your account's internal random ID. The server is designed not to log email addresses, passwords, tokens, reset or confirmation codes, IP addresses, query strings or request contents, so your dates and notes are not in the logs.</li>
     </ul>
+
+    <!-- Crash reports (Sentry): start -->
+    <h3 id="crash-reports">Crash reports</h3>
+    <p>When the app crashes or hits an error, it sends a technical report to Sentry (Functional Software, Inc.), a service provider that may process it outside Canada. The report contains the error message, the stack trace (where in the app's code the error happened), the app version (and, if the app is running an update downloaded from Expo, that update's ID, channel and runtime version), your device model, the operating system version and the time. Before sending, the app filters the report on your device to remove email addresses, dates, codes, sign-in tokens and text you typed or that was on screen: it does not record the labels or text of what you tap, and it leaves out the contents of requests and the app's own log messages.</p>
+    <p>Some crashes happen in the app's native layer (the parts written in Objective-C, Swift, Java or C++) rather than in its own code. Sentry's own native component reports these the next time you open the app. The record of recent app events in these reports goes through the same filtering on your device, but the native component also adds technical details about your device, such as its memory, its storage, its language and region setting (locale), its time zone and a random identifier for this installation of the app.</p>
+    <p>This filtering is designed to keep your email, your dates, your notes and other text you typed out of crash reports. We use crash reports only to fix bugs. Sentry keeps them for up to 90 days.</p>
+    <!-- Crash reports (Sentry): end -->
+
+    <h3 id="app-updates">App updates</h3>
+    <p>Each time you open the app, it asks Expo's update service (EAS Update, run by 650 Industries, Inc., doing business as Expo, a service provider that may process the request outside Canada) whether a newer version of the app's code is available, and downloads it if there is one. Like any request over the internet, this check exposes your device's IP address to Expo. The app also sends technical details: the app version and runtime version, the platform (iOS or Android), the update channel, the ID of the update it is running, a request for the current update, and a random identifier that the update component creates for this installation of the app (Expo uses it to roll out updates gradually and to count how many devices received an update). No account data is sent: not your email, your dates, your notes or your account ID.</p>
 
     <h2 id="not-collect">2. What we do not collect</h2>
     <ul>
       <li>The app does not ask for any device permissions. It does not access your location, contacts, photos, camera, microphone or files.</li>
-      <li>The app contains no advertising, analytics, crash-reporting or tracking software, and it does not use an advertising identifier.</li>
+      <li>The app contains no advertising, analytics or tracking software, and it does not use an advertising identifier.</li>
       <li>We do not ask for your name, date of birth, nationality, application number or UCI.</li>
     </ul>
 
@@ -111,7 +130,7 @@
       <li><strong>To provide the app:</strong> your account, your timeline and your application details, available on any device where you sign in.</li>
       <li><strong>To show the official estimate:</strong> the server matches your program, region and the month IRCC received your application with IRCC's published processing-time data. The server downloads that data from canada.ca. Nothing about you is sent to IRCC or the Government of Canada.</li>
       <li><strong>For community statistics,</strong> only if you chose <span class="ui">Yes, include my dates</span>. See <a href="#community">section 4</a>.</li>
-      <li><strong>To reset your password:</strong> we email a code only when you ask for one. We do not send newsletters or marketing email.</li>
+      <li><strong>To confirm your email and reset your password:</strong> we email a code when you create an account, when you ask for a new confirmation code, and when you ask to reset your password. We do not send newsletters or marketing email.</li>
       <li><strong>To protect the service:</strong> rate limits and the failed sign-in counter described above.</li>
       <li><strong>To run and fix the service:</strong> server logs.</li>
       <li><strong>To answer you</strong> when you email us.</li>
@@ -128,14 +147,15 @@
       <li><strong>Minimum group size.</strong> A month is shown only when at least 5 people of that program completed that step in that month. A count of people still waiting is shown only when it is 5 or more; otherwise it is shown as 0.</li>
       <li><strong>Calendar quarters combined.</strong> The app can also show one combined figure per step for a whole calendar quarter (for example July to September): the current quarter, or if that is not possible the previous one, never both and never a longer period. Quarters are fixed blocks rather than "the last 3 months", so the group does not shift by a month from one day to the next. The same rules apply: at least 5 people, whole days, the median, and the middle-half range only from 10 people. A quarter is shown only when it cannot be combined with the monthly figures to single out fewer than 5 people: the people in it who are not already in a month shown on its own must be none or at least 5. It only counts people who have already finished the step, so it tends to be shorter than the time the step really takes.</li>
       <li><strong>New accounts.</strong> Accounts less than 7 days old are left out, which makes it harder to distort the figures with fake accounts.</li>
+      <li><strong>Confirmed email.</strong> Only accounts whose email address has been confirmed with a code we emailed (or through a password reset) are counted. If you choose <span class="ui">Yes, include my dates</span> before confirming your email, your dates start to count when you confirm it. This means each fake account would need its own working mailbox.</li>
       <li><strong>Who sees it.</strong> Only signed-in app users. No one sees your individual dates, your email or your account ID.</li>
       <li><strong>Changing your mind or deleting.</strong> The figures are calculated fresh each time someone opens them. When you switch to <span class="ui">No, keep them out</span> or delete your account, your dates stop being counted straight away.</li>
     </ul>
     <p>These rules greatly reduce the risk that anyone can learn your dates, but they do not make it impossible to learn anything. In particular:</p>
     <ul>
       <li>A median (and, in groups of 10 or more, a 25th or 75th percentile) can be exactly the number of days one real person took. It does not say who that person is.</li>
-      <li>Someone who created several fake accounts with made-up dates and kept them for at least 7 days could, in a group of 5, work out the number of days the one real person in that group took.</li>
-      <li>The figures change whenever people add, change or delete dates, change program or change their choice. Someone who saves the figures every day and knows that exactly one person changed in between could learn something about that person.</li>
+      <li>Someone who created several fake accounts with made-up dates, confirmed an email address for each one and kept them for at least 7 days could, in a group of 5, work out the number of days the one real person in that group took. Requiring a confirmed email makes this slower and more work, because every fake account needs a separate mailbox that person can read. Email addresses are easy to create, so it does not make it impossible.</li>
+      <li>The figures change whenever people add, change or delete dates, change program or change their choice, when someone confirms their email address, and when an account reaches 7 days old. Someone who saves the figures every day and knows that exactly one person changed in between could learn something about that person.</li>
     </ul>
     <p>If this concerns you, choose <span class="ui">No, keep them out</span>.</p>
 
@@ -159,8 +179,18 @@
           </tr>
           <tr>
             <td>Google LLC (Gmail)</td>
-            <td>Sends password reset emails. Copies of sent messages can remain in our Google mail account.</td>
-            <td>Your email address and the reset code</td>
+            <td>Sends password reset and email confirmation emails. Copies of sent messages can remain in our Google mail account.</td>
+            <td>Your email address and the code</td>
+          </tr>
+          <tr>
+            <td>Functional Software, Inc. (Sentry)</td>
+            <td>Receives crash and error reports from the app so we can fix bugs (see <a href="#crash-reports">Crash reports</a>). Reports are kept for up to 90 days.</td>
+            <td>Error message, stack trace, app version, device model, OS version and time, filtered on your device to remove emails, dates, codes and text you typed; for native crashes, also technical device details (see <a href="#crash-reports">Crash reports</a>)</td>
+          </tr>
+          <tr>
+            <td>650 Industries, Inc. (Expo)</td>
+            <td>Delivers updates to the app's code (EAS Update): each time you open the app, it checks Expo's update service for a newer version and downloads it if there is one (see <a href="#app-updates">App updates</a>).</td>
+            <td>Your device's IP address, the app version and runtime version, platform, update channel and update IDs, and a random identifier for this installation of the app; no account data</td>
           </tr>
         </tbody>
       </table>
@@ -171,9 +201,9 @@
     <h2 id="security">6. Security</h2>
     <ul>
       <li>The app talks to our server only over HTTPS, so data is encrypted in transit.</li>
-      <li>Passwords are stored only as scrypt hashes. Session tokens and reset codes are stored only as one-way hashes.</li>
+      <li>Passwords are stored only as scrypt hashes. Session tokens, reset codes and email confirmation codes are stored only as one-way hashes.</li>
       <li>Each account can only read and change its own data.</li>
-      <li>Sign-up, sign-in and password reset are rate limited. Reset codes expire after 15 minutes and stop working after 5 wrong attempts.</li>
+      <li>Sign-up, sign-in, password reset and email confirmation are rate limited. Reset and confirmation codes expire after 15 minutes and stop working after 5 wrong attempts.</li>
     </ul>
     <p>Your notes and dates are not end-to-end encrypted: our server can read them so that it can show them to you and calculate statistics. No system is perfectly secure. If we learn of a breach that affects your information, we will tell you and the relevant authorities as the law requires.</p>
 
@@ -188,6 +218,8 @@
           <tr><td>Sign-in sessions</td><td>Expire 90 days after last use, or when you sign out; expired sessions are deleted within a day</td></tr>
           <tr><td>Password reset codes</td><td>Valid for 15 minutes; deleted when used, replaced, or within a day after expiry</td></tr>
           <tr><td>Record of reset codes issued</td><td>24 hours; deleted within a day after that</td></tr>
+          <tr><td>Email confirmation codes</td><td>Valid for 15 minutes; deleted when used, replaced, or within a day after expiry</td></tr>
+          <tr><td>Record of confirmation codes issued</td><td>24 hours; deleted within a day after that</td></tr>
           <tr><td>IP rate-limit counters</td><td>A few minutes, in memory only</td></tr>
           <tr><td>Failed sign-in counter (hashed email)</td><td>Expires after 15 minutes; in memory only, erased when the server restarts</td></tr>
           <tr><td>Server logs</td><td>Kept on the server for a limited time and overwritten automatically as they grow; not included in backups</td></tr>
@@ -203,7 +235,7 @@
       <li><strong>Single entries:</strong> you can edit or delete any timeline entry or note in the app.</li>
       <li><strong>Community statistics:</strong> choose <span class="ui">No, keep them out</span> as described in <a href="#community">section 4</a>.</li>
     </ul>
-    <p>When you delete your account, your email, password hash, sessions, reset codes, application details, timeline entries and notes are deleted from our database immediately. Copies in database backups are removed as those backups expire, within 30 days. Server log lines that contain your internal account ID remain until the logs are overwritten, but they contain no email address or timeline data. Uninstalling the app does not delete your account.</p>
+    <p>When you delete your account, your email, password hash, sessions, reset and confirmation codes, application details, timeline entries and notes are deleted from our database immediately. Copies in database backups are removed as those backups expire, within 30 days. Server log lines that contain your internal account ID remain until the logs are overwritten, but they contain no email address or timeline data. Uninstalling the app does not delete your account.</p>
 
     <h2 id="rights">9. Your rights</h2>
     <p>Depending on where you live, privacy laws give you rights over your personal information. In Canada this includes the <em>Personal Information Protection and Electronic Documents Act</em> (PIPEDA); in the European Union and the United Kingdom, the General Data Protection Regulation (GDPR). Whatever your location, you can ask us to:</p>
@@ -242,7 +274,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <p>PR Timeline is not affiliated with IRCC or the Government of Canada.</p>
-      <p>Published by Northedge. Contact: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
+      <p>Published by Renan Rocha, operating as Northedge. Contact: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
     </div>
   </footer>
 </body>

@@ -116,6 +116,15 @@ body {
   text-decoration-thickness: 2px;
   text-underline-offset: 0.3em;
 }
+/* Link to the same page in the other language (English / Français) */
+.site-nav .lang-switch {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--border);
+}
+.site-nav .lang-switch a {
+  color: var(--text);
+  font-weight: 650;
+}
 
 /* Main content */
 main {

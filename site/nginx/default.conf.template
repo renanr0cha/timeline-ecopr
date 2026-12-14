@@ -6,6 +6,13 @@
 # CONTACT_EMAIL, see the Dockerfile), so nginx variables such as $uri are left
 # alone. CONTACT_EMAIL is checked to be a plain address before this runs.
 
+# Missing pages under /fr get the French "page not found" page, everything else
+# the English one. Both are served with status 404.
+map $uri $not_found_page {
+    ~^/fr(/|$)  /fr/404.html;
+    default     /404.html;
+}
+
 server {
     listen 8080;
     listen [::]:8080;
@@ -41,9 +48,9 @@ server {
     add_header Cross-Origin-Opener-Policy "same-origin" always;
     add_header Strict-Transport-Security "max-age=31536000" always;
 
-    error_page 404 /404.html;
+    error_page 404 $not_found_page;
 
-    # /privacy/ -> /privacy
+    # /privacy/ -> /privacy, /fr/ -> /fr, /fr/privacy/ -> /fr/privacy
     rewrite ^/(.+)/$ /$1 permanent;
 
     location = /healthz {
@@ -54,17 +61,32 @@ server {
     location = / {
         try_files /index.html =404;
     }
+    # French home page. Other French pages (/fr/privacy) are served by the
+    # clean-URL location at the bottom, like the English ones.
+    location = /fr {
+        try_files /fr/index.html =404;
+    }
 
     location = /404.html {
+        internal;
+    }
+    location = /fr/404.html {
         internal;
     }
     location = /404 {
         return 404;
     }
+    location = /fr/404 {
+        return 404;
+    }
 
-    # Old-style links: /privacy.html -> /privacy, /index.html -> /
+    # Old-style links: /privacy.html -> /privacy, /index.html -> /,
+    # /fr/index.html -> /fr, /fr/privacy.html -> /fr/privacy
     location = /index.html {
         return 301 /;
+    }
+    location = /fr/index.html {
+        return 301 /fr;
     }
     location ~ ^/(.+)\.html$ {
         return 301 /$1;
@@ -80,7 +102,7 @@ server {
         try_files $uri =404;
     }
 
-    # Clean URLs: /privacy serves privacy.html
+    # Clean URLs: /privacy serves privacy.html, /fr/privacy serves fr/privacy.html
     location / {
         try_files $uri.html $uri =404;
     }
