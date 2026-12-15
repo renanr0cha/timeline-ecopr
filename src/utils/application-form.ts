@@ -50,6 +50,34 @@ export interface ApplicationFormState {
   statsOptIn: boolean | null;
 }
 
+/**
+ * True when the form differs from what it showed once loaded (the saved
+ * profile, or for a new profile the suggested date): leaving would discard
+ * those changes. The date is compared as typed, ignoring surrounding spaces.
+ */
+export function hasUnsavedChanges(
+  initial: ApplicationFormState | null,
+  current: ApplicationFormState
+): boolean {
+  if (!initial) return false;
+  return (
+    initial.program !== current.program ||
+    initial.region !== current.region ||
+    initial.receivedDate.trim() !== current.receivedDate.trim() ||
+    initial.statsOptIn !== current.statsOptIn
+  );
+}
+
+/**
+ * A gentle note under "Where do you plan to live?" when the answer does not
+ * fit the program: Quebec skilled workers are selected by Quebec to live
+ * there. Only a hint: saving is never blocked (plans change, and IRCC's
+ * figure for this program is the same for both answers).
+ */
+export function regionHint(program: Program | null, region: Region | null): TextKey | null {
+  return program === 'qsw' && region === 'roc' ? 'profile.region.qswHint' : null;
+}
+
 type ApplicationInput = Pick<
   Application,
   'program' | 'region' | 'application_received_date' | 'stats_opt_in'

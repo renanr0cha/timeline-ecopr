@@ -49,7 +49,7 @@ describe('cohortTrend', () => {
     const trend = cohortTrend(cec, '2026-04-01')!;
     expect(trend.firstIsIrccFirst).toBe(false);
     expect(trend.moved).toEqual([
-      'In May 2026 (the earliest IRCC update stored here), IRCC estimated 6 months left for applications received in April 2026.',
+      'In May 2026 (the earliest IRCC update stored here), IRCC estimated about 6 months left for applications received in April 2026.',
       'In December 2026 it estimates about 1 month left.',
       'People ahead: about 60,900 in May 2026, about 11,000 in December 2026.',
     ]);
@@ -70,7 +70,7 @@ describe('cohortTrend', () => {
     expect(identical.repeats).toEqual([
       "IRCC's Jun 8, 2026 update repeats the figures of its May 12, 2026 update.",
     ]);
-    expect(identical.moved[1]).toBe('In June 2026 it estimates the same: 6 months left.');
+    expect(identical.moved[1]).toBe('In June 2026 it estimates the same: about 6 months left.');
   });
 
   it('charts every release oldest first and lists them newest first', () => {
@@ -122,10 +122,11 @@ describe('cohortTrend', () => {
     };
     const trend = cohortTrend(many, '2024-12-01')!;
     expect(trend.monthsChart).toHaveLength(24);
-    expect(trend.monthsChart[3]).toMatchObject({
-      value: null,
-      valueText: 'no estimate (IRCC said it needs more time)',
-    });
+    // Short under the chart; the list row keeps IRCC's reason
+    expect(trend.monthsChart[3]).toMatchObject({ value: null, valueText: 'no estimate' });
+    expect(trend.rows.map((r) => r.valueText)).toContain(
+      'no estimate (IRCC said it needs more time)'
+    );
     // the server sent its maximum: older stored updates exist
     expect(trend.moved[0]).toMatch(
       /^In January 2025 \(the earliest of the last 24 IRCC updates\), /
@@ -174,10 +175,10 @@ describe('isIrccFirstFigure', () => {
     expect(isIrccFirstFigure(history, '2026-04-01', 'cec')).toBe(true);
     const trend = cohortTrend(history, '2026-04-01', 'cec')!;
     expect(trend.moved[0]).toBe(
-      "In May 2026 (IRCC's first update to include April 2026), IRCC estimated 6 months left for applications received in April 2026."
+      "In May 2026 (IRCC's first update to include April 2026), IRCC estimated about 6 months left for applications received in April 2026."
     );
     expect(homeTrendLine(history, '2026-04-01', 'cec')).toBe(
-      "For applications received in April 2026, IRCC's first estimate (published in May 2026) said: 6 months left."
+      "For applications received in April 2026, IRCC's first estimate (published in May 2026) said: about 6 months left."
     );
   });
 
@@ -201,7 +202,7 @@ describe('isIrccFirstFigure', () => {
 describe('homeTrendLine', () => {
   it('shows the earliest stored estimate once IRCC has updated it, without calling it the first', () => {
     expect(homeTrendLine(cec, '2026-04-01')).toBe(
-      'For applications received in April 2026, the earliest IRCC update stored here (published in May 2026) said: 6 months left.'
+      'For applications received in April 2026, the earliest IRCC update stored here (published in May 2026) said: about 6 months left.'
     );
     expect(homeTrendLine([cec[7]], '2026-04-01')).toBeNull();
     expect(homeTrendLine(cec, null)).toBeNull();
@@ -215,10 +216,10 @@ describe('homeTrendLine', () => {
     ];
     // A renamed IRCC key: never called the first, even with an empty update before it
     expect(homeTrendLine(history, '2026-04-01', 'caregiver')).toBe(
-      'For applications received in April 2026, the earliest IRCC update stored here (published in May 2026) said: 6 months left.'
+      'For applications received in April 2026, the earliest IRCC update stored here (published in May 2026) said: about 6 months left.'
     );
     expect(homeTrendLine(history, '2026-04-01', 'cec', 'fr')).toBe(
-      'Pour les demandes reçues en avril 2026, la première estimation d’IRCC (publiée en mai 2026) indiquait\u00a0: 6\u00a0mois restants.'
+      'Pour les demandes reçues en avril 2026, la première estimation d’IRCC (publiée en mai 2026) indiquait\u00a0: environ 6\u00a0mois restants.'
     );
   });
 });
@@ -357,7 +358,7 @@ describe('describeCommunityQuarter', () => {
   it('names the calendar quarter and always says the figure leans short', () => {
     expect(describeCommunityQuarter(quarter, 'cec')).toEqual({
       headline:
-        'Jul–Sep 2026, all Canadian Experience Class users who shared: median 41 days (12 people)',
+        'Jul–Sep 2026, everyone in the Canadian Experience Class program who shared their dates: median 41 days (12 people)',
       detail:
         'Counts only people who started this step in Jul–Sep 2026 and have already finished it, so it leans towards shorter times than the step may take. Half took 33–52 days.',
     });
@@ -371,20 +372,122 @@ describe('describeCommunityQuarter', () => {
     expect(summary.detail).toMatch(/already finished/);
   });
 
-  it('writes program names that are not proper names in lower case mid-sentence', () => {
+  it('names the people in the program instead of using the name before "users"', () => {
     expect(describeCommunityQuarter(quarter, 'spousal-canada').headline).toMatch(
-      /^Jul–Sep 2026, all spouse or partner users who shared: /
+      /^Jul–Sep 2026, everyone in the Spouse or partner \(living inside Canada\) program who shared their dates: /
     );
-    expect(describeCommunityQuarter(quarter, 'caregiver').headline).toMatch(
-      /, all caregiver program users who shared: /
+    expect(describeCommunityQuarter(quarter, 'other').headline).toMatch(
+      /, everyone in the "Other program" group who shared their dates: /
     );
-    expect(describeCommunityQuarter(quarter, 'pnp-ee').headline).toMatch(
-      /, all Provincial Nominee \(through express entry\) users who shared: /
+    expect(describeCommunityQuarter(quarter, 'aip').headline).toMatch(
+      /, everyone in the Atlantic Immigration Program who shared their dates: /
     );
   });
 
   it('labels quarters', () => {
     expect(quarterLabel('2026-10-01', '2026-12-01')).toBe('Oct–Dec 2026');
     expect(quarterLabel('2026-12-01', '2027-02-01')).toBe('Dec 2026–Feb 2027');
+  });
+});
+
+describe('cohortTrend when the latest count is the program total', () => {
+  // Caregivers received 2025-06: "needs more time", 41,000 in January, then the
+  // program's total (34,100) in December. Totals at past updates are not stored.
+  const caregiver: OfficialHistoryPoint[] = [
+    {
+      ...release(1, '2026-01-12', 0, '', 41000),
+      status: 'need_more_time',
+      months_left: null,
+      raw_text: null,
+    },
+    {
+      ...release(2, '2026-12-07', 0, '', 34100, 'live'),
+      status: 'need_more_time',
+      months_left: null,
+      raw_text: null,
+    },
+  ];
+
+  it('gives the counts neutrally, never as people ahead, and says only the latest is the total', () => {
+    const en = cohortTrend(caregiver, '2025-06-01', 'caregiver', 'en', 'in this program')!;
+    expect(en.peopleTitle).toBe("IRCC's count for your application month");
+    expect(en.peopleNote).toBe(
+      'The latest count equals everyone waiting in this program. IRCC does not say whether earlier counts did.'
+    );
+    expect(en.peopleChart.map((c) => c.valueText)).toEqual(['about 41,000', 'about 34,100']);
+    expect(en.rows[1].detail).toBe('IRCC count: about 41,000 · archived copy');
+    expect(en.moved[2]).toBe(
+      "IRCC's count for this month: about 41,000 in January 2026, about 34,100 in December 2026."
+    );
+    expect(en.peopleChartLabel).toMatch(
+      /Latest: about 34,100, which equals everyone waiting in this program\.$/
+    );
+
+    const fr = cohortTrend(
+      caregiver,
+      '2025-06-01',
+      'caregiver',
+      'fr',
+      'dans ce programme pour le Québec'
+    )!;
+    expect(fr.peopleTitle).toBe('Chiffre d’IRCC pour votre mois de demande');
+    // Under the chart (half its width): the short value; the list keeps IRCC's reason
+    expect(en.monthsChart.map((c) => c.valueText)).toEqual(['no estimate', 'no estimate']);
+    expect(fr.monthsChart.map((c) => c.valueText)).toEqual([
+      'aucune estimation',
+      'aucune estimation',
+    ]);
+    expect(fr.rows[0].valueText).toMatch(
+      /^aucune estimation \(IRCC a indiqué avoir besoin de plus de temps\)$/
+    );
+    expect(fr.peopleNote).toMatch(
+      /^Le dernier chiffre correspond à toutes les personnes en attente dans ce programme pour le Québec\./
+    );
+    for (const trend of [en, fr]) {
+      const text = [
+        trend.peopleTitle,
+        trend.peopleNote,
+        trend.peopleChartLabel,
+        ...trend.peopleChart.map((c) => c.valueText),
+        ...trend.rows.map((r) => r.detail ?? ''),
+        ...trend.moved,
+        ...trend.repeats,
+      ].join(' ');
+      expect(text).not.toMatch(/\bahead\b|devant/);
+    }
+  });
+
+  it('keeps "people ahead" when the count is a place in the queue, never "of you" in French', () => {
+    const trend = cohortTrend(cec, '2026-04-01', 'cec', 'en')!;
+    expect(trend.peopleTitle).toBe('People ahead');
+    expect(trend.peopleNote).toBeNull();
+    expect(trend.peopleChart[0].valueText).toBe('about 60,900 ahead');
+    const fr = cohortTrend(cec, '2026-04-01', 'cec', 'fr')!;
+    expect(fr.peopleTitle).toBe('Personnes devant les demandes de ce mois');
+    expect(fr.rows[0].detail).toMatch(/^Environ 11.000.personnes devant ces demandes/);
+    expect(
+      [fr.peopleTitle, ...fr.moved, ...fr.repeats, ...fr.rows.map((r) => r.detail)].join(' ')
+    ).not.toMatch(/devant vous/);
+  });
+});
+
+describe('"about" on IRCC month figures', () => {
+  it('says "about" once in rows, charts and sentences, in both languages', () => {
+    const points = [
+      release(1, '2026-11-17', 3, '3 months left', 9000),
+      release(2, '2026-12-07', 3, 'About 3 months left', 8000, 'live'),
+    ];
+    const en = cohortTrend(points, '2026-10-01', 'cec', 'en')!;
+    expect(en.rows.map((r) => r.valueText)).toEqual(['about 3 months left', 'about 3 months left']);
+    expect(en.monthsChart.map((c) => c.valueText)).toEqual([
+      'about 3 months left',
+      'about 3 months left',
+    ]);
+    expect(en.moved[1]).toBe('In December 2026 it estimates the same: about 3 months left.');
+    const fr = cohortTrend(points, '2026-10-01', 'cec', 'fr')!;
+    expect(fr.rows[0].valueText).toBe('environ 3 mois restants');
+    for (const text of [...en.moved, ...fr.moved, ...en.rows.map((r) => r.valueText)]) {
+      expect(text).not.toMatch(/about about|environ environ/i);
+    }
   });
 });

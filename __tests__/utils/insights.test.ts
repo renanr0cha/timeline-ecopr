@@ -1,7 +1,13 @@
 import { tp } from '../../src/i18n';
 import { CommunityStat, TimelineEntry } from '../../src/types';
 import { formatDateOnly } from '../../src/utils/dates';
-import { currentStepInsight, stepDurations, typicalDuration } from '../../src/utils/insights';
+import {
+  currentStepHeading,
+  currentStepInsight,
+  stepDurations,
+  typicalDuration,
+} from '../../src/utils/insights';
+import { nextMilestone } from '../../src/utils/timeline-order';
 
 const daysAgo = (n: number): string => {
   const d = new Date();
@@ -132,15 +138,87 @@ describe('stepDurations', () => {
       entry('aor', '2026-01-15'),
       entry('p1', '2026-06-01'),
     ];
-    expect(stepDurations(entries, ['submission', 'aor', 'biometrics_request', 'p1'])).toEqual({
+    expect(stepDurations(entries)).toEqual({
       aor: { days: 5, after: 'submission' },
       p1: { days: 137, after: 'aor' },
     });
   });
 
-  it('skips pairs recorded out of order', () => {
+  it('counts from the milestone just before in time, not in the usual order', () => {
+    // The tester's timeline: documents sent in June, background check cleared in July
+    const entries = [
+      entry('submission', '2026-01-10'),
+      entry('aor', '2026-02-01'),
+      entry('medicals_complete', '2026-05-12'),
+      entry('additional_docs', '2026-06-10'),
+      entry('background_complete', '2026-07-01'),
+      entry('p1', '2026-09-15'),
+    ];
+    expect(stepDurations(entries)).toEqual({
+      aor: { days: 22, after: 'submission' },
+      medicals_complete: { days: 100, after: 'aor' },
+      additional_docs: { days: 29, after: 'medicals_complete' },
+      background_complete: { days: 21, after: 'additional_docs' },
+      p1: { days: 76, after: 'background_complete' },
+    });
+  });
+
+  it('measures upfront medicals from the milestone before them, never a negative count', () => {
     const entries = [entry('aor', '2026-02-01'), entry('medicals_complete', '2026-01-20')];
-    expect(stepDurations(entries, ['aor', 'medicals_complete'])).toEqual({});
+    expect(stepDurations(entries)).toEqual({ aor: { days: 12, after: 'medicals_complete' } });
+  });
+
+  it('orders milestones on the same day by their usual order', () => {
+    const entries = [entry('p2', '2026-03-01'), entry('p1', '2026-03-01')];
+    expect(stepDurations(entries)).toEqual({ p2: { days: 0, after: 'p1' } });
+  });
+});
+
+describe('currentStepHeading', () => {
+  // What the card says for a timeline, next to the timeline's own "Next step"
+  const card = (...recorded: TimelineEntry['entry_type'][]) => {
+    const entries = recorded.map((type) => entry(type, daysAgo(10)));
+    const insight = currentStepInsight(entries, []);
+    const next = nextMilestone(entries);
+    return { next, heading: insight ? currentStepHeading(insight, next) : null };
+  };
+
+  it('shows no card before AOR and after the PR card', () => {
+    expect(card().heading).toBeNull();
+    expect(card('submission').heading).toBeNull();
+    expect(card('aor', 'p2', 'ecopr', 'pr_card').heading).toBeNull();
+  });
+
+  it("names the timeline's next step, with the figures' span on a second line", () => {
+    expect(card('submission', 'aor')).toEqual({
+      next: 'biometrics_request',
+      heading: { waitingFor: 'biometrics_request', span: { from: 'aor', to: 'p2' } },
+    });
+    // An optional milestone recorded: the next step is still the next core one
+    expect(card('aor', 'medicals_request').heading).toEqual({
+      waitingFor: 'biometrics_request',
+      span: { from: 'aor', to: 'p2' },
+    });
+    expect(card('aor', 'biometrics_complete', 'background_complete').heading).toEqual({
+      waitingFor: 'p1',
+      span: { from: 'aor', to: 'p2' },
+    });
+  });
+
+  it('needs no span when the next step ends the tracked step', () => {
+    expect(card('aor', 'p1').heading).toEqual({ waitingFor: 'p2', span: null });
+    expect(card('aor', 'p2').heading).toEqual({ waitingFor: 'ecopr', span: null });
+    expect(card('aor', 'p2', 'ecopr').heading).toEqual({ waitingFor: 'pr_card', span: null });
+    for (const { next, heading } of [card('aor'), card('aor', 'p1'), card('aor', 'p2', 'ecopr')]) {
+      expect(heading?.waitingFor).toBe(next);
+    }
+  });
+
+  it("falls back to the tracked step's end without a next step", () => {
+    expect(currentStepHeading({ from: 'aor', to: 'p2' }, null)).toEqual({
+      waitingFor: 'p2',
+      span: null,
+    });
   });
 });
 

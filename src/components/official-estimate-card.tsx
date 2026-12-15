@@ -2,16 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 
-import { getProgramLabel } from '../constants/programs';
+import { getProgramLabel, regionFigureNote } from '../constants/programs';
 import { getLanguage, t, tp } from '../i18n';
 import { formatNumber } from '../i18n/format';
-import { irccText } from '../i18n/ircc-text';
 import { Application, OfficialEstimate } from '../types';
 import {
   addReceivedDateHint,
   dataAsOfLine,
   daysWaiting,
   describeFreshness,
+  homePeopleLine,
+  ProgramWideFigure,
   summariseEstimate,
 } from '../utils/estimates';
 import { finalisedApplicationText } from '../utils/home-data';
@@ -25,6 +26,12 @@ interface OfficialEstimateCardProps {
    * homeTrendLine); null hides it. The Statistics tab has the full history.
    */
   trendLine?: string | null;
+  /**
+   * IRCC's figure is the same for every recent application month
+   * (programWideFigure). When it covers the user's month, the card shows the
+   * program's total waiting instead of "people ahead of you".
+   */
+  programWide?: ProgramWideFigure | null;
   /**
    * The milestone that finalised the application (see finalisedMilestone).
    * When set, IRCC's queue estimate no longer applies and the card says so
@@ -43,6 +50,7 @@ export function OfficialEstimateCard({
   application,
   estimate,
   trendLine,
+  programWide,
   finalisedBy,
   onEditApplication,
 }: OfficialEstimateCardProps) {
@@ -97,11 +105,18 @@ export function OfficialEstimateCard({
   }
 
   const waited = daysWaiting(application.application_received_date);
-  const summary = estimate ? summariseEstimate(estimate) : null;
-  const asOfLine = estimate ? dataAsOfLine(estimate) : null;
-  const freshness = estimate
-    ? describeFreshness(estimate.checked_at, undefined, estimate.origin)
-    : null;
+  const wide = programWide?.includesUserMonth ? programWide : null;
+  const regionNote = regionFigureNote(estimate?.estimate_region);
+  const summary = estimate ? summariseEstimate(estimate, getLanguage(), wide) : null;
+  // No figure at all for the program: no "estimate, not a guarantee" footer
+  const showFooter = !!estimate && summary?.hasFigure !== false;
+  const asOfLine = showFooter && estimate ? dataAsOfLine(estimate) : null;
+  const freshness =
+    showFooter && estimate
+      ? describeFreshness(estimate.checked_at, undefined, estimate.origin)
+      : null;
+  // When IRCC's "people ahead" is the program's total, it is everyone waiting
+  const people = homePeopleLine(estimate);
 
   return (
     <ThemedCard className="mb-5">
@@ -127,6 +142,9 @@ export function OfficialEstimateCard({
       {summary ? (
         <>
           <Text className="mb-1 text-2xl font-bold text-text-primary">{summary.headline}</Text>
+          {!!regionNote && (
+            <Text className="mb-1 text-xs leading-4 text-text-tertiary">{regionNote}</Text>
+          )}
           <Text className="mb-3 text-sm leading-5 text-text-secondary">{summary.explanation}</Text>
         </>
       ) : (
@@ -146,12 +164,10 @@ export function OfficialEstimateCard({
             </Text>
           </View>
         )}
-        {estimate?.people_ahead_text ? (
+        {people ? (
           <View className="mb-2 flex-1">
-            <Text className="text-sm font-semibold text-text-primary">
-              {irccText(estimate.people_ahead_text, getLanguage())}
-            </Text>
-            <Text className="text-xs text-text-tertiary">{t('estimateCard.inSameProgram')}</Text>
+            <Text className="text-sm font-semibold text-text-primary">{people.text}</Text>
+            <Text className="text-xs text-text-tertiary">{people.caption}</Text>
           </View>
         ) : null}
       </View>

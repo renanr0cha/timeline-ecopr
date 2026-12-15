@@ -33,6 +33,7 @@ describe('homeEstimateState', () => {
       application,
       estimate: official.estimate,
       history: [],
+      cohorts: [],
       steps: [prCard],
       communityStats: stats,
       estimatesFailed: false,
@@ -107,5 +108,13 @@ describe('finalisedMilestone', () => {
       "Your timeline has your eCOPR, so IRCC's queue estimate (time left and people ahead) no longer applies to you. The Statistics tab still shows IRCC's estimates for your program over time."
     );
     expect(finalisedApplicationText('pr_card')).toMatch(/^Your timeline has your PR card, /);
+    // On the Statistics tab itself, it points to the figures below instead
+    expect(finalisedApplicationText('ecopr', 'en', 'statistics')).toBe(
+      "Your timeline has your eCOPR, so IRCC's queue estimate (time left and people ahead) no longer applies to you. The figures below still show IRCC's estimates for your program over time."
+    );
+    expect(finalisedApplicationText('pr_card', 'fr', 'statistics')).toMatch(
+      /ne s’applique donc plus à vous\. Les chiffres ci-dessous présentent toujours l’évolution des estimations d’IRCC pour votre programme\.$/
+    );
+    expect(finalisedApplicationText('ecopr', 'en', 'statistics')).not.toMatch(/Statistics tab/);
   });
 });

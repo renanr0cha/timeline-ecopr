@@ -6,9 +6,15 @@
  */
 import type { BarListItem } from '../components/charts/bar-list';
 import type { ColumnChartItem } from '../components/charts/column-chart';
-import { getProgramLabelInSentence } from '../constants/programs';
+import { getProgramGroup } from '../constants/programs';
 import { getLanguage, Language, t, tp } from '../i18n';
-import { durationText, irccTextInSentence, parseIrccDuration } from '../i18n/ircc-text';
+import { withFrenchDe } from '../i18n/format';
+import {
+  approximate,
+  durationText,
+  irccTextInSentence,
+  parseIrccDuration,
+} from '../i18n/ircc-text';
 import {
   CommunityQuarter,
   OfficialDataOrigin,
@@ -115,16 +121,16 @@ const shortLabel = (date: string | null, language: Language) =>
   formatMonthYearCompact(date, language) || '?';
 
 /**
- * IRCC's figure for the month as a value label, e.g. "6 months left", "about
- * 1 month left". English: IRCC's own words. French: rebuilt from IRCC's words
- * ("environ 1 mois restant"), else from the number; IRCC's English only when
- * neither is known.
+ * IRCC's figure for the month as a value label, always with "about" like
+ * every other estimate in the app (see approximate): "about 6 months left",
+ * "environ 1 mois restant". Rebuilt from IRCC's words, else from the number;
+ * IRCC's own text only when neither is known.
  */
 function cohortText(p: OfficialHistoryPoint, language: Language): string {
   if (p.status === 'estimate' && p.raw_text) {
-    if (language === 'en' || parseIrccDuration(p.raw_text)) {
-      return irccTextInSentence(p.raw_text, language);
-    }
+    const duration = parseIrccDuration(p.raw_text);
+    if (duration) return durationText(approximate(duration), language);
+    if (language === 'en') return irccTextInSentence(p.raw_text, language);
     if (p.months_left !== null) return statusValueText(p.status, p.months_left, language);
     return p.raw_text;
   }
@@ -140,7 +146,7 @@ function cohortText(p: OfficialHistoryPoint, language: Language): string {
 function cohortSentenceValue(p: OfficialHistoryPoint, language: Language): string {
   if (language === 'en') return cohortText(p, language);
   const duration = parseIrccDuration(p.raw_text);
-  if (duration) return durationText({ ...duration, left: false }, language);
+  if (duration) return durationText(approximate({ ...duration, left: false }), language);
   if (p.months_left !== null) return formatMonths(p.months_left, language);
   return cohortText(p, language);
 }
@@ -206,7 +212,7 @@ const sameFigures = (a: OfficialHistoryPoint, b: OfficialHistoryPoint) =>
   a.status === b.status && a.months_left === b.months_left && a.people_ahead === b.people_ahead;
 
 export interface CohortTrend {
-  /** e.g. "Apr 2026" */
+  /** e.g. "April 2026" (in full: it is used in sentences) */
   monthLabel: string;
   /** IRCC updates with a figure for the month, oldest first */
   points: OfficialHistoryPoint[];
@@ -216,6 +222,10 @@ export interface CohortTrend {
   /** People-ahead column chart, oldest first; empty when IRCC gave no counts */
   peopleChart: ColumnChartItem[];
   peopleChartLabel: string;
+  /** Title over the people chart: "People ahead", or "IRCC's count for your application month" */
+  peopleTitle: string;
+  /** With programTotalScope: the latest count equals everyone waiting in the program */
+  peopleNote: string | null;
   /** Every update as a row, newest first */
   rows: BarListItem[];
   /** "How IRCC's estimate has moved": earliest stored figure vs the latest */
@@ -232,15 +242,25 @@ export interface CohortTrend {
  * The user's application month at each stored IRCC update where IRCC
  * published a figure for it (months left and people ahead). Null without an
  * application month or any such update.
+ *
+ * `programTotalScope`: IRCC's latest count for the month equals the
+ * program's "people waiting" total (peopleIsProgramTotal), so it is not a
+ * place in the queue; the phrase says where ("in this program for Quebec",
+ * see programScope). The history does not carry IRCC's total at each update,
+ * so the counts are then given neutrally as IRCC's count for the month, with
+ * a note that the latest one equals everyone waiting; never "people ahead".
  */
 export function cohortTrend(
   history: OfficialHistoryPoint[],
   applicationMonth: string | null,
   program?: Program | null,
-  language: Language = getLanguage()
+  language: Language = getLanguage(),
+  programTotalScope: string | null = null
 ): CohortTrend | null {
+  const countMode = programTotalScope !== null;
   const monthLong = formatMonthYearLong(applicationMonth, language);
-  const monthLabel = formatMonthYear(applicationMonth, language);
+  // Used in sentences: in full, like every month in running prose ("April 2026")
+  const monthLabel = monthLong;
   if (!monthLong) return null;
   const points = history.filter((p) => p.status !== null);
   if (points.length === 0) return null;
@@ -254,7 +274,9 @@ export function cohortTrend(
     key: String(p.snapshot_id),
     label: shortLabel(p.source_last_updated, language),
     value: p.status === 'estimate' ? p.months_left : null,
-    valueText: text(p),
+    // Printed under the chart, in half its width: "no estimate", not IRCC's
+    // full "needs more time" wording (that is in the list and the sentences)
+    valueText: p.status === 'need_more_time' ? statusValueText(p.status, null, language) : text(p),
   }));
   const peopleChart: ColumnChartItem[] = points.some((p) => p.people_ahead !== null)
     ? points.map((p) => ({
@@ -263,7 +285,11 @@ export function cohortTrend(
         value: p.people_ahead,
         valueText:
           p.people_ahead !== null
-            ? t('trend.peopleChart.value', { count: p.people_ahead }, language)
+            ? t(
+                countMode ? 'trend.countChart.value' : 'trend.peopleChart.value',
+                { count: p.people_ahead },
+                language
+              )
             : t('estimate.value.notPublished', undefined, language),
       }))
     : [];
@@ -273,12 +299,14 @@ export function cohortTrend(
       const previous = i > 0 ? points[i - 1] : null;
       const detail = [
         p.people_ahead !== null
-          ? tp('common.peopleAhead', p.people_ahead, undefined, language)
+          ? countMode
+            ? t('trend.row.count', { count: p.people_ahead }, language)
+            : tp('trend.row.peopleAhead', p.people_ahead, undefined, language)
           : null,
         previous && sameFigures(previous, p)
           ? t('trend.row.sameFigures', undefined, language)
           : previous && p.people_ahead !== null && previous.people_ahead === p.people_ahead
-            ? t('trend.row.samePeople', undefined, language)
+            ? t(countMode ? 'trend.row.sameCount' : 'trend.row.samePeople', undefined, language)
             : null,
         p.origin === 'archive' ? t('trend.row.archived', undefined, language) : null,
       ]
@@ -312,7 +340,7 @@ export function cohortTrend(
     if (first.people_ahead !== null && last.people_ahead !== null) {
       moved.push(
         t(
-          'trend.moved.peopleAhead',
+          countMode ? 'trend.moved.count' : 'trend.moved.peopleAhead',
           {
             first: first.people_ahead,
             firstWhen: releaseMonth(first, language),
@@ -333,7 +361,7 @@ export function cohortTrend(
     } else if (b.people_ahead !== null && a.people_ahead === b.people_ahead) {
       repeats.push(
         t(
-          'trend.repeat.samePeople',
+          countMode ? 'trend.repeat.sameCount' : 'trend.repeat.samePeople',
           { later: release(b), earlier: release(a), count: b.people_ahead },
           language
         )
@@ -357,15 +385,37 @@ export function cohortTrend(
     peopleChartLabel:
       last.people_ahead !== null
         ? t(
-            one ? 'trend.peopleChart.oneLatest' : 'trend.peopleChart.manyLatest',
-            { month: monthLong, ...range, count: last.people_ahead },
+            countMode
+              ? one
+                ? 'trend.countChart.oneLatest'
+                : 'trend.countChart.manyLatest'
+              : one
+                ? 'trend.peopleChart.oneLatest'
+                : 'trend.peopleChart.manyLatest',
+            {
+              month: monthLong,
+              ...range,
+              count: last.people_ahead,
+              scope: programTotalScope ?? '',
+            },
             language
           )
         : t(
-            one ? 'trend.peopleChart.one' : 'trend.peopleChart.many',
+            countMode
+              ? one
+                ? 'trend.countChart.one'
+                : 'trend.countChart.many'
+              : one
+                ? 'trend.peopleChart.one'
+                : 'trend.peopleChart.many',
             { month: monthLong, ...range },
             language
           ),
+    peopleTitle: t(countMode ? 'stats.peopleCount' : 'stats.peopleAhead', undefined, language),
+    peopleNote:
+      countMode && last.people_ahead !== null
+        ? t('stats.peopleCountNote', { scope: programTotalScope ?? '' }, language)
+        : null,
     rows,
     moved,
     firstIsIrccFirst,
@@ -528,7 +578,7 @@ export function stepTrend(
         ? t(
             'trend.step.chart.year',
             {
-              from: first.source_last_updated.slice(0, 4),
+              from: withFrenchDe(first.source_last_updated.slice(0, 4), language),
               to: last.source_last_updated.slice(0, 4),
               latest,
             },
@@ -537,7 +587,7 @@ export function stepTrend(
         : t(
             'trend.step.chart.month',
             {
-              from: formatMonthYear(first.source_last_updated, language),
+              from: withFrenchDe(formatMonthYear(first.source_last_updated, language), language),
               to: formatMonthYear(last.source_last_updated, language),
               latest,
             },
@@ -593,7 +643,7 @@ export function describeCommunityQuarter(
       quarter.count,
       {
         period,
-        program: getProgramLabelInSentence(program, language),
+        group: getProgramGroup(program, language),
         median: dayCount(Math.round(quarter.median_days), language),
       },
       language

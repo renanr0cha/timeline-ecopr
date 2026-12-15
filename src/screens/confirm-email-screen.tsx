@@ -1,6 +1,14 @@
-import { useNavigation } from '@react-navigation/native';
-import React, { useEffect, useRef, useState } from 'react';
-import { Alert, StyleProp, Text, TextStyle, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Alert,
+  BackHandler,
+  StyleProp,
+  Text,
+  TextStyle,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 import { CodeInput } from '../components/code-input';
 import { ScreenContent } from '../components/screen-content';
@@ -20,6 +28,7 @@ import {
   shouldAutoSubmitCode,
   useEmailVerification,
 } from '../lib/email-verification';
+import { confirmEmailBackAction } from '../utils/back-navigation';
 
 const INPUT_CLASS =
   'mb-4 w-full rounded-[10px] border border-gray-200 bg-white p-[15px] text-center text-xl tracking-[6px]';
@@ -97,10 +106,24 @@ export default function ConfirmEmailScreen() {
   }, []);
 
   /** Back to where the user came from, or into the app after sign-up. */
-  const leave = () => {
+  const leave = useCallback(() => {
     if (navigation.canGoBack()) navigation.goBack();
     else navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
-  };
+  }, [navigation]);
+
+  // Android Back right after sign-up (nothing to go back to): into the app,
+  // like "Do this later", instead of closing it. Otherwise the navigator's
+  // own Back handling applies.
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (confirmEmailBackAction(navigation.canGoBack()) === 'default') return false;
+        leave();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [navigation, leave])
+  );
 
   const handleConfirm = async (typed: string = code) => {
     const entered = cleanCodeInput(typed);

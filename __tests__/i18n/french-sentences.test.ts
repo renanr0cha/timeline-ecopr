@@ -51,6 +51,10 @@ function checkFrench(lines: (string | null | undefined)[]) {
     expect(line).not.toMatch(ENGLISH_LEFT);
     expect(line).not.toMatch(/ [:;?!»]/);
     expect(line).not.toMatch(/\d,\d{3}/);
+    // "de" before a vowel or mute h is elided: "d’avr. 2026", "d’août", "d’environ"
+    expect(line).not.toMatch(/(^|[^\p{L}])de[ \u00a0][aeiouyàâäéèêëîïôöùûüh]/iu);
+    // Mid-sentence after a colon, French continues in lower case
+    expect(line).not.toMatch(/\u00a0: (Environ|Moins|Plus) /);
   }
 }
 
@@ -108,7 +112,7 @@ describe('Home estimate card (French)', () => {
     const summary = summariseEstimate(estimate(), 'fr');
     expect(summary.headline).toBe('Environ 3\u00a0mois restants');
     expect(summary.explanation).toBe(
-      'Estimation d’IRCC du temps restant avant une décision finale pour les demandes reçues en oct.\u00a02026.'
+      'Estimation d’IRCC du temps restant avant une décision finale pour les demandes reçues en octobre 2026.'
     );
     expect(dataAsOfLine(estimate(), '2026-12-13', 'fr')).toBe(
       `Données d’IRCC mises à jour le 7\u00a0déc.\u00a02026${NBSP}; dernière vérification aujourd’hui`
@@ -133,7 +137,7 @@ describe('Home estimate card (French)', () => {
       summariseEstimate(estimate({ status: null, months_left: null, current_text: null }), 'fr'),
     ].flatMap((s) => [s.headline, s.explanation]);
     expect(lines[0]).toBe('IRCC indique avoir besoin de plus de temps');
-    expect(lines[4]).toBe('6\u00a0mois'); // IRCC's "applying today" figure, rebuilt
+    expect(lines[4]).toBe('Environ 6\u00a0mois'); // IRCC's bare "6 months", with "about"
     checkFrench(lines);
     for (const status of ['estimate', 'need_more_time', 'over_10y', 'no_data', null] as const) {
       checkFrench([statusValueText(status, 2, 'fr')]);
@@ -155,6 +159,7 @@ describe('Home estimate card (French)', () => {
     checkFrench([
       finalisedApplicationText('ecopr', 'fr'),
       finalisedApplicationText('pr_card', 'fr'),
+      finalisedApplicationText('pr_card', 'fr', 'statistics'),
     ]);
     expect(finalisedApplicationText('pr_card', 'fr')).toMatch(
       /^Votre chronologie contient votre carte RP/
@@ -166,13 +171,13 @@ describe('how IRCC’s estimate has moved (French)', () => {
   it('first and latest estimate, and the people ahead', () => {
     const trend = cohortTrend(cec, '2026-04-01', 'cec', 'fr')!;
     expect(trend.moved).toEqual([
-      'En mai 2026 (la plus ancienne mise à jour d’IRCC conservée ici), IRCC estimait le temps restant à 6\u00a0mois pour les demandes reçues en avril 2026.',
+      'En mai 2026 (la plus ancienne mise à jour d’IRCC conservée ici), IRCC estimait le temps restant à environ 6\u00a0mois pour les demandes reçues en avril 2026.',
       `En décembre 2026, IRCC estime le temps restant à environ 1\u00a0mois.`,
-      `Personnes devant vous${NBSP}: environ 60${NNBSP}900 en mai 2026, environ 11${NNBSP}000 en décembre 2026.`,
+      `Personnes devant les demandes de ce mois${NBSP}: environ 60${NNBSP}900 en mai 2026, environ 11${NNBSP}000 en décembre 2026.`,
     ]);
-    expect(trend.monthLabel).toBe('avr.\u00a02026');
-    expect(trend.monthsChart[0].label).toBe('mai 26');
-    expect(trend.monthsChart[0].valueText).toBe('6\u00a0mois restants');
+    expect(trend.monthLabel).toBe('avril 2026');
+    expect(trend.monthsChart[0].label).toBe('mai\u00a0’26');
+    expect(trend.monthsChart[0].valueText).toBe('environ 6\u00a0mois restants');
     expect(trend.rows[0].valueText).toBe('environ 1\u00a0mois restant');
     checkFrench([
       ...trend.moved,
@@ -195,12 +200,12 @@ describe('how IRCC’s estimate has moved (French)', () => {
       'La mise à jour d’IRCC du 8\u00a0juin\u00a02026 reprend les chiffres de celle du 12\u00a0mai\u00a02026.',
     ]);
     expect(identical.moved[1]).toBe(
-      `En juin 2026, IRCC donne la même estimation${NBSP}: 6\u00a0mois.`
+      `En juin 2026, IRCC donne la même estimation${NBSP}: environ 6\u00a0mois.`
     );
 
     const home = homeTrendLine(cec, '2026-04-01', 'cec', 'fr');
     expect(home).toBe(
-      `Pour les demandes reçues en avril 2026, la plus ancienne mise à jour d’IRCC conservée ici (publiée en mai 2026) indiquait${NBSP}: 6${NBSP}mois restants.`
+      `Pour les demandes reçues en avril 2026, la plus ancienne mise à jour d’IRCC conservée ici (publiée en mai 2026) indiquait${NBSP}: environ 6${NBSP}mois restants.`
     );
     checkFrench([...identical.moved, ...identical.repeats, home]);
   });
@@ -237,9 +242,19 @@ describe('how IRCC’s estimate has moved (French)', () => {
     ];
     const summary = summariseHistory(history, null, 'fr')!;
     expect(summary.sentence).toBe(
-      `Estimation d’IRCC pour une demande présentée aujourd’hui${NBSP}: 6\u00a0mois le 12\u00a0mai\u00a02026, environ 7\u00a0mois le 7\u00a0déc.\u00a02026.`
+      `Estimation d’IRCC pour une demande présentée aujourd’hui${NBSP}: environ 6\u00a0mois le 12\u00a0mai\u00a02026, environ 7\u00a0mois le 7\u00a0déc.\u00a02026.`
     );
     checkFrench([summary.sentence, summary.description, summary.accessibilityLabel]);
+  });
+
+  it('history rows for an application month continue in lower case after the colon', () => {
+    const summary = summariseHistory(
+      [{ ...cec[0], current_text: '6 months', current_months: 6 }],
+      '2026-04-01',
+      'fr'
+    )!;
+    expect(summary.items[0].detail).toMatch(new RegExp(`aujourd’hui${NBSP}: environ 6\u00a0mois$`));
+    checkFrench(summary.items.map((i) => i.detail));
   });
 });
 
@@ -258,7 +273,7 @@ describe('community statistics (French)', () => {
   it('the pooled figure', () => {
     const summary = describeCommunityQuarter(quarter, 'cec', 'fr');
     expect(summary.headline).toBe(
-      `juill.–sept.\u00a02026, «${NBSP}Catégorie de l’expérience canadienne${NBSP}», personnes ayant partagé leurs dates${NBSP}: médiane de 41\u00a0jours (12\u00a0personnes)`
+      `juill.–sept.\u00a02026, personnes du programme «${NBSP}Catégorie de l’expérience canadienne${NBSP}» ayant partagé leurs dates${NBSP}: médiane de 41\u00a0jours (12\u00a0personnes)`
     );
     expect(summary.detail).toBe(
       `Ne compte que les personnes qui ont commencé cette étape en juill.–sept.\u00a02026 et l’ont déjà terminée${NBSP}: le chiffre penche donc vers des durées plus courtes que celles que l’étape peut prendre. La moitié a pris de 33 à 52\u00a0jours.`
@@ -269,14 +284,14 @@ describe('community statistics (French)', () => {
       'fr'
     );
     expect(one.headline).toMatch(
-      /«\u00a0Époux ou conjoint\u00a0».*médiane de 1\u00a0jour \(1\u00a0personne\)$/
+      /personnes du programme «\u00a0Époux ou conjoint \(vivant au Canada\)\u00a0» ayant partagé.*médiane de 1\u00a0jour \(1\u00a0personne\)$/
     );
     checkFrench([summary.headline, summary.detail, one.headline]);
   });
 
   it('program names', () => {
     expect(getProgramLabel('pnp-ee', 'fr')).toBe('Candidat d’une province (par Entrée express)');
-    expect(getProgramLabel('pnp-ee', 'en')).toBe('Provincial Nominee (through express entry)');
+    expect(getProgramLabel('pnp-ee', 'en')).toBe('Provincial Nominee (through Express Entry)');
     expect(programOptions('fr').map((p) => p.label)).toContain(
       'Catégorie de l’expérience canadienne'
     );
@@ -302,15 +317,12 @@ describe('PR card figure (French)', () => {
     ...overrides,
   });
 
-  it('states both numbers side by side, with agreement', () => {
+  it('gives the figure once, with the caveat about the two numbers', () => {
     const summary = summariseOfficialStep(step(), 20, '2026-12-13', 'fr');
     expect(summary.valueText).toBe('37\u00a0jours');
-    expect(summary.comparison).toBe(
-      '20\u00a0jours se sont écoulés depuis votre CRP électronique. IRCC publie actuellement un délai de 37\u00a0jours pour une première carte RP.'
-    );
-    expect(summariseOfficialStep(step(), 1, '2026-12-13', 'fr').comparison).toMatch(
-      /^1\u00a0jour s’est écoulé depuis/
-    );
+    // The card shows both numbers; no sentence repeats them
+    expect(summary).not.toHaveProperty('comparison');
+    expect(summary.caveat).toMatch(/^IRCC ne précise pas/);
     expect(
       summariseOfficialStep(
         step({ days: null, raw_text: 'Not enough data' }),
@@ -322,7 +334,7 @@ describe('PR card figure (French)', () => {
     expect(officialStepSentence(step({ days: null, raw_text: 'Not enough data' }), 'fr')).toBe(
       `IRCC ne publie pas de chiffre pour une première carte RP en ce moment${NBSP}; il indique «${NBSP}Données insuffisantes${NBSP}» (mis à jour par IRCC le 9\u00a0déc.\u00a02026).`
     );
-    checkFrench([summary.label, summary.comparison, summary.caveat, summary.updatedLine]);
+    checkFrench([summary.label, summary.caveat, summary.updatedLine]);
   });
 
   it('over time', () => {
@@ -347,6 +359,29 @@ describe('PR card figure (French)', () => {
       'IRCC indiquait 72\u00a0jours en décembre 2025 et 37\u00a0jours lors de sa mise à jour du 9\u00a0déc.\u00a02026.'
     );
     checkFrench([trend.sentence, trend.chartLabel, trend.sourceNote]);
+  });
+
+  it('elides "de" before a month starting with a vowel in the chart label', () => {
+    const points = [
+      {
+        step: 'ecopr_to_pr_card',
+        days: 72,
+        raw_text: '72 days',
+        source_last_updated: '2026-04-01',
+      },
+      {
+        step: 'ecopr_to_pr_card',
+        days: 37,
+        raw_text: '37 days',
+        source_last_updated: '2026-12-09',
+      },
+    ] as OfficialStepHistoryPoint[];
+    const trend = stepTrend(points, 'ecopr_to_pr_card', 'fr')!;
+    expect(trend.chartLabel).toMatch(/un point par mois, d’avr\.\u00a02026 à déc\.\u00a02026\./);
+    expect(stepTrend(points, 'ecopr_to_pr_card', 'en')!.chartLabel).toMatch(
+      /one point per month, Apr 2026 to Dec 2026\./
+    );
+    checkFrench([trend.sentence, trend.chartLabel]);
   });
 });
 

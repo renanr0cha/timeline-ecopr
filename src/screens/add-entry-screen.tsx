@@ -22,11 +22,13 @@ import { ThemedCard } from '../components/themed-card';
 import { ThemedInput } from '../components/themed-input';
 import { ApiError } from '../lib/api';
 import { logger } from '../lib/logger';
+import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { timelineService } from '../services/timeline-service';
 import { getMilestoneDescription, getMilestoneName } from '../constants/milestone-utils';
 import { getLanguage, localeTag, t } from '../i18n';
 import { useLanguage } from '../i18n/language';
 import { DuplicateEntryError, EntryType, RootStackParamList, TimelineEntry } from '../types';
+import { EntryFormState, hasUnsavedEntryChanges } from '../utils/entry-form';
 import {
   formatDateOnly,
   formatDisplayDate,
@@ -184,6 +186,18 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
   const [showEntryTypeSelection, setShowEntryTypeSelection] = useState(false);
   const navigation = useNavigation<AddEntryScreenNavigationProp>();
 
+  // What the form opened with: Cancel, Android Back or a swipe with other
+  // values asks before discarding them (as the application details form does)
+  const [initialForm] = useState<EntryFormState>(() => ({
+    entryType: existingEntry?.entry_type || initialEntryType || 'aor',
+    dateText: formatDateOnly(initialDate),
+    notes: existingEntry?.notes ?? '',
+  }));
+  const allowLeave = useDiscardGuard(
+    hasUnsavedEntryChanges(initialForm, { entryType, dateText, notes }),
+    'entry.discard.message'
+  );
+
   // Animation values
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
@@ -325,6 +339,7 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
         onComplete();
       }
 
+      allowLeave();
       navigation.goBack();
     } catch (error) {
       if (error instanceof DuplicateEntryError) {
@@ -416,6 +431,7 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
             try {
               setSubmitting(true);
               await timelineService.deleteEntry(entryId);
+              allowLeave();
               navigation.goBack();
             } catch (error) {
               logger.error('Error deleting entry', { error });

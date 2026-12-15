@@ -8,6 +8,8 @@ export interface HomeEstimateState {
   application: Application | null;
   estimate: OfficialData['estimate'];
   history: OfficialData['history'];
+  /** IRCC's recent application months for the program (see programWideFigure) */
+  cohorts: OfficialData['cohorts'];
   steps: OfficialStepTime[];
   communityStats: CommunityStat[];
   /** The official estimate card cannot be shown (its data or the profile failed to load) */
@@ -34,6 +36,7 @@ export function homeEstimateState(
     application: estimateUsable ? app : null,
     estimate: estimateUsable ? officialData.estimate : null,
     history: estimateUsable ? officialData.history : [],
+    cohorts: estimateUsable ? officialData.cohorts : [],
     steps: officialData?.steps ?? [],
     communityStats: stats.status === 'fulfilled' ? stats.value : [],
     estimatesFailed: !estimateUsable,
@@ -84,11 +87,19 @@ export function finalisedMilestone(entries: TimelineEntry[]): 'ecopr' | 'pr_card
 /** What the Home estimate card says once the application is finalised */
 export function finalisedApplicationText(
   milestone: 'ecopr' | 'pr_card',
-  language: Language = getLanguage()
+  language: Language = getLanguage(),
+  /** Where the note is shown: Home points to the Statistics tab, Statistics to the figures below */
+  shownOn: 'home' | 'statistics' = 'home'
 ): string {
-  return t(
+  const why = t(
     milestone === 'ecopr' ? 'home.finalised.ecopr' : 'home.finalised.prCard',
     undefined,
     language
   );
+  const where = t(
+    shownOn === 'home' ? 'home.finalised.onHome' : 'home.finalised.onStatistics',
+    undefined,
+    language
+  );
+  return `${why} ${where}`;
 }

@@ -3,8 +3,10 @@ import {
   fallbackPluralCategory,
   formatDay,
   formatNumber,
+  monthList,
   pluralCategory,
   resetPluralRulesCache,
+  withFrenchDe,
 } from '../../src/i18n/format';
 import {
   formatDisplayDate,
@@ -111,9 +113,9 @@ describe('dates', () => {
     expect(formatMonthYearLong('2026-08-01', 'fr')).toBe('août 2026');
     expect(formatMonthYearCompact('2026-12-01', 'en')).toBe("Dec '26");
     // As short as the English "Dec '26"
-    expect(formatMonthYearCompact('2026-12-01', 'fr')).toBe('déc. 26');
-    expect(formatMonthYearCompact('2026-05-01', 'fr')).toBe('mai 26');
-    expect(formatMonthYearCompact('2027-07-01', 'fr')).toBe('juill. 27');
+    expect(formatMonthYearCompact('2026-12-01', 'fr')).toBe('déc.\u00a0’26');
+    expect(formatMonthYearCompact('2026-05-01', 'fr')).toBe('mai\u00a0’26');
+    expect(formatMonthYearCompact('2027-07-01', 'fr')).toBe('juill.\u00a0’27');
   });
 
   it('formats quarters', () => {
@@ -128,5 +130,24 @@ describe('dates', () => {
     // Dates are parsed from their digits; no UTC/local shift can move the day
     expect(formatDisplayDate('2026-01-01', 'fr')).toBe('1er\u00a0janv.\u00a02026');
     expect(formatDisplayDate('2026-12-31', 'en')).toBe('Dec 31, 2026');
+  });
+});
+
+describe('withFrenchDe and monthList', () => {
+  it('elides French "de" before a vowel or mute h, and leaves English alone', () => {
+    expect(withFrenchDe('avr. 2026', 'fr')).toBe('d’avr. 2026');
+    expect(withFrenchDe('août 2026', 'fr')).toBe('d’août 2026');
+    expect(withFrenchDe('octobre 2026', 'fr')).toBe('d’octobre 2026');
+    expect(withFrenchDe('déc. 2025', 'fr')).toBe('de déc. 2025');
+    expect(withFrenchDe('2026', 'fr')).toBe('de 2026');
+    expect(withFrenchDe('Apr 2026', 'en')).toBe('Apr 2026');
+  });
+
+  it('lists months with "and" / "et en"', () => {
+    expect(monthList(['Aug 2026'], 'en')).toBe('Aug 2026');
+    expect(monthList(['Aug 2026', 'Sep 2026', 'Dec 2026'], 'en')).toBe(
+      'Aug 2026, Sep 2026 and Dec 2026'
+    );
+    expect(monthList(['août 2026', 'déc. 2026'], 'fr')).toBe('août 2026 et en déc. 2026');
   });
 });

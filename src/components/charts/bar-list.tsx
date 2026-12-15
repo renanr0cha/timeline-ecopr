@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 
 import { t } from '../../i18n';
+import { barItemA11yLabel } from '../../utils/a11y';
 
 export interface BarListItem {
   key: string;
@@ -26,6 +27,8 @@ interface BarListProps {
   accessibilityLabel: string;
 }
 
+// Room for the longest short label ("déc. 2026", "juill.–sept. 2026") before the value
+const LABEL_MIN_WIDTH = 72;
 const BAR = '#64748b'; // slate-500
 const BAR_HIGHLIGHT = '#D10024'; // maple-red
 // Drawn over the bar and the empty track, so it reads on both
@@ -49,12 +52,15 @@ export function BarList({ items, accessibilityLabel }: BarListProps) {
           key={item.key}
           className="py-2"
           accessible
-          accessibilityLabel={`${t('common.labelValue', {
-            label: item.highlighted ? t('chart.yourMonth', { label: item.label }) : item.label,
-            value: item.valueText,
-          })}${item.detail ? `, ${item.detail}` : ''}`}>
-          <View className="mb-1 flex-row items-center justify-between">
-            <View className="flex-1 flex-row items-center">
+          accessibilityLabel={barItemA11yLabel(item)}>
+          {/*
+            The label (a date, month or quarter, with the "You" tag) keeps its
+            width; the value takes the rest and wraps. A long value ("aucune
+            estimation (IRCC a indiqué…)") must never squeeze the label to zero
+            width, which wrapped it one letter per line and made the row tall.
+          */}
+          <View className="mb-1 flex-row items-start">
+            <View className="shrink-0 flex-row items-center" style={{ minWidth: LABEL_MIN_WIDTH }}>
               <Text
                 className={`text-sm text-text-primary ${item.highlighted ? 'font-bold' : 'font-medium'}`}>
                 {item.label}
@@ -66,7 +72,7 @@ export function BarList({ items, accessibilityLabel }: BarListProps) {
               )}
             </View>
             <Text
-              className={`ml-2 text-sm text-text-primary ${item.highlighted ? 'font-bold' : 'font-medium'}`}>
+              className={`ml-3 flex-1 text-right text-sm text-text-primary ${item.highlighted ? 'font-bold' : 'font-medium'}`}>
               {item.valueText}
             </Text>
           </View>

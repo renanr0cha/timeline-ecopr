@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Alert,
+  BackHandler,
   Image,
   Text,
   TextInput,
@@ -33,8 +34,9 @@ import {
   shouldAutoSubmitCode,
 } from '../lib/email-verification';
 import { isApiConfigured } from '../lib/env';
+import { loginBackTarget, LoginMode } from '../utils/back-navigation';
 
-type Mode = 'signin' | 'signup' | 'reset' | 'reset-confirm';
+type Mode = LoginMode;
 
 const APP_NAME = 'PR Timeline';
 // The app icon's artwork (assets/source/icon.svg), not a separate logo
@@ -96,13 +98,27 @@ export default function LoginScreen() {
     AccessibilityInfo.announceForAccessibility(t('login.accountDeleted'));
   }, []);
 
-  const switchMode = (next: Mode) => {
+  // Only state setters: stable, so the Back handler below can depend on it
+  const switchMode = useCallback((next: Mode) => {
     setMode(next);
     setError(null);
     setDeletedNotice(false);
     setPassword('');
     setCode('');
-  };
+  }, []);
+
+  // Android Back: return to sign-in from the other modes (see loginBackTarget)
+  useEffect(() => {
+    const target = loginBackTarget(mode);
+    if (!target) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      // A request in flight finishes on its own; leaving mid-request would
+      // show its result (or error) on the wrong mode
+      if (!submittingRef.current) switchMode(target);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [mode, switchMode]);
 
   const handleSubmit = async () => {
     const trimmedEmail = email.trim();

@@ -17,11 +17,15 @@ import {
   useEmailVerification,
 } from '../lib/email-verification';
 import { logger } from '../lib/logger';
+import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { applicationService } from '../services/application-service';
 import { timelineService } from '../services/timeline-service';
 import { Program, Region } from '../types';
 import {
+  ApplicationFormState,
+  hasUnsavedChanges,
   initialSharingChoice,
+  regionHint,
   sharingOptions,
   validateApplicationForm,
 } from '../utils/application-form';
@@ -45,6 +49,8 @@ export default function ApplicationProfileScreen() {
   // null until the user picks: a new profile has no default sharing choice
   const [statsOptIn, setStatsOptIn] = useState<boolean | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  // The form as loaded: leaving with other values asks before discarding them
+  const [initial, setInitial] = useState<ApplicationFormState | null>(null);
   const savingRef = useRef(false);
 
   const load = useCallback(async (isActive: () => boolean) => {
@@ -53,13 +59,23 @@ export default function ApplicationProfileScreen() {
       if (!isActive()) return;
 
       if (existing) {
-        setProgram(existing.program);
-        setRegion(existing.region);
-        setReceivedDate(existing.application_received_date ?? '');
-        // No explicit choice on record: show neither option, so the user chooses
-        setStatsOptIn(initialSharingChoice(existing));
+        const loaded: ApplicationFormState = {
+          program: existing.program,
+          region: existing.region,
+          receivedDate: existing.application_received_date ?? '',
+          // No explicit choice on record: show neither option, so the user chooses
+          statsOptIn: initialSharingChoice(existing),
+        };
+        setProgram(loaded.program);
+        setRegion(loaded.region);
+        setReceivedDate(loaded.receivedDate);
+        setStatsOptIn(loaded.statsOptIn);
+        setInitial(loaded);
         return;
       }
+
+      // A new profile starts empty (plus the suggested date, below)
+      let suggested: string | null = null;
 
       // No profile yet: suggest the date from the timeline (AOR, else submission).
       // This is only a convenience, so a failure here still shows the form.
@@ -69,11 +85,13 @@ export default function ApplicationProfileScreen() {
         const source =
           entries.find((e) => e.entry_type === 'aor') ??
           entries.find((e) => e.entry_type === 'submission');
-        const suggested = source ? toDateOnly(source.entry_date) : null;
+        suggested = source ? toDateOnly(source.entry_date) : null;
         if (suggested) setReceivedDate(suggested);
       } catch (error) {
         logger.warn('Could not load timeline for date suggestion', { error });
       }
+      if (!isActive()) return;
+      setInitial({ program: null, region: null, receivedDate: suggested ?? '', statsOptIn: null });
     } catch (error) {
       if (!isActive()) return;
       // Without the saved profile, saving this form would overwrite the user's
@@ -95,6 +113,12 @@ export default function ApplicationProfileScreen() {
     };
   }, [load]);
 
+  const unsaved = hasUnsavedChanges(initial, { program, region, receivedDate, statsOptIn });
+
+  // Cancel, Android Back and (where the platform allows) swiping the form
+  // away: ask before discarding unsaved changes
+  const allowLeave = useDiscardGuard(unsaved, 'profile.discard.message');
+
   const handleSave = async () => {
     const checked = validateApplicationForm({ program, region, receivedDate, statsOptIn });
     if (!checked.ok) {
@@ -109,6 +133,7 @@ export default function ApplicationProfileScreen() {
     try {
       setSaving(true);
       await applicationService.saveMyApplication(checked.value);
+      allowLeave();
       navigation.goBack();
     } catch (error) {
       Alert.alert(
@@ -165,6 +190,7 @@ export default function ApplicationProfileScreen() {
 
   const programs = programOptions();
   const sharing = sharingOptions();
+  const hint = regionHint(program, region);
 
   return (
     <ScreenContent scrollable>
@@ -244,6 +270,11 @@ export default function ApplicationProfileScreen() {
             })}
           </View>
           <Text className="mt-2 text-xs text-text-tertiary">{t('profile.region.note')}</Text>
+          {!!hint && (
+            <View className="mt-3 rounded-lg bg-amber-50 p-3" accessibilityLiveRegion="polite">
+              <Text className="text-sm leading-5 text-amber-900">{t(hint)}</Text>
+            </View>
+          )}
         </ThemedCard>
 
         <ThemedCard className="mb-4">

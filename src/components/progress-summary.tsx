@@ -15,6 +15,12 @@ import { formatNumber } from '../i18n/format';
 import { EntryType, TimelineEntry } from '../types';
 import { daysSince, formatDisplayDate, toDateOnly } from '../utils/dates';
 import { stepDurations } from '../utils/insights';
+import {
+  CORE_MILESTONES,
+  furthestCoreIndex,
+  nextMilestone,
+  timelineDisplayOrder,
+} from '../utils/timeline-order';
 import { ThemedCard } from './themed-card';
 
 // Constants for consistent layout
@@ -59,89 +65,23 @@ export const ProgressSummary = ({
     setEditMode(false);
   }
 
-  // Define the fixed order of milestones in the journey - ordered from top to bottom
-  const milestones: EntryType[] = [
-    'submission',
-    'aor',
-    'biometrics_request',
-    'biometrics_complete',
-    'medicals_complete',
-    'background_complete',
-    // additional_docs is optional and not included by default
-    'p1',
-    'p2',
-    'ecopr',
-    'pr_card',
-  ];
-
-  // Optional milestones are only listed once the user has recorded them
-  const optionalMilestones: EntryType[] = [
-    'medicals_request',
-    'background_start',
-    'additional_docs',
-  ];
-
-  // Fixed display order for every milestone type
-  const displayOrder: EntryType[] = [
-    'submission',
-    'aor',
-    'biometrics_request',
-    'biometrics_complete',
-    'medicals_request',
-    'medicals_complete',
-    'background_start',
-    'background_complete',
-    'additional_docs',
-    'p1',
-    'p2',
-    'ecopr',
-    'pr_card',
-  ];
+  // The core milestones, in their usual order: "Step N of 10" and the status
+  // line count along this list
+  const milestones = CORE_MILESTONES;
 
   const hasEntry = (milestone: EntryType): boolean =>
     entries.some((entry) => entry.entry_type === milestone);
 
-  const displayMilestones = displayOrder.filter(
-    (milestone) => !optionalMilestones.includes(milestone) || hasEntry(milestone)
-  );
+  // Recorded milestones in date order, the others in their usual place
+  const displayMilestones = timelineDisplayOrder(entries);
 
-  // Days each recorded milestone came after the previous recorded one
-  const durations = stepDurations(entries, displayOrder);
+  // Days each recorded milestone came after the one recorded just before it
+  const durations = stepDurations(entries);
 
-  // Get the latest milestone stage achieved
-  const getCompletedMilestoneIndex = (): number => {
-    let completedIndex = -1;
-
-    // Create a sorted array of entries that match our milestones
-    const sortedMilestoneEntries = entries
-      .filter((entry) => milestones.includes(entry.entry_type))
-      .sort((a, b) => {
-        // First sort by date (newest first)
-        const dateA = a.entry_date ? new Date(a.entry_date).getTime() : 0;
-        const dateB = b.entry_date ? new Date(b.entry_date).getTime() : 0;
-
-        if (dateB !== dateA) {
-          return dateB - dateA;
-        }
-
-        // If dates are the same, sort by milestone sequence
-        const indexA = milestones.indexOf(a.entry_type);
-        const indexB = milestones.indexOf(b.entry_type);
-
-        return indexA - indexB; // Earlier in milestone sequence comes first
-      });
-
-    // Check which milestones have entries and find the furthest one in the sequence
-    milestones.forEach((milestone, index) => {
-      if (sortedMilestoneEntries.some((entry) => entry.entry_type === milestone)) {
-        completedIndex = index;
-      }
-    });
-
-    return completedIndex;
-  };
-
-  const completedIndex = getCompletedMilestoneIndex();
+  // The furthest core milestone recorded, and the one marked "Next step"
+  // (shared with the current step card, so the two name the same step)
+  const completedIndex = furthestCoreIndex(entries);
+  const next = nextMilestone(entries);
   const progress = emptyState ? 0 : (completedIndex + 1) / milestones.length;
 
   // Run animations when component mounts or progress changes
@@ -348,8 +288,7 @@ export const ProgressSummary = ({
             // Completed means the user recorded it, not that a later step exists
             const isCompleted = hasEntry(milestone);
             // The next core milestone after the furthest one recorded
-            const isNextPending =
-              !isCompleted && sequenceIndex !== -1 && sequenceIndex === completedIndex + 1;
+            const isNextPending = !isCompleted && milestone === next;
             const isSkipped =
               !isCompleted && sequenceIndex !== -1 && sequenceIndex < completedIndex;
             const gradientColors = getMilestoneGradient(milestone, isCompleted);

@@ -54,6 +54,30 @@ export const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.
 export const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /**
+ * Names that keep their capital at the start of a phrase placed mid-sentence
+ * ("Express Entry", "Quebec-selected", "Canada"). Acronyms ("AOR", "PR")
+ * are kept by the all-capitals rule in lowerFirstInSentence.
+ */
+const PROPER_NOUN_START: Readonly<Record<Language, RegExp>> = {
+  en: /^(Express Entry|Quebec|Québec|Canada|Canadian|Atlantic|Provincial Nominee|Federal|Government of Canada|Internet Archive)\b/,
+  fr: /^(Entrée express|Québec|Canada|Programme d’immigration au Canada atlantique|Internet Archive)\b/,
+};
+
+/**
+ * A label or phrase for the middle of a sentence: only its first letter is
+ * lower-cased ("Through Express Entry" -> "through Express Entry"), and not
+ * even that when it starts with a proper noun or an acronym ("Quebec-selected",
+ * "AOR"). Later words are never changed, so proper nouns inside it keep
+ * their capitals.
+ */
+export function lowerFirstInSentence(text: string, language: Language = getLanguage()): string {
+  if (PROPER_NOUN_START[language].test(text)) return text;
+  // An acronym ("AOR", "PR card", "CRP électronique")
+  if (/^[A-ZÀ-Ý]{2,}\b/.test(text)) return text;
+  return lowerFirst(text);
+}
+
+/**
  * A message split around one placeholder, for styling that value on its own
  * (a bold email address): `[before, after]`. The other placeholders are
  * filled in.
