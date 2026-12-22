@@ -4,13 +4,20 @@ import { Text, View } from 'react-native';
 import { getMilestoneNameInSentence } from '../constants/milestone-utils';
 import { getLanguage, t, tp } from '../i18n';
 import { formatNumber } from '../i18n/format';
-import { OfficialStepTime } from '../types';
+import { EntryType, OfficialStepTime } from '../types';
 import { summariseOfficialStep } from '../utils/estimates';
-import { CurrentStepInsight } from '../utils/insights';
+import { CurrentStepInsight, currentStepHeading, waitingForHeading } from '../utils/insights';
 import { ThemedCard } from './themed-card';
 
 interface CurrentStepCardProps {
   insight: CurrentStepInsight;
+  /**
+   * The milestone the timeline marks "Next step" (nextMilestone). The card
+   * says "Waiting for {to}" only when it is that milestone, so the two agree.
+   */
+  nextMilestone: EntryType | null;
+  /** Milestone types in the user's timeline (the heading depends on what is recorded) */
+  recordedTypes: EntryType[];
   /**
    * IRCC's published PR card time for a new permanent resident. Shown only
    * while the user is waiting for the PR card (eCOPR recorded, no PR card).
@@ -23,11 +30,22 @@ interface CurrentStepCardProps {
  * what other users reported for the same step and, for the PR card, IRCC's
  * own published figure.
  */
-export function CurrentStepCard({ insight, officialPrCard }: CurrentStepCardProps) {
+export function CurrentStepCard({
+  insight,
+  nextMilestone,
+  recordedTypes,
+  officialPrCard,
+}: CurrentStepCardProps) {
   const { daysWaiting, typical } = insight;
   const language = getLanguage();
   const from = getMilestoneNameInSentence(insight.from, language);
-  const to = getMilestoneNameInSentence(insight.to, language);
+  const heading = currentStepHeading(insight, nextMilestone);
+  const span = heading.span
+    ? {
+        from: getMilestoneNameInSentence(heading.span.from, language),
+        to: getMilestoneNameInSentence(heading.span.to, language),
+      }
+    : null;
   // The caller passes the figure only for the PR card step (prCardFigureForStep)
   const official =
     insight.transition === 'ecopr-pr_card' && officialPrCard
@@ -39,9 +57,16 @@ export function CurrentStepCard({ insight, officialPrCard }: CurrentStepCardProp
       <Text className="text-xs font-semibold uppercase text-text-tertiary">
         {t('currentStep.eyebrow')}
       </Text>
-      <Text className="mb-3 text-base font-bold text-text-primary" accessibilityRole="header">
-        {t('currentStep.waitingFor', { milestone: to })}
+      <Text
+        className={`${span ? 'mb-1' : 'mb-3'} text-base font-bold text-text-primary`}
+        accessibilityRole="header">
+        {waitingForHeading(heading.waitingFor, recordedTypes, language)}
       </Text>
+      {span && (
+        <Text className="mb-3 text-xs leading-4 text-text-tertiary">
+          {t('currentStep.span', span)}
+        </Text>
+      )}
 
       <View className="flex-row">
         <View className="mr-6">
@@ -70,7 +95,6 @@ export function CurrentStepCard({ insight, officialPrCard }: CurrentStepCardProp
           accessible
           accessibilityLabel={[
             `${t('common.labelValue', { label: official.label, value: official.valueText })}.`,
-            official.comparison,
             official.caveat,
             official.updatedLine,
           ]
@@ -78,11 +102,6 @@ export function CurrentStepCard({ insight, officialPrCard }: CurrentStepCardProp
             .join(' ')}>
           <Text className="text-xs font-semibold text-text-tertiary">{official.label}</Text>
           <Text className="text-xl font-bold text-text-primary">{official.valueText}</Text>
-          {!!official.comparison && (
-            <Text className="mt-1 text-sm leading-5 text-text-secondary">
-              {official.comparison}
-            </Text>
-          )}
           {!!official.caveat && (
             <Text className="mt-1 text-xs leading-4 text-text-tertiary">{official.caveat}</Text>
           )}
@@ -115,7 +134,10 @@ export function CurrentStepCard({ insight, officialPrCard }: CurrentStepCardProp
         </>
       ) : (
         <Text className="mt-3 text-sm leading-5 text-text-secondary">
-          {t(official ? 'currentStep.notEnoughToCompare' : 'currentStep.notEnough')}
+          {t('currentStep.notEnough', {
+            from,
+            to: getMilestoneNameInSentence(insight.to, language),
+          })}
         </Text>
       )}
     </ThemedCard>

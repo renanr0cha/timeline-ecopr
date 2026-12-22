@@ -44,19 +44,19 @@ describe('summariseOfficialStep', () => {
       valueText: '37 days',
       updatedLine: 'Updated by IRCC Dec 9, 2026, checked for updates today',
       stale: false,
-      comparison: null,
       caveat: null,
     });
     expect(summary.label).toBe("IRCC's published processing time for new PR cards");
   });
 
-  it('states the user days since eCOPR next to the figure, with no verdict', () => {
+  it('does not repeat the figure or the days since eCOPR in a sentence, and gives no verdict', () => {
     for (const waited of [0, 1, 20, 37, 90]) {
       const summary = summariseOfficialStep(step(), waited, '2026-12-13');
-      expect(summary.comparison).toBe(
-        `It has been ${waited} ${waited === 1 ? 'day' : 'days'} since your eCOPR. IRCC currently publishes 37 days for a new PR card.`
-      );
-      expect(summary.comparison).not.toMatch(VERDICT_WORDS);
+      // The card shows "37 days" and the days since eCOPR once each
+      expect(
+        Object.values(summary).filter((v) => typeof v === 'string' && /37 days/.test(v))
+      ).toEqual(['37 days']);
+      expect(summary.caveat).not.toMatch(VERDICT_WORDS);
       // does not claim when IRCC starts counting
       expect(summary.caveat).toBe(
         'IRCC does not say which day it counts from, so the two numbers may not start on the same day.'
@@ -64,14 +64,13 @@ describe('summariseOfficialStep', () => {
     }
   });
 
-  it('shows IRCC text and no comparison when there is no number', () => {
+  it('shows IRCC text and no caveat when there is no number', () => {
     const summary = summariseOfficialStep(
       step({ days: null, raw_text: 'Not enough data' }),
       20,
       '2026-12-13'
     );
     expect(summary.valueText).toBe('Not enough data');
-    expect(summary.comparison).toBeNull();
     expect(summary.caveat).toBeNull();
   });
 

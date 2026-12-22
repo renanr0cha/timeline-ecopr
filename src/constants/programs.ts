@@ -1,4 +1,4 @@
-import { getLanguage, Language, lowerFirst, t, TextKey } from '../i18n';
+import { getLanguage, Language, lowerFirstInSentence, t, TextKey } from '../i18n';
 import { Program, Region } from '../types';
 
 interface ProgramDefinition {
@@ -6,10 +6,11 @@ interface ProgramDefinition {
   label: TextKey;
   description?: TextKey;
   /**
-   * The form used in the middle of a sentence, for labels that are not proper
-   * names ("5 spouse or partner users"). French sentences quote the label.
+   * The people in the program, as a phrase with its preposition, when the
+   * general form ("in the {label} program", "du programme « {label} »") does
+   * not fit: a name that already says "Program", and "Other".
    */
-  inSentence?: TextKey;
+  group?: TextKey;
 }
 
 /** The programs IRCC publishes processing times for, in display order. */
@@ -28,26 +29,24 @@ const PROGRAMS: ProgramDefinition[] = [
     description: 'program.description.notThroughExpressEntry',
   },
   { value: 'qsw', label: 'program.qsw', description: 'program.description.quebecSelected' },
-  { value: 'aip', label: 'program.aip' },
-  { value: 'caregiver', label: 'program.caregiver', inSentence: 'program.inSentence.caregiver' },
+  { value: 'aip', label: 'program.aip', group: 'program.group.aip' },
+  { value: 'caregiver', label: 'program.caregiver' },
   {
     value: 'spousal-canada',
     label: 'program.spousal',
     description: 'program.description.insideCanada',
-    inSentence: 'program.inSentence.spousal',
   },
   {
     value: 'spousal-abroad',
     label: 'program.spousal',
     description: 'program.description.outsideCanada',
-    inSentence: 'program.inSentence.spousal',
   },
-  { value: 'pgp', label: 'program.pgp', inSentence: 'program.inSentence.pgp' },
+  { value: 'pgp', label: 'program.pgp' },
   {
     value: 'other',
     label: 'program.other',
     description: 'program.description.noEstimate',
-    inSentence: 'program.inSentence.other',
+    group: 'program.group.other',
   },
 ];
 
@@ -81,43 +80,68 @@ export function regionOptions(
 }
 
 /**
- * The program's name on its own: "Canadian Experience Class", and for the
- * provincial nominee programs, which share a name, with their description:
- * "Provincial Nominee (through Express Entry)".
+ * True when another program has the same display name (the two provincial
+ * nominee programs, the two spouse or partner programs): those names are
+ * always shown with their description so the programs can be told apart.
+ */
+const sharesLabel = (definition: ProgramDefinition): boolean =>
+  PROGRAMS.some((p) => p.value !== definition.value && p.label === definition.label);
+
+/** `base` followed by the description in brackets when the name is shared */
+const qualified = (base: string, definition: ProgramDefinition, language: Language): string =>
+  definition.description && sharesLabel(definition)
+    ? t(
+        'program.withDescription',
+        {
+          label: base,
+          // Mid-name: only the first letter is lowered, proper nouns keep their
+          // capitals ("through Express Entry", "par Entrée express")
+          description: lowerFirstInSentence(
+            t(definition.description, undefined, language),
+            language
+          ),
+        },
+        language
+      )
+    : base;
+
+/**
+ * The program's name on its own: "Canadian Experience Class", and for
+ * programs that share a name, with their description: "Provincial Nominee
+ * (through Express Entry)", "Spouse or partner (living inside Canada)".
  */
 export const getProgramLabel = (program: Program, language: Language = getLanguage()): string => {
   const definition = PROGRAMS.find((p) => p.value === program);
   if (!definition) return program;
-  const label = t(definition.label, undefined, language);
-  return definition.description && definition.value.startsWith('pnp')
-    ? t(
-        'program.withDescription',
-        {
-          label,
-          // English has always lower-cased the whole description; French keeps
-          // the proper noun's capital ("par Entrée express")
-          description:
-            language === 'en'
-              ? t(definition.description, undefined, language).toLowerCase()
-              : lowerFirst(t(definition.description, undefined, language)),
-        },
-        language
-      )
-    : label;
+  return qualified(t(definition.label, undefined, language), definition, language);
 };
 
 /**
- * The program's name in the middle of a sentence, before "users": proper
- * names keep their capitals ("5 Canadian Experience Class users"), the others
- * are lower case ("5 spouse or partner users"). French sentences quote the
- * program's label instead (« Époux ou conjoint »).
+ * The people in a program, with the preposition the sentence needs, so the
+ * name is never squeezed in front of "users": "at least 5 people in the
+ * Spouse or partner (living inside Canada) program", "people in other
+ * programs"; French "personnes du programme « Aides familiaux »",
+ * "personnes d’autres programmes".
  */
-export const getProgramLabelInSentence = (
-  program: Program,
+export const getProgramGroup = (program: Program, language: Language = getLanguage()): string => {
+  const definition = PROGRAMS.find((p) => p.value === program);
+  if (definition?.group) return t(definition.group, undefined, language);
+  return t('program.group', { label: getProgramLabel(program, language) }, language);
+};
+
+/**
+ * A short line next to IRCC's figure saying which region it is for, when
+ * IRCC publishes Quebec separately for the program (`estimateRegion` is the
+ * region of the figure shown: 'roc' or 'quebec'). Null when IRCC does not
+ * split the program ('all' or null): the figure is then for everyone.
+ */
+export const regionFigureNote = (
+  estimateRegion: string | null | undefined,
   language: Language = getLanguage()
-): string => {
-  const inSentence = PROGRAMS.find((p) => p.value === program)?.inSentence;
-  return inSentence ? t(inSentence, undefined, language) : getProgramLabel(program, language);
+): string | null => {
+  if (estimateRegion === 'roc') return t('estimateCard.region.roc', undefined, language);
+  if (estimateRegion === 'quebec') return t('estimateCard.region.quebec', undefined, language);
+  return null;
 };
 
 /** Community-statistics steps, in the order they happen */

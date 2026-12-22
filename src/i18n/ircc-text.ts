@@ -94,6 +94,18 @@ const LESS_THAN_ONE_KEYS = {
   year: 'ircc.lessThanOneYear',
 } as const;
 
+/**
+ * IRCC's estimates are approximate, and IRCC writes the same kind of figure
+ * both as "6 months" and as "About 6 months": the app always says "about"
+ * ("environ") for months and years. Days (the PR card's "37 days") are kept
+ * as published. Never doubled: "About 6 months" stays as it is.
+ */
+export function approximate(duration: IrccDuration): IrccDuration {
+  return duration.qualifier === 'exact' && duration.unit !== 'day'
+    ? { ...duration, qualifier: 'about' }
+    : duration;
+}
+
 /** A duration in words, lower case: "environ 1 mois restant", "6 mois", "plus de 10 ans" */
 export function durationText(duration: IrccDuration, language: Language): string {
   const { qualifier, amount, unit, left } = duration;

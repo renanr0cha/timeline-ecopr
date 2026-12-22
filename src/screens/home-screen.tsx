@@ -27,6 +27,7 @@ import { statisticsService } from '../services/statistics-service';
 import { timelineService } from '../services/timeline-service';
 import {
   Application,
+  CohortEstimate,
   CommunityStat,
   EntryType,
   OfficialEstimate,
@@ -41,8 +42,10 @@ import {
   keepShownDataOnFailure,
   prCardFigureForStep,
 } from '../utils/home-data';
-import { homeTrendLine } from '../utils/trends';
+import { programWideFigure } from '../utils/estimates';
 import { currentStepInsight } from '../utils/insights';
+import { nextMilestone } from '../utils/timeline-order';
+import { homeTrendLine } from '../utils/trends';
 
 interface HomeScreenProps {
   navigation: any;
@@ -62,6 +65,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const [application, setApplication] = useState<Application | null>(null);
   const [estimate, setEstimate] = useState<OfficialEstimate | null>(null);
   const [history, setHistory] = useState<OfficialHistoryPoint[]>([]);
+  const [cohorts, setCohorts] = useState<CohortEstimate[]>([]);
   const [communityStats, setCommunityStats] = useState<CommunityStat[]>([]);
   const [officialSteps, setOfficialSteps] = useState<OfficialStepTime[]>([]);
   const [estimatesFailed, setEstimatesFailed] = useState(false);
@@ -148,6 +152,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       setApplication(next.application);
       setEstimate(next.estimate);
       setHistory(next.history);
+      setCohorts(next.cohorts);
       setOfficialSteps(next.steps);
       setCommunityStats(next.communityStats);
       setEstimatesFailed(next.estimatesFailed);
@@ -255,6 +260,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         {stepInsight && (
           <CurrentStepCard
             insight={stepInsight}
+            nextMilestone={nextMilestone(entries)}
+            recordedTypes={entries.map((entry) => entry.entry_type)}
             officialPrCard={prCardFigureForStep(stepInsight.transition, officialSteps)}
           />
         )}
@@ -268,6 +275,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           <OfficialEstimateCard
             application={application}
             estimate={estimate}
+            programWide={programWideFigure(cohorts, estimate)}
             finalisedBy={finalisedMilestone(entries)}
             trendLine={homeTrendLine(
               history,

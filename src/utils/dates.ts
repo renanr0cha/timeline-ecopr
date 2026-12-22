@@ -112,7 +112,7 @@ export function formatMonthYear(
   return ym ? formatMonth(ym.year, ym.month, language, 'short') : '';
 }
 
-/** A short chart label for a month: "Dec '26" in English, "déc. 26" in French. */
+/** A short chart label for a month: "Dec '26" in English, "déc. ’26" in French. */
 export function formatMonthYearCompact(
   value: string | null | undefined,
   language: Language = getLanguage()
@@ -120,7 +120,8 @@ export function formatMonthYearCompact(
   const ym = yearMonth(value);
   if (!ym) return '';
   return language === 'fr'
-    ? `${monthName(ym.month, language, 'short')} ${ym.year.slice(-2)}`
+    ? // "mai ’26": with the apostrophe, never read as a day ("mai 26")
+      `${monthName(ym.month, language, 'short')}\u00a0’${ym.year.slice(-2)}`
     : `${formatMonth(ym.year, ym.month, language, 'short').slice(0, 3)} '${ym.year.slice(-2)}`;
 }
 

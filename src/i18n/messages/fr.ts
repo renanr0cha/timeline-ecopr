@@ -80,6 +80,9 @@ function withFrenchSpacing<T extends Record<string, string | Plural>>(messages: 
 export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   // Common
   'common.cancel': 'Annuler',
+  'discard.title': 'Abandonner vos modifications ?',
+  'discard.keep': 'Continuer à modifier',
+  'discard.discard': 'Abandonner',
   'common.close': 'Fermer',
   'common.continue': 'Continuer',
   'common.delete': 'Supprimer',
@@ -106,6 +109,14 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'common.peopleAhead': {
     one: 'Environ {count} personne devant vous',
     other: 'Environ {count} personnes devant vous',
+  },
+  'common.peopleAheadOfMonth': {
+    one: 'Environ {count} personne devant ces demandes',
+    other: 'Environ {count} personnes devant ces demandes',
+  },
+  'common.peopleWaitingScope': {
+    one: 'Environ {count} personne en attente {scope}',
+    other: 'Environ {count} personnes en attente {scope}',
   },
 
   // Units
@@ -208,9 +219,13 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'home.notice.sendCode': 'M’envoyer un code',
   'home.notice.hide': 'Masquer cet avis',
   'home.finalised.ecopr':
-    'Votre chronologie contient votre CRP électronique : l’estimation d’IRCC pour la file d’attente (temps restant et personnes devant vous) ne s’applique donc plus à vous. L’onglet Statistiques présente toujours l’évolution des estimations d’IRCC pour votre programme.',
+    'Votre chronologie contient votre CRP électronique : l’estimation d’IRCC pour la file d’attente (temps restant et personnes devant vous) ne s’applique donc plus à vous.',
   'home.finalised.prCard':
-    'Votre chronologie contient votre carte RP : l’estimation d’IRCC pour la file d’attente (temps restant et personnes devant vous) ne s’applique donc plus à vous. L’onglet Statistiques présente toujours l’évolution des estimations d’IRCC pour votre programme.',
+    'Votre chronologie contient votre carte RP : l’estimation d’IRCC pour la file d’attente (temps restant et personnes devant vous) ne s’applique donc plus à vous.',
+  'home.finalised.onHome':
+    'L’onglet Statistiques présente toujours l’évolution des estimations d’IRCC pour votre programme.',
+  'home.finalised.onStatistics':
+    'Les chiffres ci-dessous présentent toujours l’évolution des estimations d’IRCC pour votre programme.',
 
   // Home: official estimate card
   'estimateCard.setup.title': 'Combien de temps allez-vous attendre ?',
@@ -225,13 +240,40 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
     other: 'jours depuis la réception',
   },
   'estimateCard.inSameProgram': 'dans le même programme',
+  'scope.program': 'dans ce programme',
+  'scope.quebec': 'dans ce programme pour le Québec',
+  'scope.roc': 'dans ce programme hors du Québec',
+  'estimateCard.region.roc':
+    'Chiffre d’IRCC pour les personnes qui comptent s’établir hors du Québec',
+  'estimateCard.region.quebec':
+    'Chiffre d’IRCC pour les personnes qui comptent s’établir au Québec',
   'estimateCard.trendLine':
     '{line} L’onglet Statistiques présente les mises à jour d’IRCC conservées ici.',
   'estimateCard.asOf': '{line}. Il s’agit d’une estimation, pas d’une garantie.',
 
   // Home: current step card
   'currentStep.eyebrow': 'Votre étape actuelle',
-  'currentStep.waitingFor': 'En attente de votre {milestone}',
+  'currentStep.waitingFor.submission': 'En attente de la présentation de votre demande',
+  'currentStep.waitingFor.aor': 'En attente de votre accusé de réception (AR)',
+  'currentStep.waitingFor.biometricsRequest': 'En attente de votre demande de données biométriques',
+  'currentStep.waitingFor.biometricsComplete': 'En attente de la prise de vos données biométriques',
+  'currentStep.waitingFor.biometricsStage': 'En attente de l’étape de la biométrie',
+  'currentStep.waitingFor.medicalsRequest': 'En attente de votre demande d’examen médical',
+  'currentStep.waitingFor.medicalsComplete': 'En attente des résultats de votre examen médical',
+  'currentStep.waitingFor.medicalsStage': 'En attente de l’étape de l’examen médical',
+  'currentStep.waitingFor.backgroundStart':
+    'En attente du début de votre vérification des antécédents',
+  'currentStep.waitingFor.backgroundComplete':
+    'En attente de la fin de votre vérification des antécédents',
+  'currentStep.waitingFor.backgroundStage':
+    'En attente de l’étape de la vérification des antécédents',
+  'currentStep.waitingFor.additionalDocs': 'En attente de l’envoi de documents supplémentaires',
+  'currentStep.waitingFor.p1': 'En attente de votre premier courriel du portail RP (P1)',
+  'currentStep.waitingFor.p2': 'En attente de votre deuxième courriel du portail RP (P2)',
+  'currentStep.waitingFor.ecopr': 'En attente de votre CRP électronique',
+  'currentStep.waitingFor.prCard': 'En attente de votre carte RP',
+  'currentStep.span':
+    'Les chiffres ci-dessous portent sur la période de votre {from} à votre {to}.',
   'currentStep.daysSince': {
     one: 'jour depuis votre {milestone}',
     other: 'jours depuis votre {milestone}',
@@ -251,10 +293,8 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
     other:
       'Selon {count} déclarations d’utilisateurs de l’application. Pas une estimation officielle.',
   },
-  'currentStep.notEnoughToCompare':
-    'Trop peu d’utilisateurs de l’application ont déclaré cette étape pour l’instant pour faire une comparaison.',
   'currentStep.notEnough':
-    'Trop peu de personnes ont déclaré cette étape pour l’instant pour indiquer ce qui est habituel.',
+    'Trop peu d’utilisateurs de l’application ont encore déclaré la période de votre {from} à votre {to} pour indiquer une durée typique.',
 
   // Home: timeline
   'progress.title': 'Votre parcours vers la RP',
@@ -353,11 +393,10 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'program.description.insideCanada': 'Vivant au Canada',
   'program.description.outsideCanada': 'Vivant à l’extérieur du Canada',
   'program.withDescription': '{label} ({description})',
-  // French sentences quote the program's label: « Époux ou conjoint »
-  'program.inSentence.caregiver': 'Aides familiaux',
-  'program.inSentence.spousal': 'Époux ou conjoint',
-  'program.inSentence.pgp': 'Parents ou grands-parents',
-  'program.inSentence.other': 'Autre programme',
+  // The people in a program, with « » around its name: « Époux ou conjoint »
+  'program.group': 'du programme « {label} »',
+  'program.group.aip': 'du Programme d’immigration au Canada atlantique',
+  'program.group.other': 'du groupe « Autre programme »',
   'region.roc': 'Hors Québec',
   'region.quebec': 'Québec',
 
@@ -371,6 +410,7 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
     'Vous avez déjà inscrit l’étape « {milestone} ». Modifiez plutôt cette inscription.',
   'entry.duplicate.editOrDelete':
     'Vous avez déjà inscrit l’étape « {milestone} ». Modifiez-la ou supprimez-la d’abord.',
+  'entry.discard.message': 'Les modifications apportées à cette étape n’ont pas été enregistrées.',
   'entry.saveFailed':
     'Un problème est survenu lors de l’enregistrement de l’étape. Veuillez réessayer.',
   'entry.invalidDate.title': 'Date non valide',
@@ -413,6 +453,8 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'profile.region.title': 'Où prévoyez-vous vivre ?',
   'profile.region.note':
     'Pour certains programmes, IRCC publie des estimations distinctes pour le Québec.',
+  'profile.region.qswHint':
+    'Le programme des travailleurs qualifiés sélectionnés par le Québec s’adresse aux personnes qui prévoient vivre au Québec. Si c’est votre cas, choisissez « Québec ».',
   'profile.date.title': 'Date à laquelle IRCC a reçu votre demande',
   'profile.date.a11y': 'Date à laquelle IRCC a reçu votre demande, année, mois, jour',
   'profile.date.note':
@@ -443,6 +485,8 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'profile.error.future.title': 'Date future',
   'profile.error.future.message': 'La date ne peut pas être dans le futur.',
   'profile.error.year.message': 'Veuillez vérifier l’année de cette date.',
+  'profile.discard.message':
+    'Les modifications apportées aux détails de votre demande n’ont pas été enregistrées.',
 
   // Settings
   'settings.title': 'Paramètres',
@@ -526,6 +570,12 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
     'Estimation d’IRCC pour une personne qui présente sa demande aujourd’hui. Aucune estimation n’est publiée pour le mois de votre demande.',
   'estimate.explanation.none':
     'IRCC ne publie pas d’estimation du délai de traitement pour ce programme.',
+  'estimate.explanation.programWide':
+    'IRCC publie la même estimation pour les demandes reçues chaque mois {from} à {to}, y compris le vôtre. C’est un chiffre pour toutes les personnes en attente {scope}, et non votre place dans la file d’attente.',
+  'estimate.explanation.programWideListed':
+    'IRCC publie la même estimation pour les demandes reçues en {months}, y compris votre mois de demande. C’est un chiffre pour toutes les personnes en attente {scope}, et non votre place dans la file d’attente.',
+  'estimate.explanation.programWideOlder':
+    'IRCC publie pour {month}, le mois de votre demande, la même estimation que pour chaque mois de demande qu’il indique pour ce programme. C’est un chiffre pour toutes les personnes en attente {scope}, et non votre place dans la file d’attente.',
   'estimate.addReceivedDateHint':
     'Ajoutez la date à laquelle IRCC a reçu votre demande pour voir l’estimation de votre mois.',
   'estimate.value.about': {
@@ -584,14 +634,6 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'prCard.updatedLine': 'Mis à jour par IRCC le {date}',
   'prCard.updatedLineWithFreshness': 'Mis à jour par IRCC le {date}; {freshness}',
   'prCard.freshnessOnly': 'Chiffre d’IRCC : {freshness}',
-  'prCard.sinceEcopr': {
-    one: '{count} jour s’est écoulé depuis votre CRP électronique.',
-    other: '{count} jours se sont écoulés depuis votre CRP électronique.',
-  },
-  'prCard.officialNow': {
-    one: 'IRCC publie actuellement un délai de {count} jour pour une première carte RP.',
-    other: 'IRCC publie actuellement un délai de {count} jours pour une première carte RP.',
-  },
   'prCard.caveat':
     'IRCC ne précise pas à partir de quel jour il compte : les deux décomptes ne commencent donc peut-être pas le même jour.',
 
@@ -630,15 +672,27 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'trend.moved.last.none': 'En {when}, IRCC ne publie aucun chiffre pour ce mois.',
   'trend.moved.last.noneStill': 'En {when}, IRCC ne publie toujours aucun chiffre pour ce mois.',
   'trend.moved.peopleAhead':
-    'Personnes devant vous : environ {first} en {firstWhen}, environ {last} en {lastWhen}.',
+    'Personnes devant les demandes de ce mois : environ {first} en {firstWhen}, environ {last} en {lastWhen}.',
+  'trend.moved.count':
+    'Chiffre d’IRCC pour ce mois : environ {first} en {firstWhen}, environ {last} en {lastWhen}.',
   'trend.row.sameFigures': 'mêmes chiffres qu’à la mise à jour précédente',
-  'trend.row.samePeople': 'même nombre de personnes devant vous qu’à la mise à jour précédente',
+  'trend.row.samePeople':
+    'même nombre de personnes devant ces demandes qu’à la mise à jour précédente',
+  'trend.row.sameCount': 'même chiffre qu’à la mise à jour précédente',
+  'trend.row.count': 'Chiffre d’IRCC : environ {count}',
+  'trend.row.peopleAhead': {
+    one: 'Environ {count} personne devant ces demandes',
+    other: 'Environ {count} personnes devant ces demandes',
+  },
   'trend.row.archived': 'copie archivée',
-  'trend.peopleChart.value': 'environ {count} devant vous',
+  'trend.peopleChart.value': 'environ {count}',
+  'trend.countChart.value': 'environ {count}',
   'trend.repeat.same':
     'La mise à jour d’IRCC du {later} reprend les chiffres de celle du {earlier}.',
   'trend.repeat.samePeople':
-    'La mise à jour d’IRCC du {later} indique le même nombre de personnes devant vous que celle du {earlier} (environ {count}).',
+    'La mise à jour d’IRCC du {later} indique le même nombre de personnes devant ces demandes que celle du {earlier} (environ {count}).',
+  'trend.repeat.sameCount':
+    'La mise à jour d’IRCC du {later} indique le même chiffre que celle du {earlier} (environ {count}).',
   'trend.monthsChart.one':
     'Estimation d’IRCC du nombre de mois restants pour les demandes reçues en {month}, à la mise à jour d’IRCC du {date}. Dernière : {latest}.',
   'trend.monthsChart.many':
@@ -651,6 +705,14 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
     'Personnes devant les demandes reçues en {month}, à la mise à jour d’IRCC du {date}. Dernier chiffre : environ {count}.',
   'trend.peopleChart.manyLatest':
     'Personnes devant les demandes reçues en {month}, à chaque mise à jour d’IRCC du {from} au {to}. Dernier chiffre : environ {count}.',
+  'trend.countChart.one':
+    'Chiffre d’IRCC pour les demandes reçues en {month}, à la mise à jour d’IRCC du {date}.',
+  'trend.countChart.many':
+    'Chiffre d’IRCC pour les demandes reçues en {month}, à chaque mise à jour d’IRCC du {from} au {to}.',
+  'trend.countChart.oneLatest':
+    'Chiffre d’IRCC pour les demandes reçues en {month}, à la mise à jour d’IRCC du {date}. Dernier chiffre : environ {count}, soit toutes les personnes en attente {scope}.',
+  'trend.countChart.manyLatest':
+    'Chiffre d’IRCC pour les demandes reçues en {month}, à chaque mise à jour d’IRCC du {from} au {to}. Dernier chiffre : environ {count}, soit toutes les personnes en attente {scope}.',
   'trend.home.firstEstimate':
     'Pour les demandes reçues en {month}, la première estimation d’IRCC (publiée en {when}) indiquait : {value}.',
   'trend.home.firstUpdate':
@@ -670,17 +732,17 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'trend.step.monthMiddle':
     'IRCC indiquait {startValue} en {startWhen}, {middleValue} en {middleWhen} et {lastValue} lors de sa mise à jour du {lastWhen}.',
   'trend.step.chart.year':
-    'Délai de traitement publié par IRCC pour une première carte RP, dernier chiffre conservé ici pour chaque année, de {from} à {to}. Dernier : {latest}.',
+    'Délai de traitement publié par IRCC pour une première carte RP, dernier chiffre conservé ici pour chaque année, {from} à {to}. Dernier : {latest}.',
   'trend.step.chart.month':
-    'Délai de traitement publié par IRCC pour une première carte RP, un point par mois, de {from} à {to}. Dernier : {latest}.',
+    'Délai de traitement publié par IRCC pour une première carte RP, un point par mois, {from} à {to}. Dernier : {latest}.',
   'trend.step.chart.single':
     'Délai de traitement publié par IRCC pour une première carte RP, un point par mois, {when}. Dernier : {latest}.',
 
   // Community statistics
   'community.quarter.headline': {
-    one: '{period}, « {program} », personnes ayant partagé leurs dates : médiane de {median} ({count} personne)',
+    one: '{period}, personnes {group} ayant partagé leurs dates : médiane de {median} ({count} personne)',
     other:
-      '{period}, « {program} », personnes ayant partagé leurs dates : médiane de {median} ({count} personnes)',
+      '{period}, personnes {group} ayant partagé leurs dates : médiane de {median} ({count} personnes)',
   },
   'community.quarter.detail':
     'Ne compte que les personnes qui ont commencé cette étape en {period} et l’ont déjà terminée : le chiffre penche donc vers des durées plus courtes que celles que l’étape peut prendre.',
@@ -699,10 +761,10 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'community.notOfficial':
     'Déclaré par les utilisateurs de l’application, pas un chiffre officiel.',
   'community.onlyPooled':
-    'Aucun mois ne compte encore {min} déclarations d’étape terminée pour « {program} »; seul le chiffre combiné pour {period} est donc affiché. Tenir votre chronologie à jour aide.',
+    'Aucun mois ne compte encore {min} déclarations d’étape terminée de personnes {group}; seul le chiffre combiné pour {period} est donc affiché. Garder votre chronologie à jour aide les autres demandeurs.',
   'community.notEnough.title': 'Pas encore assez de déclarations',
   'community.notEnough.body':
-    'Les durées de l’étape {step} s’affichent dès qu’au moins {min} utilisateurs de « {program} » qui ont commencé cette étape le même mois ou le même trimestre ont déclaré l’avoir terminée. Tenir votre chronologie à jour aide.',
+    'Les durées de l’étape {step} s’affichent dès qu’au moins {min} personnes {group} qui ont commencé cette étape le même mois ou le même trimestre ont déclaré l’avoir terminée. Garder votre chronologie à jour aide les autres demandeurs.',
   'community.median.ranges':
     'Nombre médian de jours pour l’étape {step}, selon le mois où l’étape a commencé. La bande plus foncée représente la moitié centrale des déclarations (affichée à partir de 10 déclarations).',
   'community.median.noRanges':
@@ -726,11 +788,21 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
     'Estimation d’IRCC du nombre de mois restants avant une décision finale, selon le mois où la demande a été reçue.',
   'stats.byMonth.a11y':
     'Estimation d’IRCC du nombre de mois restants avant une décision finale, selon le mois de la demande',
+  'stats.byMonth.programWide':
+    'IRCC publie le même chiffre pour les demandes reçues chaque mois {from} à {to} : {value}, et environ {count} personnes en attente {scope}. Il n’indique pas de place distincte dans la file d’attente pour ces mois.',
+  'stats.byMonth.programWideListed':
+    'IRCC publie le même chiffre pour les demandes reçues en {months} : {value}, et environ {count} personnes en attente {scope}. Il n’indique pas de place distincte dans la file d’attente pour ces mois.',
+  'stats.byMonth.programWideYours': 'Cela comprend {month}, le mois de votre demande.',
+  'stats.byMonth.programWideOlder':
+    'IRCC publie le même chiffre pour {month}, le mois de votre demande.',
   'stats.cohort.title': 'Le mois de votre demande au fil du temps',
   'stats.cohort.note':
     'Estimation publiée par IRCC pour les demandes reçues en {month}, à chaque mise à jour d’IRCC conservée ici qui inclut ce mois. Les plus anciennes à gauche.',
   'stats.monthsLeft': 'Mois restants',
-  'stats.peopleAhead': 'Personnes devant vous',
+  'stats.peopleAhead': 'Personnes devant les demandes de ce mois',
+  'stats.peopleCount': 'Chiffre d’IRCC pour votre mois de demande',
+  'stats.peopleCountNote':
+    'Le dernier chiffre correspond à toutes les personnes en attente {scope}. IRCC n’indique pas si c’était le cas des chiffres précédents.',
   'stats.hideList': 'Masquer la liste des mises à jour',
   'stats.showList': 'Afficher ces mises à jour en liste ({count})',
   'stats.list.a11y':

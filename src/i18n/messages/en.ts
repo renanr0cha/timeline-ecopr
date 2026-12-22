@@ -13,6 +13,9 @@
 export const en = {
   // Common
   'common.cancel': 'Cancel',
+  'discard.title': 'Discard your changes?',
+  'discard.keep': 'Keep editing',
+  'discard.discard': 'Discard',
   'common.close': 'Close',
   'common.continue': 'Continue',
   'common.delete': 'Delete',
@@ -36,6 +39,14 @@ export const en = {
   'common.sendNewCode': 'Send a new code',
   'common.confirmYourEmail': 'Confirm your email',
   'common.peopleAhead': { one: 'About {count} person ahead', other: 'About {count} people ahead' },
+  'common.peopleAheadOfMonth': {
+    one: 'About {count} person ahead',
+    other: 'About {count} people ahead',
+  },
+  'common.peopleWaitingScope': {
+    one: 'About {count} person waiting {scope}',
+    other: 'About {count} people waiting {scope}',
+  },
 
   // Units
   'units.days': { one: '{count} day', other: '{count} days' },
@@ -50,7 +61,7 @@ export const en = {
   'errors.notFound': 'This item no longer exists. Refresh and try again.',
 
   // Navigation
-  'nav.home': 'Timeline',
+  'nav.home': 'Home',
   'nav.statistics': 'Statistics',
   'nav.settings': 'Settings',
   'nav.addEntry': 'Add Entry',
@@ -133,9 +144,13 @@ export const en = {
   'home.notice.sendCode': 'Send me a code',
   'home.notice.hide': 'Hide this notice',
   'home.finalised.ecopr':
-    "Your timeline has your eCOPR, so IRCC's queue estimate (time left and people ahead) no longer applies to you. The Statistics tab still shows IRCC's estimates for your program over time.",
+    "Your timeline has your eCOPR, so IRCC's queue estimate (time left and people ahead) no longer applies to you.",
   'home.finalised.prCard':
-    "Your timeline has your PR card, so IRCC's queue estimate (time left and people ahead) no longer applies to you. The Statistics tab still shows IRCC's estimates for your program over time.",
+    "Your timeline has your PR card, so IRCC's queue estimate (time left and people ahead) no longer applies to you.",
+  'home.finalised.onHome':
+    "The Statistics tab still shows IRCC's estimates for your program over time.",
+  'home.finalised.onStatistics':
+    "The figures below still show IRCC's estimates for your program over time.",
 
   // Home: official estimate card
   'estimateCard.setup.title': 'How long will you wait?',
@@ -143,16 +158,37 @@ export const en = {
     'Tell us your program and when IRCC received your application to see the processing-time estimate IRCC publishes for applications like yours.',
   'estimateCard.yourApplication': 'Your application',
   'estimateCard.editA11y': 'Edit application details',
-  'estimateCard.finalised': 'Application finalised',
+  'estimateCard.finalised': 'Application finalized',
   'estimateCard.officialEstimate': "IRCC's published estimate",
   'estimateCard.daysSinceReceived': { one: 'day since received', other: 'days since received' },
   'estimateCard.inSameProgram': 'in the same program',
+  'scope.program': 'in this program',
+  'scope.quebec': 'in this program for Quebec',
+  'scope.roc': 'in this program outside Quebec',
+  'estimateCard.region.roc': 'IRCC figure for applicants who plan to live outside Quebec',
+  'estimateCard.region.quebec': 'IRCC figure for applicants who plan to live in Quebec',
   'estimateCard.trendLine': '{line} The Statistics tab shows the IRCC updates stored here.',
   'estimateCard.asOf': '{line}. An estimate, not a guarantee.',
 
   // Home: current step card
   'currentStep.eyebrow': 'Your current step',
-  'currentStep.waitingFor': 'Waiting for {milestone}',
+  'currentStep.waitingFor.submission': 'Waiting to submit your application',
+  'currentStep.waitingFor.aor': 'Waiting for your acknowledgement of receipt (AOR)',
+  'currentStep.waitingFor.biometricsRequest': 'Waiting for your biometrics request',
+  'currentStep.waitingFor.biometricsComplete': 'Waiting for your biometrics to be completed',
+  'currentStep.waitingFor.biometricsStage': 'Waiting for the biometrics stage',
+  'currentStep.waitingFor.medicalsRequest': 'Waiting for your medical exam request',
+  'currentStep.waitingFor.medicalsComplete': 'Waiting for your medical exam results',
+  'currentStep.waitingFor.medicalsStage': 'Waiting for the medical exam stage',
+  'currentStep.waitingFor.backgroundStart': 'Waiting for your background check to start',
+  'currentStep.waitingFor.backgroundComplete': 'Waiting for your background check to clear',
+  'currentStep.waitingFor.backgroundStage': 'Waiting for the background check stage',
+  'currentStep.waitingFor.additionalDocs': 'Waiting to send additional documents',
+  'currentStep.waitingFor.p1': 'Waiting for your first PR portal email (P1)',
+  'currentStep.waitingFor.p2': 'Waiting for your second PR portal email (P2)',
+  'currentStep.waitingFor.ecopr': 'Waiting for your eCOPR',
+  'currentStep.waitingFor.prCard': 'Waiting for your PR card',
+  'currentStep.span': 'Figures below are for the time from {from} to {to}.',
   'currentStep.daysSince': { one: 'day since {milestone}', other: 'days since {milestone}' },
   'currentStep.typicalValue': 'about {days}',
   'currentStep.typicalLabel': {
@@ -168,9 +204,8 @@ export const en = {
     one: 'Based on {count} report from app users. Not an official estimate.',
     other: 'Based on {count} reports from app users. Not an official estimate.',
   },
-  'currentStep.notEnoughToCompare':
-    'Not enough app users have reported this step yet to compare with others.',
-  'currentStep.notEnough': 'Not enough people have reported this step yet to show what is typical.',
+  'currentStep.notEnough':
+    'Not enough app users have reported the time from {from} to {to} yet to show what is typical.',
 
   // Home: timeline
   'progress.title': 'Your PR Journey',
@@ -265,10 +300,9 @@ export const en = {
   'program.description.insideCanada': 'Living inside Canada',
   'program.description.outsideCanada': 'Living outside Canada',
   'program.withDescription': '{label} ({description})',
-  'program.inSentence.caregiver': 'caregiver program',
-  'program.inSentence.spousal': 'spouse or partner',
-  'program.inSentence.pgp': 'parents or grandparents',
-  'program.inSentence.other': 'other program',
+  'program.group': 'in the {label} program',
+  'program.group.aip': 'in the Atlantic Immigration Program',
+  'program.group.other': 'in the "Other program" group',
   'region.roc': 'Outside Quebec',
   'region.quebec': 'Quebec',
 
@@ -281,6 +315,7 @@ export const en = {
   'entry.duplicate.useExisting': 'You already have a {milestone} entry. Edit that entry instead.',
   'entry.duplicate.editOrDelete':
     'You already have a {milestone} entry. Edit or delete that one first.',
+  'entry.discard.message': 'Your changes to this milestone have not been saved.',
   'entry.saveFailed': 'There was a problem saving your entry. Please try again.',
   'entry.invalidDate.title': 'Invalid Date',
   'entry.invalidDate.message': 'Please enter a valid date in YYYY-MM-DD format',
@@ -317,6 +352,8 @@ export const en = {
   'profile.program': 'Program',
   'profile.region.title': 'Where do you plan to live?',
   'profile.region.note': 'IRCC publishes separate estimates for Quebec for some programs.',
+  'profile.region.qswHint':
+    'Quebec Skilled Worker is for people who plan to live in Quebec. If you do, choose "Quebec".',
   'profile.date.title': 'Date IRCC received your application',
   'profile.date.a11y': 'Date IRCC received your application, year month day',
   'profile.date.note':
@@ -343,6 +380,7 @@ export const en = {
   'profile.error.future.title': 'Future date',
   'profile.error.future.message': 'The date cannot be in the future.',
   'profile.error.year.message': 'Please check the year of this date.',
+  'profile.discard.message': 'Your changes to your application details have not been saved.',
 
   // Settings
   'settings.title': 'Settings',
@@ -424,6 +462,12 @@ export const en = {
   'estimate.explanation.applyingToday.noMonthEstimate':
     "IRCC's estimate for someone applying today. No estimate is published for your application month.",
   'estimate.explanation.none': 'IRCC does not publish a processing-time estimate for this program.',
+  'estimate.explanation.programWide':
+    'IRCC publishes the same estimate for every application month from {from} to {to}, including yours. It is a figure for everyone waiting {scope}, not your place in the queue.',
+  'estimate.explanation.programWideListed':
+    'IRCC publishes the same estimate for applications received in {months}, including your application month. It is a figure for everyone waiting {scope}, not your place in the queue.',
+  'estimate.explanation.programWideOlder':
+    'IRCC publishes the same estimate for {month}, your application month, as for every application month it lists for this program. It is a figure for everyone waiting {scope}, not your place in the queue.',
   'estimate.addReceivedDateHint':
     'Add the date IRCC received your application to see the estimate for your month.',
   'estimate.value.about': { one: 'about {count} month left', other: 'about {count} months left' },
@@ -479,14 +523,6 @@ export const en = {
   'prCard.updatedLine': 'Updated by IRCC {date}',
   'prCard.updatedLineWithFreshness': 'Updated by IRCC {date}, {freshness}',
   'prCard.freshnessOnly': 'IRCC figure {freshness}',
-  'prCard.sinceEcopr': {
-    one: 'It has been {count} day since your eCOPR.',
-    other: 'It has been {count} days since your eCOPR.',
-  },
-  'prCard.officialNow': {
-    one: 'IRCC currently publishes {count} day for a new PR card.',
-    other: 'IRCC currently publishes {count} days for a new PR card.',
-  },
   'prCard.caveat':
     'IRCC does not say which day it counts from, so the two numbers may not start on the same day.',
 
@@ -523,13 +559,24 @@ export const en = {
   'trend.moved.last.noneStill': 'In {when} it still publishes no figure for this month.',
   'trend.moved.peopleAhead':
     'People ahead: about {first} in {firstWhen}, about {last} in {lastWhen}.',
+  'trend.moved.count':
+    "IRCC's count for this month: about {first} in {firstWhen}, about {last} in {lastWhen}.",
   'trend.row.sameFigures': 'same figures as the update before',
   'trend.row.samePeople': 'same people-ahead count as the update before',
+  'trend.row.sameCount': 'same count as the update before',
+  'trend.row.count': 'IRCC count: about {count}',
+  'trend.row.peopleAhead': {
+    one: 'About {count} person ahead',
+    other: 'About {count} people ahead',
+  },
   'trend.row.archived': 'archived copy',
   'trend.peopleChart.value': 'about {count} ahead',
+  'trend.countChart.value': 'about {count}',
   'trend.repeat.same': "IRCC's {later} update repeats the figures of its {earlier} update.",
   'trend.repeat.samePeople':
     "IRCC's {later} update shows the same number of people ahead as its {earlier} update (about {count}).",
+  'trend.repeat.sameCount':
+    "IRCC's {later} update shows the same count as its {earlier} update (about {count}).",
   'trend.monthsChart.one':
     "IRCC's estimate of months left for applications received in {month}, at each IRCC update from {date}. Latest: {latest}.",
   'trend.monthsChart.many':
@@ -542,6 +589,14 @@ export const en = {
     'People ahead of applications received in {month}, at each IRCC update from {date}. Latest: about {count}.',
   'trend.peopleChart.manyLatest':
     'People ahead of applications received in {month}, at each IRCC update from {from} to {to}. Latest: about {count}.',
+  'trend.countChart.one':
+    "IRCC's count for applications received in {month}, at each IRCC update from {date}.",
+  'trend.countChart.many':
+    "IRCC's count for applications received in {month}, at each IRCC update from {from} to {to}.",
+  'trend.countChart.oneLatest':
+    "IRCC's count for applications received in {month}, at each IRCC update from {date}. Latest: about {count}, which equals everyone waiting {scope}.",
+  'trend.countChart.manyLatest':
+    "IRCC's count for applications received in {month}, at each IRCC update from {from} to {to}. Latest: about {count}, which equals everyone waiting {scope}.",
   'trend.home.firstEstimate':
     "For applications received in {month}, IRCC's first estimate (published in {when}) said: {value}.",
   'trend.home.firstUpdate':
@@ -569,8 +624,8 @@ export const en = {
 
   // Community statistics
   'community.quarter.headline': {
-    one: '{period}, all {program} users who shared: median {median} ({count} person)',
-    other: '{period}, all {program} users who shared: median {median} ({count} people)',
+    one: '{period}, everyone {group} who shared their dates: median {median} ({count} person)',
+    other: '{period}, everyone {group} who shared their dates: median {median} ({count} people)',
   },
   'community.quarter.detail':
     'Counts only people who started this step in {period} and have already finished it, so it leans towards shorter times than the step may take.',
@@ -585,10 +640,10 @@ export const en = {
   'community.stillWaiting': { one: '{count} still waiting', other: '{count} still waiting' },
   'community.notOfficial': 'Reported by app users, not an official figure.',
   'community.onlyPooled':
-    'No single month has {min} finished reports from {program} users yet, so only the combined figure for {period} is shown. Keeping your timeline up to date helps.',
+    'No single month has {min} finished reports from people {group} yet, so only the combined figure for {period} is shown. Keeping your timeline up to date helps other applicants.',
   'community.notEnough.title': 'Not enough reports yet',
   'community.notEnough.body':
-    '{step} times appear once at least {min} {program} users who started this step in the same month or quarter have reported finishing it. Keeping your timeline up to date helps.',
+    '{step} times appear once at least {min} people {group} who started this step in the same month or quarter have reported finishing it. Keeping your timeline up to date helps other applicants.',
   'community.median.ranges':
     'Median days for {step}, by the month the step started. The darker band is the middle half of reports (shown from 10 reports).',
   'community.median.noRanges':
@@ -610,11 +665,21 @@ export const en = {
   'stats.byMonth.note':
     "IRCC's estimate of months left to a final decision, by the month the application was received.",
   'stats.byMonth.a11y': 'IRCC estimate of months left to a final decision, by application month',
+  'stats.byMonth.programWide':
+    'IRCC publishes the same figure for every application month from {from} to {to}: {value}, and about {count} people waiting {scope}. It shows no separate place in the queue for these months.',
+  'stats.byMonth.programWideListed':
+    'IRCC publishes the same figure for applications received in {months}: {value}, and about {count} people waiting {scope}. It shows no separate place in the queue for these months.',
+  'stats.byMonth.programWideYours': 'This includes {month}, your application month.',
+  'stats.byMonth.programWideOlder':
+    'IRCC publishes the same figure for {month}, your application month.',
   'stats.cohort.title': 'Your application month over time',
   'stats.cohort.note':
     "IRCC's published estimate for applications received in {month}, at each IRCC update stored here that includes that month. Oldest on the left.",
   'stats.monthsLeft': 'Months left',
   'stats.peopleAhead': 'People ahead',
+  'stats.peopleCount': "IRCC's count for your application month",
+  'stats.peopleCountNote':
+    'The latest count equals everyone waiting {scope}. IRCC does not say whether earlier counts did.',
   'stats.hideList': 'Hide the list of updates',
   'stats.showList': 'Show these updates as a list ({count})',
   'stats.list.a11y':

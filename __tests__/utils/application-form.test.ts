@@ -1,5 +1,8 @@
+import { t } from '../../src/i18n';
 import {
+  hasUnsavedChanges,
   initialSharingChoice,
+  regionHint,
   sharingOptions,
   validateApplicationForm,
 } from '../../src/utils/application-form';
@@ -103,5 +106,40 @@ describe('initialSharingChoice', () => {
 
   it('uses the saved answer from a server that does not send the field', () => {
     expect(initialSharingChoice({ stats_opt_in: false })).toBe(false);
+  });
+});
+
+describe('hasUnsavedChanges', () => {
+  it('is false until the form has loaded, and while it shows what was loaded', () => {
+    expect(hasUnsavedChanges(null, base)).toBe(false);
+    expect(hasUnsavedChanges(base, { ...base })).toBe(false);
+    expect(hasUnsavedChanges(base, { ...base, receivedDate: ' 2026-10-15 ' })).toBe(false);
+  });
+
+  it('notices any changed answer', () => {
+    expect(hasUnsavedChanges(base, { ...base, program: 'fsw' })).toBe(true);
+    expect(hasUnsavedChanges(base, { ...base, region: 'quebec' })).toBe(true);
+    expect(hasUnsavedChanges(base, { ...base, receivedDate: '' })).toBe(true);
+    expect(hasUnsavedChanges(base, { ...base, statsOptIn: false })).toBe(true);
+  });
+
+  it('treats a new profile with only the suggested date as unchanged', () => {
+    const empty = { program: null, region: null, receivedDate: '2026-10-15', statsOptIn: null };
+    expect(hasUnsavedChanges(empty, { ...empty })).toBe(false);
+    expect(hasUnsavedChanges(empty, { ...empty, program: 'cec' })).toBe(true);
+  });
+});
+
+describe('regionHint', () => {
+  it('hints only for Quebec skilled workers who chose outside Quebec', () => {
+    expect(regionHint('qsw', 'roc')).toBe('profile.region.qswHint');
+    expect(regionHint('qsw', 'quebec')).toBeNull();
+    expect(regionHint('qsw', null)).toBeNull();
+    expect(regionHint('cec', 'roc')).toBeNull();
+  });
+
+  it('reads as a hint in both languages', () => {
+    expect(t('profile.region.qswHint', undefined, 'en')).toMatch(/Quebec/);
+    expect(t('profile.region.qswHint', undefined, 'fr')).toMatch(/Québec/);
   });
 });

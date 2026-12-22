@@ -135,6 +135,28 @@ const MONTHS: Record<Language, { long: string[]; short: string[] }> = {
   },
 };
 
+/**
+ * French "de" before a word, elided before a vowel or a mute h: "d’avr.
+ * 2026", "d’août 2026", "d’environ 6 mois", but "de déc. 2025". English is
+ * returned unchanged: templates whose French reads "{from} à {to}" read
+ * "from {from} to {to}" in English, so the "de" comes with the value.
+ */
+export function withFrenchDe(text: string, language: Language): string {
+  if (language !== 'fr') return text;
+  return /^[aeiouyàâäéèêëîïôöùûüh]/i.test(text) ? `d’${text}` : `de ${text}`;
+}
+
+/**
+ * Months as a list after "in" / "en": "Aug 2026, Sep 2026 and Dec 2026",
+ * "août 2026, en sept. 2026 et en déc. 2026" (French repeats "en"; the
+ * sentence supplies the first one). Takes formatted months.
+ */
+export function monthList(months: string[], language: Language): string {
+  const [comma, and] = language === 'fr' ? [', en ', ' et en '] : [', ', ' and '];
+  if (months.length <= 1) return months[0] ?? '';
+  return `${months.slice(0, -1).join(comma)}${and}${months[months.length - 1]}`;
+}
+
 /** Month name, `month` 1 to 12. */
 export function monthName(month: number, language: Language, style: 'long' | 'short'): string {
   return MONTHS[language][style][month - 1] ?? '';

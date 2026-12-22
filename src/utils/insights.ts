@@ -1,5 +1,7 @@
+import { getLanguage, Language, t, TextKey } from '../i18n';
 import { CommunityStat, EntryType, TimelineEntry } from '../types';
 import { daysBetween, daysSince, toDateOnly } from './dates';
+import { chronologicalEntries } from './timeline-order';
 
 /** Steps the community statistics cover, in the order they happen */
 const TRACKED_STEPS: { transition: string; from: EntryType; to: EntryType }[] = [
@@ -109,28 +111,96 @@ export function currentStepInsight(
   return null;
 }
 
+/** The current step card's heading for each milestone it can wait for */
+const WAITING_FOR: Record<EntryType, TextKey> = {
+  submission: 'currentStep.waitingFor.submission',
+  aor: 'currentStep.waitingFor.aor',
+  biometrics_request: 'currentStep.waitingFor.biometricsRequest',
+  biometrics_complete: 'currentStep.waitingFor.biometricsComplete',
+  medicals_request: 'currentStep.waitingFor.medicalsRequest',
+  medicals_complete: 'currentStep.waitingFor.medicalsComplete',
+  background_start: 'currentStep.waitingFor.backgroundStart',
+  background_complete: 'currentStep.waitingFor.backgroundComplete',
+  additional_docs: 'currentStep.waitingFor.additionalDocs',
+  p1: 'currentStep.waitingFor.p1',
+  p2: 'currentStep.waitingFor.p2',
+  ecopr: 'currentStep.waitingFor.ecopr',
+  pr_card: 'currentStep.waitingFor.prCard',
+};
+
 /**
- * Days each recorded milestone came after the previous recorded one,
- * following the given display order. The first milestone has no entry.
+ * Completion steps whose "results" / "to clear" heading assumes the step was
+ * started: without the request (or start) recorded, the heading names the
+ * stage instead ("Waiting for the medical exam stage").
+ */
+const NEEDS_START: Partial<Record<EntryType, { start: EntryType; stage: TextKey }>> = {
+  biometrics_complete: {
+    start: 'biometrics_request',
+    stage: 'currentStep.waitingFor.biometricsStage',
+  },
+  medicals_complete: { start: 'medicals_request', stage: 'currentStep.waitingFor.medicalsStage' },
+  background_complete: {
+    start: 'background_start',
+    stage: 'currentStep.waitingFor.backgroundStage',
+  },
+};
+
+/**
+ * "Waiting for your biometrics to be completed": a whole sentence per
+ * milestone, not the milestone's label in a template ("Waiting for
+ * Biometrics Complete" does not read; neither does "votre biométrie fournie").
+ * `recorded`: the milestone types in the user's timeline, so a "results"
+ * heading is only used once the request or start is recorded.
+ */
+export function waitingForHeading(
+  type: EntryType,
+  recorded: Iterable<EntryType>,
+  language: Language = getLanguage()
+): string {
+  const needs = NEEDS_START[type];
+  if (needs && !new Set(recorded).has(needs.start)) return t(needs.stage, undefined, language);
+  return t(WAITING_FOR[type], undefined, language);
+}
+
+/**
+ * What the current step card says, so it never contradicts the timeline's
+ * "Next step" (`next`, see nextMilestone). The heading always names that next
+ * step ("Waiting for biometrics request"). The card's figures (days waiting,
+ * other users' reports) cover a tracked step, AOR to P2 for example; when that
+ * step does not end at the next milestone, `span` names it for a secondary
+ * line ("Figures below: from AOR to P2"). Falls back to the tracked step's end
+ * when there is no next step.
+ */
+export function currentStepHeading(
+  insight: Pick<CurrentStepInsight, 'from' | 'to'>,
+  next: EntryType | null
+): { waitingFor: EntryType; span: { from: EntryType; to: EntryType } | null } {
+  const waitingFor = next ?? insight.to;
+  return {
+    waitingFor,
+    span: waitingFor === insight.to ? null : { from: insight.from, to: insight.to },
+  };
+}
+
+/**
+ * Days each recorded milestone came after the milestone recorded just before
+ * it in time (the timeline's order, see timelineDisplayOrder): additional
+ * documents sent in June count from the medical exam in May, and a background
+ * check cleared in July from those documents. The earliest milestone has no
+ * entry. Milestones on the same day follow their usual order (0 days after).
  */
 export function stepDurations(
-  entries: TimelineEntry[],
-  order: EntryType[]
+  entries: TimelineEntry[]
 ): Partial<Record<EntryType, { days: number; after: EntryType }>> {
   const result: Partial<Record<EntryType, { days: number; after: EntryType }>> = {};
   let previous: { type: EntryType; day: string } | null = null;
 
-  for (const type of order) {
-    const entry = entries.find((e) => e.entry_type === type);
-    const day = entry ? toDateOnly(entry.entry_date) : null;
-    if (!day) continue;
-
+  for (const current of chronologicalEntries(entries)) {
     if (previous) {
-      const days = daysBetween(previous.day, day);
-      // Out-of-order dates (e.g. medicals done before AOR) are not a duration
-      if (days !== null && days >= 0) result[type] = { days, after: previous.type };
+      const days = daysBetween(previous.day, current.day);
+      if (days !== null && days >= 0) result[current.type] = { days, after: previous.type };
     }
-    previous = { type, day };
+    previous = current;
   }
 
   return result;

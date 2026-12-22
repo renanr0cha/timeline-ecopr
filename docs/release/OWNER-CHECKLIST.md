@@ -13,10 +13,14 @@ clearance). A unit test fails if a known ad, purchase or analytics package is ad
 
 ## 1. Decide before the first upload (cannot be changed later)
 
-- [ ] **App ID.** It is `com.timeline.pr` on both platforms and is permanent once published. You do
-      not own `timeline.com`. If you prefer an ID under your own domain (for example
-      `app.northedge.prtimeline`), change `ios.bundleIdentifier` and `android.package` in `app.json`
-      now, before any store upload.
+- [x] **App ID.** Decided: `app.northedge.prtimeline` on both platforms (`ios.bundleIdentifier` and
+      `android.package` in `app.json`), under your own domain. It is permanent once published.
+      - It replaces `com.timeline.pr`, used by earlier development and preview builds. Phones treat
+        the two as different apps: a build with the new ID installs beside an old one and starts
+        without its data (signed out, default settings). Sign in to get your timeline back from the
+        server, then delete the old app.
+      - Local `ios/` and `android/` folders generated before the change keep the old ID. Run
+        `npx expo prebuild --clean` once before the next local build.
 - [ ] **Icon.** The icon is now a rising timeline ending in a check mark, white on red, with no leaf.
       The previous one, a white maple leaf on red, was close to the Canadian flag: the flag symbol may
       not be reproduced without written authorization (same IRCC terms), and both stores reject apps
@@ -102,7 +106,7 @@ update. Commands and values are in the README ("Before the first update" and "Cr
 ## 7. Create the store entries and submit
 
 - [ ] [App Store Connect](https://appstoreconnect.apple.com/apps): **+ > New App**, bundle ID
-      `com.timeline.pr`. Copy the Apple ID number (App Information) and your
+      `app.northedge.prtimeline`. Copy the Apple ID number (App Information) and your
       [Team ID](https://developer.apple.com/account#MembershipDetailsCard) into `eas.json`,
       replacing the two `REPLACE_WITH_...` values. They are identifiers, not secrets.
 - [ ] [Play Console](https://play.google.com/console): **Create app** (free, app). Upload the first

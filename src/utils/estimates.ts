@@ -1,7 +1,15 @@
 import type { BarListItem } from '../components/charts/bar-list';
-import { getLanguage, Language, lowerFirst, t, tp } from '../i18n';
-import { irccText } from '../i18n/ircc-text';
+import { getLanguage, Language, lowerFirst, t, tp, upperFirst } from '../i18n';
+import { monthList, withFrenchDe } from '../i18n/format';
 import {
+  approximate,
+  durationText,
+  irccText,
+  parseIrccDuration,
+  valueAfterLabel,
+} from '../i18n/ircc-text';
+import {
+  CohortEstimate,
   OfficialDataOrigin,
   OfficialEstimate,
   OfficialEstimateStatus,
@@ -14,6 +22,7 @@ import {
   formatDateOnly,
   formatDisplayDate,
   formatMonthYear,
+  formatMonthYearLong,
   todayDateOnly,
 } from './dates';
 
@@ -36,6 +45,11 @@ export interface EstimateSummary {
   asOf: string | null;
   /** True when `explanation` already ends with addReceivedDateHint() */
   asksForReceivedDate: boolean;
+  /**
+   * False when IRCC publishes no figure at all for the program ("No official
+   * estimate"): there is then no estimate to call "not a guarantee"
+   */
+  hasFigure: boolean;
 }
 
 /** Asks a user with no received date to add it */
@@ -46,12 +60,18 @@ export const addReceivedDateHint = (language: Language = getLanguage()): string 
  * Turn IRCC's estimate into plain language. The wording stays close to
  * IRCC's own: this is their estimate of time to a final decision, not a
  * prediction of any single step, and not a guarantee.
+ *
+ * With `programWide` (see programWideFigure) covering the user's month, the
+ * explanation says the figure is the same for every recent month, a figure
+ * for the whole program rather than for the month's place in the queue.
  */
 export function summariseEstimate(
   estimate: OfficialEstimate,
-  language: Language = getLanguage()
+  language: Language = getLanguage(),
+  programWide: ProgramWideFigure | null = null
 ): EstimateSummary {
-  const month = formatMonthYear(estimate.application_month, language);
+  // Months in running prose are written in full ("April 2026")
+  const month = formatMonthYearLong(estimate.application_month, language);
   const updated = formatDisplayDate(estimate.source_last_updated, language);
   const asOf = updated ? t('estimate.asOf', { date: updated }, language) : null;
   const explain = (
@@ -64,6 +84,8 @@ export function summariseEstimate(
       | 'estimate.explanation.needMoreTime.noMonth'
       | 'estimate.explanation.over10y.noMonth'
   ) => (month ? t(withMonth, { month }, language) : t(withoutMonth, undefined, language));
+
+  const wide = programWide?.includesUserMonth ? programWide : null;
 
   switch (estimate.status) {
     case 'estimate':
@@ -78,12 +100,16 @@ export function summariseEstimate(
                   undefined,
                   language
                 ),
-          explanation: explain(
-            'estimate.explanation.estimate.month',
-            'estimate.explanation.estimate.noMonth'
-          ),
+          explanation:
+            wide && month && estimate.application_month
+              ? programWideExplanation(wide, estimate.application_month, language)
+              : explain(
+                  'estimate.explanation.estimate.month',
+                  'estimate.explanation.estimate.noMonth'
+                ),
           asOf,
           asksForReceivedDate: false,
+          hasFigure: true,
         };
       }
       break;
@@ -96,6 +122,7 @@ export function summariseEstimate(
         ),
         asOf,
         asksForReceivedDate: false,
+        hasFigure: true,
       };
     case 'over_10y':
       return {
@@ -106,6 +133,7 @@ export function summariseEstimate(
         ),
         asOf,
         asksForReceivedDate: false,
+        hasFigure: true,
       };
   }
 
@@ -123,6 +151,7 @@ export function summariseEstimate(
       ),
       asOf,
       asksForReceivedDate,
+      hasFigure: true,
     };
   }
 
@@ -131,6 +160,7 @@ export function summariseEstimate(
     explanation: t('estimate.explanation.none', undefined, language),
     asOf,
     asksForReceivedDate: false,
+    hasFigure: false,
   };
 }
 
@@ -138,18 +168,313 @@ export function summariseEstimate(
  * IRCC's "applying today" text ("About 6 months") in the app's language: as
  * published in English; rebuilt in French from its wording, or from the
  * number when the wording is not recognised (IRCC's English as a last resort).
+ *
+ * A bare number of months or years ("11 months": IRCC writes Quebec skilled
+ * workers this way, and some updates of other programs) gets "About", like
+ * every other estimate in the app ("About 11 months"): IRCC alternates
+ * between "6 months" and "About 6 months" for the same kind of figure, and
+ * the app's month-by-month figures always say "about".
  */
 export function currentText(
   text: string,
   months: number | null,
   language: Language = getLanguage()
 ): string {
+  const duration = parseIrccDuration(text);
+  if (duration && duration.qualifier === 'exact' && !duration.left && duration.unit !== 'day') {
+    return upperFirst(durationText(approximate(duration), language));
+  }
   const shown = irccText(text, language) ?? text;
   if (language !== 'en' && shown === text && months !== null) {
     const words = formatMonths(months, language);
     return words.charAt(0).toUpperCase() + words.slice(1);
   }
   return shown;
+}
+
+/**
+ * Fewest consecutive newest application months with the program-wide figure
+ * before they are shown as one. Two can match by chance in a single release
+ * (CEC in June 2026: IRCC carried its May counts over and the newest two
+ * months both equalled the total); three or more have only happened where the
+ * program stopped receiving applications (caregivers, Quebec parents and
+ * grandparents in 2026 releases).
+ */
+export const PROGRAM_WIDE_MIN_MONTHS = 3;
+
+export interface ProgramWideFigure {
+  /** Oldest application month with the program-wide figure (YYYY-MM-01) */
+  fromMonth: string;
+  /** Newest application month with it (YYYY-MM-01) */
+  toMonth: string;
+  /** Every application month with it, oldest first (only months IRCC listed) */
+  months: string[];
+  /** Region of IRCC's figure ('roc', 'quebec'; 'all' or null when not split) */
+  estimateRegion: string | null;
+  /**
+   * No month between fromMonth and toMonth is missing from IRCC's list, so
+   * "every application month from … to …" is true
+   */
+  continuous: boolean;
+  status: OfficialEstimateStatus;
+  monthsLeft: number | null;
+  /** IRCC's total waiting in the program, which is also its people-ahead count for these months */
+  totalWaiting: number;
+  /** The user's own application month has this figure */
+  includesUserMonth: boolean;
+}
+
+/**
+ * The newest application months for which IRCC's figure is the program-wide
+ * one rather than a place in the queue, from the current release's months
+ * (`cohorts`, oldest first) and IRCC's program total (`estimate`).
+ *
+ * IRCC counts "people ahead of you" as the applications waiting that it
+ * received before or in that month, so the count can only grow with later
+ * months, up to the program's "people waiting" total. When it equals that
+ * total for several months in a row, with the same time left, IRCC holds
+ * (almost) no applications from those months: it gives every one of them the
+ * whole program's figure. Detected from IRCC's own fields, never from program
+ * names: the newest PROGRAM_WIDE_MIN_MONTHS or more months must all have
+ * people ahead equal to the total, and the same status and months left.
+ *
+ * The user's month is included when it is one of those months, or when it is
+ * older than every month the server sent, every one of those is in the run,
+ * and the user's month has the same figure (people ahead equal to the total).
+ * `fromMonth`/`toMonth` only ever span months actually seen with the figure:
+ * a month in between that is not seen could differ (IRCC has given single
+ * months "need more time" inside such a stretch). Null when there is no run.
+ */
+export function programWideFigure(
+  cohorts: CohortEstimate[],
+  estimate: OfficialEstimate | null
+): ProgramWideFigure | null {
+  const total = estimate?.total_waiting ?? null;
+  if (total === null || cohorts.length === 0) return null;
+  const newestFirst = [...cohorts].sort((a, b) =>
+    b.application_month.localeCompare(a.application_month)
+  );
+  const newest = newestFirst[0];
+  const sameFigure = (c: {
+    status: string | null;
+    months_left: number | null;
+    people_ahead: number | null;
+  }) =>
+    c.people_ahead === total && c.status === newest.status && c.months_left === newest.months_left;
+  let run = 0;
+  while (run < newestFirst.length && sameFigure(newestFirst[run])) run++;
+  if (run < PROGRAM_WIDE_MIN_MONTHS) return null;
+
+  const months = newestFirst
+    .slice(0, run)
+    .map((c) => c.application_month)
+    .reverse();
+  const fromMonth = months[0];
+  const oldestSent = newestFirst[newestFirst.length - 1].application_month;
+  const continuous = months.every(
+    (m, i) => i === 0 || monthNumber(m) === monthNumber(months[i - 1]) + 1
+  );
+  // The user's own figure must be the program-wide one, and their month one
+  // IRCC listed with it (or older than every listed month, all of which have it)
+  const userMonth = estimate?.application_month ?? null;
+  const includesUserMonth =
+    userMonth !== null &&
+    sameFigure({
+      status: estimate?.status ?? null,
+      months_left: estimate?.months_left ?? null,
+      people_ahead: estimate?.people_ahead ?? null,
+    }) &&
+    (months.includes(userMonth) || (userMonth < oldestSent && run === newestFirst.length));
+  return {
+    fromMonth,
+    toMonth: newest.application_month,
+    months,
+    continuous,
+    estimateRegion: estimate?.estimate_region ?? null,
+    status: newest.status,
+    monthsLeft: newest.months_left,
+    totalWaiting: total,
+    includesUserMonth,
+  };
+}
+
+/** Months since year 0, for "YYYY-MM-01" */
+const monthNumber = (month: string): number =>
+  Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
+
+/** The application month is one IRCC listed with the program-wide figure */
+export const inProgramWide = (figure: ProgramWideFigure | null, month: string): boolean =>
+  figure !== null && figure.months.includes(month);
+
+/**
+ * The program-wide stretch as words for running prose, months in full: a
+ * range when no month is missing ({ from, to }: "December 2025" … "November
+ * 2026"; French "de décembre 2025" … "novembre 2026", with "d’" before
+ * "avril", "août", "octobre"), else the listed months ({ months }).
+ */
+function programWideMonths(
+  figure: ProgramWideFigure,
+  language: Language
+): { from: string; to: string } | { months: string } {
+  if (figure.continuous) {
+    return {
+      from: withFrenchDe(formatMonthYearLong(figure.fromMonth, language), language),
+      to: formatMonthYearLong(figure.toMonth, language),
+    };
+  }
+  return {
+    months: monthList(
+      figure.months.map((m) => formatMonthYearLong(m, language)),
+      language
+    ),
+  };
+}
+
+/** The user's month is one IRCC listed with the figure, not an older one */
+const userMonthListed = (figure: ProgramWideFigure, userMonth: string): boolean =>
+  figure.months.includes(userMonth);
+
+/**
+ * Why the user's month has the program-wide figure: IRCC publishes the same
+ * estimate for every month of the stretch, the user's among them; or, for a
+ * month older than all of them, the same estimate as every month it lists.
+ */
+function programWideExplanation(
+  figure: ProgramWideFigure,
+  userMonth: string,
+  language: Language
+): string {
+  const scope = programScope(figure.estimateRegion, language);
+  if (!userMonthListed(figure, userMonth)) {
+    return t(
+      'estimate.explanation.programWideOlder',
+      { month: formatMonthYearLong(userMonth, language), scope },
+      language
+    );
+  }
+  const months = programWideMonths(figure, language);
+  return 'months' in months
+    ? t('estimate.explanation.programWideListed', { ...months, scope }, language)
+    : t('estimate.explanation.programWide', { ...months, scope }, language);
+}
+
+/**
+ * The one statement that replaces the identical months in "Time left by
+ * application month": the months, IRCC's figure, and the people waiting in
+ * the whole program (IRCC's people-ahead count for these months). Then
+ * whether the user's month has that figure.
+ */
+export function programWideSentence(
+  figure: ProgramWideFigure,
+  userMonth: string | null,
+  language: Language = getLanguage()
+): string {
+  const value = statusValueText(figure.status, figure.monthsLeft, language);
+  const months = programWideMonths(figure, language);
+  const params = {
+    ...months,
+    value,
+    count: figure.totalWaiting,
+    scope: programScope(figure.estimateRegion, language),
+  };
+  const sentence =
+    'months' in months
+      ? t('stats.byMonth.programWideListed', params, language)
+      : t('stats.byMonth.programWide', params, language);
+  if (!figure.includesUserMonth || !userMonth) return sentence;
+  const month = formatMonthYearLong(userMonth, language);
+  const yours = userMonthListed(figure, userMonth)
+    ? t('stats.byMonth.programWideYours', { month }, language)
+    : t('stats.byMonth.programWideOlder', { month }, language);
+  return `${sentence} ${yours}`;
+}
+
+/**
+ * Where the program's people are counted: "in this program", or with the
+ * region when IRCC's figure is for one ("in this program for Quebec", "in
+ * this program outside Quebec"). `estimateRegion` as in OfficialEstimate.
+ */
+export function programScope(
+  estimateRegion: string | null | undefined,
+  language: Language = getLanguage()
+): string {
+  if (estimateRegion === 'quebec') return t('scope.quebec', undefined, language);
+  if (estimateRegion === 'roc') return t('scope.roc', undefined, language);
+  return t('scope.program', undefined, language);
+}
+
+/**
+ * IRCC's people-ahead count for the user's month is the program's whole
+ * "people waiting" total. Then it is not a place in the queue, whatever the
+ * status and whether or not the month is in a program-wide run
+ * (programWideFigure): IRCC counts everyone waiting as ahead.
+ */
+export const peopleIsProgramTotal = (
+  estimate: Pick<OfficialEstimate, 'people_ahead' | 'total_waiting'> | null
+): boolean =>
+  !!estimate &&
+  estimate.people_ahead !== null &&
+  estimate.total_waiting !== null &&
+  estimate.people_ahead === estimate.total_waiting;
+
+/**
+ * The people figure on the Home card, with its caption: IRCC's "people ahead
+ * of you" ("in the same program"), or when that count is the program's
+ * total (peopleIsProgramTotal) the people waiting, captioned with where
+ * ("in this program", "in this program for Quebec"). Null without a count.
+ */
+export function homePeopleLine(
+  estimate: OfficialEstimate | null,
+  language: Language = getLanguage()
+): { text: string; caption: string } | null {
+  if (!estimate) return null;
+  if (peopleIsProgramTotal(estimate)) {
+    return {
+      text:
+        irccText(estimate.total_waiting_text, language) ??
+        tp('ircc.peopleWaiting', estimate.total_waiting ?? 0, undefined, language),
+      caption: programScope(estimate.estimate_region, language),
+    };
+  }
+  const ahead = estimate.people_ahead_text ? irccText(estimate.people_ahead_text, language) : null;
+  return ahead
+    ? { text: ahead, caption: t('estimateCard.inSameProgram', undefined, language) }
+    : null;
+}
+
+/**
+ * The people line of one row in "Time left by application month". Only the
+ * user's own month, while they are still waiting, is "ahead of you" (French
+ * "devant vous"; English says "people ahead" either way); other months, and
+ * the user's month once the application is finalized, are people ahead of
+ * those applications. When the user's month's count is the program's total
+ * (peopleIsProgramTotal), it is the people waiting in the program.
+ */
+export function monthPeopleDetail(
+  cohort: Pick<CohortEstimate, 'application_month' | 'people_ahead'>,
+  context: {
+    userMonth: string | null;
+    finalized: boolean;
+    estimate: Pick<OfficialEstimate, 'total_waiting' | 'estimate_region'>;
+  },
+  language: Language = getLanguage()
+): string | undefined {
+  const count = cohort.people_ahead;
+  if (count === null) return undefined;
+  if (cohort.application_month === context.userMonth) {
+    if (
+      peopleIsProgramTotal({ people_ahead: count, total_waiting: context.estimate.total_waiting })
+    ) {
+      return tp(
+        'common.peopleWaitingScope',
+        count,
+        { scope: programScope(context.estimate.estimate_region, language) },
+        language
+      );
+    }
+    if (!context.finalized) return tp('common.peopleAhead', count, undefined, language);
+  }
+  return tp('common.peopleAheadOfMonth', count, undefined, language);
 }
 
 /** Days since IRCC received the application, or null if unknown. */
@@ -304,7 +629,14 @@ export function summariseHistory(
         p.current_text
           ? t(
               'history.applyingToday',
-              { value: currentText(p.current_text, p.current_months, language) },
+              {
+                // Mid-sentence after the colon: "… : environ 6 mois" in French
+                value: valueAfterLabel(
+                  currentText(p.current_text, p.current_months, language),
+                  p.current_text,
+                  language
+                ),
+              },
               language
             )
           : null,
@@ -446,11 +778,10 @@ export interface OfficialStepSummary {
   /** True when the server has not managed to check IRCC's file for a while */
   stale: boolean;
   /**
-   * The user's days since eCOPR next to IRCC's figure, stated as numbers only.
-   * Null without both numbers.
+   * Why the user's days since eCOPR and IRCC's figure may not line up. Null
+   * without both numbers. (The card already shows both numbers, so no
+   * sentence repeats them.)
    */
-  comparison: string | null;
-  /** Why the two numbers may not line up; shown with the comparison */
   caveat: string | null;
 }
 
@@ -485,14 +816,6 @@ export function summariseOfficialStep(
     valueText,
     updatedLine,
     stale: freshness?.stale ?? false,
-    comparison: canCompare
-      ? `${tp('prCard.sinceEcopr', daysSinceEcopr, undefined, language)} ${tp(
-          'prCard.officialNow',
-          official,
-          undefined,
-          language
-        )}`
-      : null,
     caveat: canCompare ? t('prCard.caveat', undefined, language) : null,
   };
 }

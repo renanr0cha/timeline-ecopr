@@ -18,7 +18,8 @@ import { ThemedCard } from '../components/themed-card';
 import { communityDataNotice, officialSources } from '../constants/legal';
 import {
   getProgramLabel,
-  getProgramLabelInSentence,
+  getProgramGroup,
+  regionFigureNote,
   TRANSITION_VALUES,
   transitionLabel,
   transitionOptions,
@@ -31,6 +32,7 @@ import { logger } from '../lib/logger';
 import { applicationService } from '../services/application-service';
 import { officialDataService } from '../services/official-data-service';
 import { statisticsService } from '../services/statistics-service';
+import { timelineService } from '../services/timeline-service';
 import {
   Application,
   CohortEstimate,
@@ -40,6 +42,7 @@ import {
   OfficialHistoryPoint,
   OfficialStepHistoryPoint,
   OfficialStepTime,
+  TimelineEntry,
 } from '../types';
 import { formatMonthYear } from '../utils/dates';
 import {
@@ -48,12 +51,19 @@ import {
   daysText,
   describeFreshness,
   findOfficialStep,
+  inProgramWide,
+  monthPeopleDetail,
   officialStepSentence,
+  peopleIsProgramTotal,
+  programScope,
+  programWideFigure,
+  programWideSentence,
   statusValueText,
   summariseEstimate,
   summariseHistory,
   summariseOfficialStep,
 } from '../utils/estimates';
+import { finalisedApplicationText, finalisedMilestone } from '../utils/home-data';
 import {
   cohortTrend,
   describeCommunityQuarter,
@@ -98,6 +108,25 @@ function LabelledValue({
  * Statistics: IRCC's official estimates for the user's program, then
  * community-reported durations for each step.
  */
+/**
+ * The user's timeline, used here only to tell whether the application is
+ * finalized. Optional: a failure leaves the statistics as they are.
+ */
+async function loadTimelineForStatistics(mockEnabled: boolean): Promise<TimelineEntry[]> {
+  try {
+    if (__DEV__ && mockEnabled) {
+      // Development only: mock test data. Not bundled in release builds.
+      const { loadMockDataForCurrentUser } =
+        require('../dev/mock-data') as typeof import('../dev/mock-data');
+      return loadMockDataForCurrentUser('mock-user-id');
+    }
+    return await timelineService.getUserTimeline();
+  } catch (error) {
+    logger.warn('Could not load timeline for statistics', { error });
+    return [];
+  }
+}
+
 export default function StatisticsScreen() {
   const language = useLanguage();
   const navigation = useNavigation<any>();
@@ -115,6 +144,8 @@ export default function StatisticsScreen() {
   const [officialSteps, setOfficialSteps] = useState<OfficialStepTime[]>([]);
   const [stepHistory, setStepHistory] = useState<OfficialStepHistoryPoint[]>([]);
   const [stats, setStats] = useState<CommunityStat[]>([]);
+  // The timeline, only to know whether the application is finalized (eCOPR or PR card)
+  const [entries, setEntries] = useState<TimelineEntry[]>([]);
   const [quarters, setQuarters] = useState<CommunityQuarter[]>([]);
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [showAllPrCard, setShowAllPrCard] = useState(false);
@@ -132,10 +163,12 @@ export default function StatisticsScreen() {
         app,
         { estimate: official, cohorts: series, history: past, steps, stepHistory: pastSteps },
         community,
+        timeline,
       ] = await Promise.all([
         appRequest,
         officialDataService.getMyOfficialData(),
         appRequest.then((profile) => statisticsService.getCommunityFigures(profile?.program)),
+        loadTimelineForStatistics(mockEnabled),
       ]);
 
       // A newer request (refocus, mock toggle) has superseded this one
@@ -149,6 +182,7 @@ export default function StatisticsScreen() {
       setStepHistory(pastSteps);
       setStats(community.stats);
       setQuarters(community.quarters);
+      setEntries(timeline);
       hasLoadedOnce.current = true;
     } catch (err) {
       if (currentRequest !== requestId.current) return;
@@ -160,8 +194,7 @@ export default function StatisticsScreen() {
         setRefreshing(false);
       }
     }
-    // mockEnabled is not read here, but changing it must reload the data
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Changing mockEnabled reloads the data (and the timeline comes from mock data)
   }, [mockEnabled]);
 
   // Reload on focus so new timeline entries and profile changes show up
@@ -203,24 +236,45 @@ export default function StatisticsScreen() {
       );
     }
 
-    const summary = summariseEstimate(estimate);
-    const asOfLine = dataAsOfLine(estimate);
-    const freshness = describeFreshness(estimate.checked_at, undefined, estimate.origin);
-    const cohort = cohortTrend(history, estimate.application_month, application.program);
+    // IRCC's figure for the newest months may be the program's own (see programWideFigure)
+    const wide = programWideFigure(cohorts, estimate);
+    // Finalized: IRCC's queue estimate no longer applies to the user (as on Home)
+    const finalizedBy = finalisedMilestone(entries);
+    const regionNote = regionFigureNote(estimate.estimate_region, language);
+    const summary = summariseEstimate(estimate, language, wide);
+    // No figure at all for the program: no "estimates, not guarantees" footer
+    const asOfLine = summary.hasFigure ? dataAsOfLine(estimate) : null;
+    const freshness = summary.hasFigure
+      ? describeFreshness(estimate.checked_at, undefined, estimate.origin)
+      : null;
+    // IRCC's count for the user's month is the program's total: not "people ahead"
+    const cohort = cohortTrend(
+      history,
+      estimate.application_month,
+      application.program,
+      language,
+      peopleIsProgramTotal(estimate) ? programScope(estimate.estimate_region, language) : null
+    );
     // Without an application month: IRCC's "applying today" figure over time
     const trend = cohort ? null : summariseHistory(history, null);
     const historySource = historySourceNote(history);
     const userMonth = estimate.application_month;
-    // Newest application month first
-    const items: BarListItem[] = [...cohorts].reverse().map((cohort) => ({
-      key: cohort.application_month,
-      label: formatMonthYear(cohort.application_month),
-      value: cohort.status === 'estimate' ? cohort.months_left : null,
-      valueText: statusValueText(cohort.status, cohort.months_left),
-      detail:
-        cohort.people_ahead !== null ? tp('common.peopleAhead', cohort.people_ahead) : undefined,
-      highlighted: cohort.application_month === userMonth,
-    }));
+    // Newest application month first; the program-wide months are one statement instead
+    const items: BarListItem[] = [...cohorts]
+      .reverse()
+      .filter((cohort) => !inProgramWide(wide, cohort.application_month))
+      .map((cohort) => ({
+        key: cohort.application_month,
+        label: formatMonthYear(cohort.application_month),
+        value: cohort.status === 'estimate' ? cohort.months_left : null,
+        valueText: statusValueText(cohort.status, cohort.months_left),
+        detail: monthPeopleDetail(
+          cohort,
+          { userMonth, finalized: !!finalizedBy, estimate },
+          language
+        ),
+        highlighted: cohort.application_month === userMonth,
+      }));
 
     return (
       <ThemedCard className="mb-4">
@@ -231,7 +285,17 @@ export default function StatisticsScreen() {
           {getProgramLabel(application.program)}
         </Text>
         <Text className="mb-1 text-2xl font-bold text-text-primary">{summary.headline}</Text>
+        {!!regionNote && (
+          <Text className="mb-1 text-xs leading-4 text-text-tertiary">{regionNote}</Text>
+        )}
         <Text className="mb-3 text-sm leading-5 text-text-secondary">{summary.explanation}</Text>
+        {!!finalizedBy && (
+          <View className="mb-3 rounded-lg bg-snow-white p-3">
+            <Text className="text-sm leading-5 text-text-primary">
+              {finalisedApplicationText(finalizedBy, language, 'statistics')}
+            </Text>
+          </View>
+        )}
 
         {(estimate.current_text || estimate.total_waiting_text) && (
           <View className="mb-3 rounded-lg bg-snow-white p-3">
@@ -254,7 +318,7 @@ export default function StatisticsScreen() {
           </View>
         )}
 
-        {items.length > 0 && (
+        {(items.length > 0 || !!wide) && (
           <>
             <Text
               className="mb-1 mt-2 text-base font-bold text-text-primary"
@@ -264,7 +328,16 @@ export default function StatisticsScreen() {
             <Text className="mb-2 text-xs leading-4 text-text-tertiary">
               {t('stats.byMonth.note')}
             </Text>
-            <BarList items={items} accessibilityLabel={t('stats.byMonth.a11y')} />
+            {!!wide && (
+              <View className="mb-2 rounded-lg bg-snow-white p-3">
+                <Text className="text-sm leading-5 text-text-primary">
+                  {programWideSentence(wide, userMonth, language)}
+                </Text>
+              </View>
+            )}
+            {items.length > 0 && (
+              <BarList items={items} accessibilityLabel={t('stats.byMonth.a11y')} />
+            )}
           </>
         )}
 
@@ -285,8 +358,13 @@ export default function StatisticsScreen() {
             {cohort.peopleChart.length > 0 && (
               <>
                 <Text className="mb-1 mt-3 text-xs font-semibold text-text-secondary">
-                  {t('stats.peopleAhead')}
+                  {cohort.peopleTitle}
                 </Text>
+                {!!cohort.peopleNote && (
+                  <Text className="mb-1 text-xs leading-4 text-text-tertiary">
+                    {cohort.peopleNote}
+                  </Text>
+                )}
                 <ColumnChart
                   items={cohort.peopleChart}
                   accessibilityLabel={cohort.peopleChartLabel}
@@ -495,7 +573,7 @@ export default function StatisticsScreen() {
     }
 
     const programLabel = getProgramLabel(application.program);
-    const programInSentence = getProgramLabelInSentence(application.program);
+    const programGroup = getProgramGroup(application.program);
     const rows = stats.filter(
       (stat) => stat.transition_type === transition && stat.count >= MIN_SAMPLE
     );
@@ -580,7 +658,7 @@ export default function StatisticsScreen() {
               <Text className="px-2 text-center text-sm leading-5 text-text-secondary">
                 {t('community.onlyPooled', {
                   min: MIN_SAMPLE,
-                  program: programInSentence,
+                  group: programGroup,
                   period: quarterLabel(pooled.from_month, pooled.to_month),
                 })}
               </Text>
@@ -593,7 +671,7 @@ export default function StatisticsScreen() {
                   {t('community.notEnough.body', {
                     step: label,
                     min: MIN_SAMPLE,
-                    program: programInSentence,
+                    group: programGroup,
                   })}
                 </Text>
               </>
