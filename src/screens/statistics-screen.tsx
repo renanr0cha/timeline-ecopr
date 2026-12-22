@@ -13,7 +13,7 @@ import {
 import { BarList, BarListItem } from '../components/charts/bar-list';
 import { ColumnChart } from '../components/charts/column-chart';
 import { Disclaimer } from '../components/disclaimer';
-import { ScreenContent } from '../components/screen-content';
+import { ABOVE_TAB_BAR_EDGES, ScreenContent } from '../components/screen-content';
 import { ThemedCard } from '../components/themed-card';
 import { communityDataNotice, officialSources } from '../constants/legal';
 import {
@@ -634,7 +634,7 @@ export default function StatisticsScreen() {
 
   if (loading) {
     return (
-      <ScreenContent>
+      <ScreenContent edges={ABOVE_TAB_BAR_EDGES}>
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#D10024" />
           <Text className="mt-4 text-text-secondary">{t('stats.loading')}</Text>
@@ -644,7 +644,7 @@ export default function StatisticsScreen() {
   }
 
   return (
-    <ScreenContent>
+    <ScreenContent edges={ABOVE_TAB_BAR_EDGES}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         className="flex-1"

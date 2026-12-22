@@ -96,6 +96,9 @@ export function AppNavigator() {
         component={AddEntryScreen}
         options={{
           title: t('nav.addEntry'),
+          // Set here, not from the screen: hiding a modal's header after it
+          // opens remounts the screen and loses what was typed
+          headerShown: false,
           presentation: 'modal',
           animation: 'slide_from_bottom',
         }}

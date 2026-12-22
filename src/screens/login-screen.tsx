@@ -208,6 +208,12 @@ export default function LoginScreen() {
             // password (the 6-digit code) as the username and suggests one there
             textContentType="username"
             editable={mode !== 'reset-confirm'}
+            // On a small phone the keyboard covers the fields and button below
+            returnKeyType={mode === 'reset' ? 'go' : 'next'}
+            submitBehavior={mode === 'reset' ? 'blurAndSubmit' : 'submit'}
+            onSubmitEditing={() =>
+              mode === 'reset' ? handleSubmit() : passwordRef.current?.focus()
+            }
             className={INPUT_CLASS}
             placeholderTextColor="#64748b"
           />
@@ -243,6 +249,8 @@ export default function LoginScreen() {
               autoCapitalize="none"
               autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
               textContentType={mode === 'signin' ? 'password' : 'newPassword'}
+              returnKeyType="go"
+              onSubmitEditing={handleSubmit}
               className={INPUT_CLASS}
               placeholderTextColor="#64748b"
             />
