@@ -197,6 +197,7 @@ strong {
   border: 1px solid var(--border);
   border-left: 4px solid var(--accent);
   border-radius: 8px;
+  overflow-wrap: anywhere;
 }
 .note > :last-child {
   margin-bottom: 0;

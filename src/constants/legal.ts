@@ -9,9 +9,14 @@ import { getLanguage, Language, t } from '../i18n';
 export const nonAffiliation = (language: Language = getLanguage()): string =>
   t('legal.nonAffiliation', undefined, language);
 
-/** Attribution for IRCC's figures (canada.ca terms: source acknowledged, no implied endorsement) */
+/**
+ * Attribution for IRCC's figures. IRCC's terms allow non-commercial copies if
+ * they give the complete title and author, and say that they are a copy of the
+ * version available at the original URL:
+ * https://www.canada.ca/en/immigration-refugees-citizenship/corporate/terms-conditions.html
+ */
 export const officialDataAttribution = (language: Language = getLanguage()): string =>
-  t('legal.attribution', undefined, language);
+  t('legal.attribution', { url: SOURCE_URLS.processingTimes[language] }, language);
 
 export const estimatesNotice = (language: Language = getLanguage()): string =>
   t('legal.estimatesNotice', undefined, language);

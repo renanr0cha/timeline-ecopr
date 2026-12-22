@@ -1,7 +1,7 @@
 # PR Timeline
 
 A mobile app for Canadian permanent-residence applicants: record the milestones of your own
-application, see the official IRCC processing-time estimate for applications like yours, and
+application, see the processing-time estimate IRCC publishes for applications like yours, and
 compare step durations with other users.
 
 Not affiliated with IRCC or the Government of Canada.
@@ -10,7 +10,7 @@ Not affiliated with IRCC or the Government of Canada.
 
 - **Timeline**: record each milestone (submission, AOR, biometrics, medicals, background check,
   P1, P2, eCOPR, PR card) with a date and optional notes.
-- **Official estimate**: choose your program and the date IRCC received your application; the app
+- **IRCC's published estimate**: choose your program and the date IRCC received your application; the app
   shows IRCC's published estimate of time left and people ahead for that month.
 - **Your current step**: how long you have waited for the step you are on, next to what is
   typical for other users.
@@ -279,6 +279,9 @@ Canada under the canada.ca terms and conditions (non-commercial reproduction wit
 Adding advertising or paid features requires Crown copyright clearance first.
 
 ## Releasing
+
+[docs/release/OWNER-CHECKLIST.md](docs/release/OWNER-CHECKLIST.md) lists the steps for the first store
+release, with the store listing, privacy answers and dependency audit next to it.
 
 `eas.json` defines development, preview and production profiles, and the EAS project is linked in
 `app.json`. Before the first build: deploy the server, set `EXPO_PUBLIC_API_URL`,

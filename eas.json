@@ -31,10 +31,22 @@
         "EXPO_PUBLIC_SENTRY_DSN": "https://26d725a1bdfd52d4d61bd072ef742f55@o4512504457068544.ingest.us.sentry.io/4512600283742208",
         "SENTRY_ALLOW_FAILURE": "true"
       },
-      "channel": "production"
+      "channel": "production",
+      "android": {
+        "buildType": "app-bundle"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "REPLACE_WITH_APP_STORE_CONNECT_APP_ID",
+        "appleTeamId": "REPLACE_WITH_APPLE_TEAM_ID"
+      },
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    }
   }
 }
