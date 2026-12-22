@@ -106,7 +106,7 @@
 
 /* Days since the submission, the AOR, P2 and the eCOPR */
 :is(.nsub, .naor, .np2, .ncop)::after { counter-reset: d var(--count); content: counter(d); }
-.nsub { --count: var(--n); }
+.nsub { --count: max(0, var(--n)); } /* max(): Safari needs a calculation to round */
 .naor { --count: max(0, var(--n) - 2); }
 .np2 { --count: max(0, var(--n) - 176); }
 .ncop { --count: max(0, var(--n) - 197); }
@@ -302,6 +302,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
 }
+.months > .m4 { color: #fff; }
 .months > :is(.m5, .m6, .m7) { border-color: rgb(15 23 42 / 0.3); color: var(--late); }
 
 .gaps p {
@@ -325,7 +326,8 @@
   margin: 0 0 0.14em -0.05em;
 }
 .gaps { --size: 0.3rem; }
-.gaps :is(.g9, .g10), .gaps :is(.g9, .g10) b { color: var(--late); }
+.gaps .g6, .gaps :is(.g9, .g10), .gaps :is(.g9, .g10) b { color: var(--late); }
+.gaps .g6 { font-weight: 700; } /* on the middle of the sky, neither light nor dark text reads easily */
 
 .stops, .updates { margin: 0; padding: 0; list-style: none; }
 .stop, .silence, .updates li { position: absolute; margin: 0; }
@@ -443,7 +445,6 @@
 /* Scrolling moves the days on */
 @supports (animation-timeline: view()) {
   .wait { animation: n linear both, tip linear both, st step-end both, es step-end both; animation-timeline: --wait; }
-  @keyframes n { from { --n: 0; } to { --n: 231; } }
   .track .lit { animation: lit linear both; animation-timeline: --wait; }
   .track .lit img { animation: lit-back linear both; animation-timeline: --wait; }
   @keyframes lit { from { transform: translateY(-100%); } }
@@ -630,7 +631,9 @@
 
 /* ---------------------------------------------------------- the practical */
 
-.practical { padding-block: 7rem; }
+.practical { position: relative; padding-block: 12rem 7rem; }
+/* The night ends in days too, like the footer begins */
+.practical::before { content: ""; position: absolute; inset: 0 0 auto; height: 5.5rem; background: #0f172a; mask: url("/img/days-night.svg") 0 0 / 100% 100%; }
 .practical .wrap { display: grid; gap: 4rem clamp(3rem, 8vw, 8rem); }
 .never h2 { max-width: none; font-size: clamp(2.125rem, 1.5rem + 2vw, 3rem); line-height: 1.08; }
 .never h2 span { display: block; }
