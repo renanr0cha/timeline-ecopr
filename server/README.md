@@ -27,6 +27,7 @@ server/
     ircc/ingest.ts              flpt file: fetch -> sha256 -> dedupe -> parse -> store
     ircc/ingest-ptime.ts        non-country processing times (PR card): same flow
     cli/ingest.ts               `npm run ingest`
+    cli/demo-account.ts         `npm run demo-account` (store reviewers' account)
   test/                         node:test integration tests (real Postgres in Docker)
 ```
 
@@ -138,6 +139,24 @@ To ingest IRCC data immediately: application -> **Terminal** -> `npm run ingest`
 
 Zero-downtime rolling deploys are safe: migrations take an advisory lock, and the
 old container drains in-flight requests on SIGTERM (10 s grace).
+
+### Demo account for store reviewers
+
+App review needs an account to sign in with. It is created by hand, never at
+boot, and no password is stored in the repository. In the application's
+**Terminal** on Coolify:
+
+```sh
+DEMO_ACCOUNT_EMAIL=app-review@your-domain.example npm run demo-account -- create
+```
+
+It prints a generated password once (set `DEMO_ACCOUNT_PASSWORD`, 16 characters
+or more, to choose it instead; that leaves it in the shell history). The address
+must start with `app-review`, so the command can never touch a user's account.
+Running `create` again resets the account: new password, sample data restored,
+sessions ended. Use it if a reviewer deleted or changed the account. `remove`
+deletes it. The account's email stays unconfirmed and it does not share its
+dates, so the sample data never enters community statistics.
 
 ## Environment variables
 
