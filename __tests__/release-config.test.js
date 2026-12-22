@@ -102,3 +102,8 @@ it('has no advertising, purchase or analytics SDK (IRCC data is for non-commerci
     /ads?\b|admob|purchases|revenuecat|-iap|in-app-purchase|stripe|appsflyer|adjust|amplitude|mixpanel|segment|posthog|firebase|facebook|fbsdk|tracking-transparency/i;
   expect(Object.keys(packageJson.dependencies).filter((name) => blocked.test(name))).toEqual([]);
 });
+
+it('shows dark navigation buttons on Android, where the app is always light', () => {
+  expect(appJson.expo.userInterfaceStyle).toBe('light');
+  expect(appJson.expo.plugins).toContain('./plugins/with-dark-navigation-buttons');
+});
