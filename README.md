@@ -39,6 +39,10 @@ npm run ios            # or: npm run android
 
 The app uses native modules, so it runs in a development build, not Expo Go.
 
+The app ID is `app.northedge.prtimeline` on both platforms. Builds made before 22 December 2026 used
+`com.timeline.pr`: a new build installs beside them and starts without their data. If your `ios/` or
+`android/` folder dates from then, run `npx expo prebuild --clean` once.
+
 | Command | What it does |
 | --- | --- |
 | `npm start` | Start the Metro dev server |

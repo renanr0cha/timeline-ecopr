@@ -60,7 +60,7 @@
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.timeline.pr",
+      "bundleIdentifier": "app.northedge.prtimeline",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -146,7 +146,7 @@
         "monochromeImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#D10024"
       },
-      "package": "com.timeline.pr",
+      "package": "app.northedge.prtimeline",
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
