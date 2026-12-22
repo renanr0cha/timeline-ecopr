@@ -1,8 +1,24 @@
 # PR Timeline website
 
-Static pages for https://prcanada.northedge.app, served by nginx. No build step: edit the HTML in `public/` and the stylesheet `public/styles.css`. The home page (`/` and `/fr`) also loads `public/home.css`.
+Static pages for https://prcanada.northedge.app, served by nginx. No build step: edit the HTML in `public/` and the stylesheet `public/styles.css`. The home page (`/` and `/fr`) also loads `public/days.css` and `public/home.css`.
 
-Images are in `public/img/`, one per language (`-en`, `-fr`). The screenshots are the real app showing a sample application: the IRCC figures are the ones published on 7 December 2026, the community figures are made up. Keep the captions that say so, and update their date if you replace the screenshots. `og-en.png` and `og-fr.png` are the link previews. The app icon in them, `favicon.png` and `apple-touch-icon.png` are written by `assets/source/build.sh`. When the app is in the stores, replace the "Coming soon" text (hero and last question, in both languages) with the store links.
+nginx sends a Content-Security-Policy that allows only our own stylesheets and images: no script, no `<style>`, no `style=""`, no web font. All movement on the home page is CSS (scroll-driven animations, checkboxes and radio buttons with `:has()`). Where a browser does not know scroll-driven animations the page shows the finished timeline, and with reduced motion nothing slides or grows.
+
+## The sample application
+
+The home page follows one invented application, day by day, from 8 December 2025 to 27 July 2026. Each day is one line, as long as that day's daylight in Toronto. `tools/days.mjs` calculates this and writes `public/days.css` and `public/img/days-*.svg`; run `node site/tools/days.mjs` after changing a date in it. The same dates and figures are typed in `index.html`, `fr/index.html` and `home.css` (the "Two figures" bars): change them there too.
+
+The cards on the page are HTML copies of the app's Home screen and use its exact wording. When a string on that screen changes in `src/i18n/messages/`, change it here as well. All figures, IRCC's included, are examples and the page says so; do not remove those lines.
+
+## Images
+
+- `public/img/{home,timeline,estimate,community}-{en,fr}.webp` (1206 px wide) and `-2x.webp` (804 px): the app's own screens with the same sample application. They were taken from the app's source running in a browser with invented data, not from a phone, so the status bar is missing. Real captures at 402 × 820 points can replace them; keep the size, or change `width` and `height` in the HTML.
+- `public/img/og-en.png` and `og-fr.png`: the link previews, drawn in `tools/og.html` (the file says how).
+- The app icon in the previews, `favicon.png` and `apple-touch-icon.png` are written by `assets/source/build.sh`.
+
+`tools/` is not copied into the site's image.
+
+When the app is in the stores, replace the "Coming soon" text with the store links, in both languages: in the hero, in the last question and at the top of the footer.
 
 Every page exists in English and in French (Canadian French, in `public/fr/`):
 

@@ -1,7 +1,8 @@
 # Screenshots
 
 Take them from the release build, signed in to the reviewer account. Do not use the landing page
-images: they are 414 to 506 px wide and show the old "Official IRCC estimate" heading.
+images: they show the app's current screens, but were taken in a browser with invented data, at
+1206 × 2460 px and without a status bar (`site/README.md`).
 
 ## Sizes
 

@@ -13,7 +13,7 @@ The mark has no background colour of its own (the rings are unfilled, the connec
 | `adaptive-icon.svg` | `../adaptive-icon.png` 1024x1024, transparent | White mark scaled by 0.62, so it sits inside the 66dp safe circle (radius 291 px of the 313 px allowed). The red background comes from `android.adaptiveIcon.backgroundColor` (`#D10024`) in `app.json`. The same file is the `monochromeImage` for Android themed icons, which only use its shape. |
 | `splash.svg` | `../splash.png` 1024x1024, transparent | Red mark. `expo-splash-screen` centres it on `#ffffff`, scaled to `imageWidth` dp (default 100). |
 | `favicon.svg` | `../favicon.png` 48x48, transparent corners; also copied to `../../site/public/favicon.png` | Rounded red tile with the check disc alone: the timeline is noise at 16 to 48 px. |
-| `og-icon.py` | the icon in `../../site/public/img/og-en.png` and `og-fr.png` | The link previews have no editable source, so only their icon tile is redrawn, from `../icon.png`. |
+| `og-icon.py` | the icon in `../../site/public/img/og-en.png` and `og-fr.png` | The link previews are drawn in `../../site/tools/og.html`. Only their icon tile is redrawn here, from `../icon.png`. |
 
 ## Alternates
 

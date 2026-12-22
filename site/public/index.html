@@ -3,25 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PR Timeline: track your Canadian PR application</title>
+  <title>PR Timeline: track your Canadian PR application, day by day</title>
   <meta name="description" content="PR Timeline is an independent app for Canadian permanent-residence applicants: record your milestones, see the processing-time estimate IRCC publishes and compare with community statistics.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#D10024">
+  <meta name="theme-color" content="#0f172a">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="PR Timeline">
   <meta property="og:locale" content="en_CA">
   <meta property="og:url" content="https://prcanada.northedge.app/">
-  <meta property="og:title" content="PR Timeline: track your Canadian PR application">
+  <meta property="og:title" content="PR Timeline: track your Canadian PR application, day by day">
   <meta property="og:description" content="PR Timeline is an independent app for Canadian permanent-residence applicants: record your milestones, see the processing-time estimate IRCC publishes and compare with community statistics.">
   <meta property="og:image" content="https://prcanada.northedge.app/img/og-en.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Your PR application, step by step">
+  <meta property="og:image:alt" content="Your PR application, day by day: one line per day of a sample application, rising from December to July">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://prcanada.northedge.app/">
   <link rel="icon" href="/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/days.css">
   <link rel="stylesheet" href="/home.css">
   <link rel="alternate" hreflang="en" href="https://prcanada.northedge.app/">
   <link rel="alternate" hreflang="fr" href="https://prcanada.northedge.app/fr">
@@ -29,13 +30,37 @@
 </head>
 <body class="home">
   <a class="skip" href="#main">Skip to content</a>
+
+  <!-- The app's icons (Ionicons, MIT), used below with <use> -->
+  <svg class="defs" aria-hidden="true">
+    <symbol id="i-sub" viewBox="0 0 24 24"><path d="M11.6 5.4l9.5-3.6l0.3 0q0.3 0 0.5 0.1q0.6 0.3 0.6 1q-0 0.2-3.6 9.7q-3.6 9.5-3.6 9.6q-0.2 0.3-0.6 0.5q-0.4 0.1-0.7 0q-0.4-0.1-0.6-0.4q-0.1-0.1-1.7-4.1l-1.7-4l-3.9-1.5q-3.9-1.6-4.1-1.8q-0.3-0.2-0.5-0.6q-0.1-0.8 0.5-1.2q0.1-0.1 9.6-3.7zM14.7 8.5q1.2-1.1 2.2-2.1q0.9-1 1.5-1.6q0.5-0.5 0.5-0.5q-0-0-7.6 2.8q-7.6 2.9-7.6 2.9q0 0 0.4 0.2q0.5 0.2 1.3 0.5q0.7 0.3 1.7 0.7l3.4 1.4l4.2-4.3zM17.2 12.9q0 0 0 0q2.9-7.6 2.8-7.6q0 0-4.2 4.3q-0.1-0-4.3 4.2l1.4 3.4q0.4 0.9 0.7 1.7q0.3 0.8 0.5 1.2q0.2 0.5 0.2 0.4q-0-0 2.9-7.6z"/></symbol>
+    <symbol id="i-aor" viewBox="0 0 24 24"><path d="M9 1.8q2.3-0 2.7 0q0.4 0.1 0.8 0.3q0.2 0.1 3.8 3.7q3.6 3.5 3.7 3.8q0.2 0.4 0.2 1q0.1 0.6 0.1 4.7q-0.1 4.9-0.1 5.2q-0.1 0.3-0.3 0.7q-0.2 0.3-0.5 0.7q-0.4 0.4-0.8 0.6q-0.5 0.2-1.2 0.3q-0.6-0-5.4-0q-4.8-0-5.4-0q-0.7-0.1-1.2-0.3q-0.4-0.2-0.8-0.6q-0.3-0.4-0.5-0.7q-0.2-0.4-0.3-0.7q-0-0.3-0-8.2q-0-7.9 0-8.2q0.1-0.4 0.3-0.7q0.2-0.4 0.5-0.7q0.4-0.4 0.8-0.6q0.4-0.2 0.6-0.2q0.3-0.1 3-0.1zM11.2 6l0.1-2.7l-2.4-0q-2.3-0-2.5 0q-1 0.3-1.1 1.2q-0 0.3-0 7.8q-0 7.4-0 7.7q0.1 0.8 0.8 1.1l0.3 0.2l5.6-0l5.6-0l0.3-0.2q0.7-0.3 0.8-1.1q0.1-0.3 0.1-4.7l-0.1-4.5l-2.8-0q-2.8-0-3-0.1q-0.6-0.2-1.1-0.7q-0.4-0.5-0.5-1.1q-0-0.2-0-2.9zM15.5 9.3l2.2-0l-2.5-2.5l-2.4-2.4l-0 2.2l-0 2.2l0.1 0.2q0.1 0.1 0.3 0.2q0.2 0.1 2.3 0.1zM7.9 13.1q0.2-0.1 4.1-0.1l4 0.1l0.2 0.1q0.2 0.2 0.3 0.4q0.1 0.7-0.5 0.9q-0.1 0-4 0q-3.9 0-4-0q-0.5-0.2-0.5-0.7q0-0.5 0.4-0.7zM7.9 16.8q0 0 0 0q0.1-0 4.1-0q4-0 4.1 0.1q0.3 0.1 0.4 0.4q0 0.1 0 0.2q0.1 0.2-0.2 0.5q-0.1 0.1-0.2 0.2q-0.2 0.1-4.1 0.1q-3.9-0-4.1-0.1q-0.3-0.2-0.4-0.5q-0.1-0.5 0.4-0.9z"/></symbol>
+    <symbol id="i-br" viewBox="0 0 24 24"><path d="M11 1.1q0.3-0.1 1.1-0q0.7-0 1.1-0q2.5 0.2 4.9 1.4q0.7 0.4 0.7 0.7q0 0.3-0.2 0.5q-0.2 0.2-1.1-0.2q-1.9-1-4-1.2q-1.2-0.2-2.4-0.1q-2.4 0.2-4.5 1.3q-0.7 0.3-0.9 0.3q-0.4-0-0.5-0.4q-0.1-0.3 0.1-0.5q0.6-0.5 2.4-1.2q1.6-0.5 3.3-0.6zM10.7 3.8q0.4-0 1.5-0q1.5 0 2.7 0.3q3.9 1 6.3 4.2q0.6 0.7 0.6 0.9q-0.1 0.3-0.3 0.4q-0.3 0.1-0.5 0q-0.1-0-0.5-0.5q-1.5-2-3.7-3.1q-2.2-1.1-4.8-1.1q-3 0-5.5 1.5q-1.7 1-3 2.7q-0.5 0.6-0.6 0.6q-0.3 0-0.5-0.1q-0.1-0.2-0.1-0.4q-0-0.3 0.7-1.2q3-3.6 7.7-4.2zM11.3 6.5q2.6-0.2 4.8 1q2.1 1.1 3.5 3.2q0.9 1.5 1.2 3.4q0.2 1.1 0.1 1.8q-0.3 1.3-1.4 2q-1 0.8-2.2 0.7q-1.3-0.1-2.2-1.1q-0.8-0.8-0.9-2.1q0-0.5-0-0.7q-0.4-1.2-1.7-1.6q-1.3-0.3-2.1 0.7q-0.7 0.7-0.7 2q0.2 1.5 0.8 2.8q0.5 0.9 1.2 1.7q1.4 1.4 3.2 2q0.6 0.2 0.7 0.4q0.1 0.3 0 0.6q-0.1 0.2-0.5 0.2q-0.3 0-1.6-0.5q-1.2-0.6-2.3-1.6q-1-1.1-1.6-2.3q-0.9-1.7-0.9-3.7q-0-0.7 0.1-1.1q0.6-1.8 2.4-2.2q1.7-0.5 3 0.8q1 0.9 1.1 2.3q0.1 0.8 0.4 1.3q0.4 0.7 1.3 0.9q0.7 0.2 1.4-0.1q1.1-0.4 1.3-1.5q0.2-0.5 0-1.5q-0.3-2.6-2.3-4.5q-2.3-2.2-5.4-2.2q-3.2-0-5.5 2.2q-1.7 1.6-2.2 3.8q-0.5 2.5 0.5 5.4q0.2 0.5 0.1 0.8q-0.2 0.3-0.5 0.3q-0.3-0-0.5-0.3q-0.4-0.9-0.7-3q-0.1-0.5-0.1-1.5q-0-0.9 0.1-1.4q0.4-2.7 2.3-4.7q1.1-1.1 2.5-1.8q1.6-0.8 3.3-0.9zM11.4 9.2q0.6-0 1.2 0q2.1 0.3 3.6 1.7q1.7 1.6 1.9 4q0 0.4-0 0.6q-0.1 0.3-0.4 0.3q-0.3 0.1-0.5-0.2q-0.1-0.1-0.2-0.6q-0-1-0.5-1.9q-1.1-2.2-3.6-2.7q-0.9-0.1-1.8 0q-1.6 0.3-2.7 1.4q-1.1 1.2-1.4 2.8q-0.2 1.5 0.4 3.4q0.6 2.2 2.3 4q0.3 0.4 0.4 0.5q0.2 0.4-0.3 0.7q-0 0.1-0.3 0.1q-0.2-0-0.5-0.4q-2.2-2.4-2.9-5.1q-0.2-1.1-0.2-2.3q0-1.2 0.3-2q0.6-1.8 2-2.9q1.4-1.2 3.2-1.4zM11.6 14.8q0 0 0 0q0.3-0.1 0.5-0.1q0.2 0.1 0.3 0.3q0.1 0.1 0.1 0.5q0.1 1 0.5 1.9q0.7 1.4 2 2.1q0.6 0.3 1.3 0.5q0.8 0.2 1.9 0q0.5-0 0.6 0q0.3 0.2 0.3 0.5q-0 0.4-0.3 0.5q-0.2 0.1-1 0.2q-0.8 0-1.4-0.1q-2.1-0.3-3.5-1.9q-1.4-1.5-1.5-3.6q-0-0.6 0.2-0.8z"/></symbol>
+    <symbol id="i-bc" viewBox="0 0 24 24"><path d="M11.3 2.6q0.7-0.1 1.3-0q3.9 0.2 6.5 3q2.1 2.2 2.6 5.4q0 0.4 0 1.3q0 0.8-0 1.3q-0.4 2.6-2 4.6q-0.7 1.1-1.8 1.8q-2 1.6-4.6 1.9q-0.5 0.1-1.3 0.1q-0.8 0-1.3-0.1q-2.6-0.3-4.6-1.9q-1.1-0.7-1.8-1.8q-1.6-2-2-4.6q-0.1-0.5-0.1-1.3q0-0.9 0.1-1.3q0.4-2.6 2-4.6q0.7-1.1 1.8-1.9q2.4-1.7 5.2-1.9zM13.3 4.1q-0.3-0-1-0q-0.8-0.1-1.1-0q-1.3 0.1-2.2 0.5q-2 0.8-3.4 2.5q-1.4 1.7-1.8 3.9q-0 0.4-0 1.3q-0 0.8 0 1.2q0.4 2.1 1.5 3.7q1.2 1.6 3 2.5q1.7 0.8 3.7 0.8q2 0 3.7-0.8q1.7-0.9 2.9-2.5q1.2-1.6 1.6-3.6q0-0.4 0-1.3q0-0.9-0-1.3q-0.5-2.8-2.5-4.7q-1.9-1.7-4.4-2.2zM16.2 7.9q-0-0-0-0q0.1-0.1 0.3-0.1q0.2-0 0.3 0.1q0.3 0.1 0.4 0.3q0.1 0.4-0 0.7q-0.1 0.1-3.3 3.9q-3.2 3.8-3.4 3.9q-0.3 0.2-0.7-0q-0-0.1-1.5-1.6q-1.4-1.6-1.5-1.8q-0.2-0.5 0.3-0.9q0.4-0.3 0.8-0q0.1 0.1 1.2 1.3q1.1 1.2 1.1 1.1q0.1-0.1 2.8-3.3q2.8-3.3 2.9-3.4q0.2-0.2 0.3-0.2z"/></symbol>
+    <symbol id="i-mc" viewBox="0 0 24 24"><path d="M7.6 1.9q0.3-0.1 4.4-0.1q4.1-0 4.4 0.1q1 0.3 1.5 1.4q0.1 0.3 0.1 0.9l0 0.6l1.3-0q1.7-0 2.3 0.3q0.4 0.2 0.8 0.6q0.3 0.3 0.5 0.7q0.2 0.4 0.3 0.7q0 0.3 0 6.7q0 6.4-0 6.7q-0.1 0.3-0.3 0.7q-0.2 0.3-0.5 0.7q-0.4 0.4-0.8 0.6q-0.5 0.2-1.4 0.3q-0.9-0-8.2-0q-7.3-0-8.2-0q-0.9-0.1-1.4-0.3q-0.4-0.2-0.8-0.6q-0.3-0.4-0.5-0.7q-0.2-0.4-0.3-0.7q-0.1-0.3-0.1-6.7q0-6.4 0.1-6.7q0.1-0.4 0.3-0.7q0.2-0.4 0.5-0.7q0.4-0.4 0.8-0.6q0.6-0.3 2.3-0.3l1.3-0l-0-0.6q0-0.6 0.1-0.9q0.5-1.1 1.5-1.4zM16 3.3q-0.1-0-4-0q-3.9-0-4.1 0.1q-0.1 0-0.2 0.2q-0.2 0.1-0.2 0.7l0 0.5l4.5-0l4.5-0l0-0.5q0-0.8-0.5-1zM20.6 6.3q-0.3-0-8.6-0q-8.4-0-8.6 0q-1 0.3-1.1 1.2q-0.1 0.3-0.1 6.3q0 5.9 0.1 6.2q0.1 0.8 0.8 1.1l0.3 0.2l8.6-0l8.6-0l0.3-0.2q0.7-0.3 0.8-1.1q0-0.3 0-6.2q0-6 0-6.3q-0.1-0.9-1.1-1.2zM11.7 9.4q0-0 0-0q0.7-0.4 1 0.3q0.1 0.2 0.1 1.8q-0-0-0 1.5l1.6 0l1.6 0.1l0.2 0.1q0.2 0.2 0.3 0.4q0.1 0.6-0.5 0.9q-0.1 0-1.7 0q0 0-1.6 0l0 1.6q0 1.6-0 1.7q-0.1 0.2-0.3 0.3q-0.1 0.2-0.4 0.2q-0.3-0-0.4-0.2q-0.2-0.1-0.3-0.3q-0-0.1-0-1.7q-0-0-0-1.6l-1.6 0q-1.6 0-1.7-0q-0.5-0.2-0.5-0.7q0-0.3 0.3-0.6q0-0 0.2-0.1l1.6-0.1l1.7 0l-0-1.5q-0-1.6-0-1.8q0.1-0.2 0.4-0.3z"/></symbol>
+    <symbol id="i-bs" viewBox="0 0 24 24"><path d="M10.9 2.2q0.9-0.4 1.1-0.4q0.2-0 1.1 0.4q2.3 1 3.9 1.5q1.7 0.5 4.1 1q0.8 0.1 1 0.2q0.3 0.2 0.4 0.5q0 0.2 0 1.3q0 1.2-0 1.7q-0.4 4-2.2 7.2q-0.7 1.1-1.5 2.1q-1 1.3-2.3 2.4q-1.8 1.5-3.7 2.4q-0.6 0.3-0.8 0.3q-0.2-0-0.8-0.3q-1.9-0.9-3.7-2.4q-1.3-1.1-2.3-2.4q-0.8-1-1.5-2.1q-1.8-3.2-2.2-7.2q0-0.5 0-1.7q0-1.1 0-1.3q0.1-0.3 0.4-0.5q0.2-0.1 1-0.2q4.2-0.8 8-2.5zM12.7 3.7q-0-0-0-0q-0.7-0.3-0.7-0.3q-0-0-0.7 0.3q-3.5 1.5-7.5 2.3q-0.8 0.2-0.8 0.2q-0 0.1 0 1q0 1 0.1 1.5q0.4 3.6 2.1 6.5q1.1 1.8 2.8 3.3q1.8 1.6 3.6 2.5q0 0 0.4 0.2l0.4-0.2q1.2-0.6 2.6-1.6q5.2-4 5.9-10.5q0.1-0.7 0.1-1.7q0-0.9-0-1q-0-0-0.8-0.2q-3.9-0.7-7.5-2.3z"/></symbol>
+    <symbol id="i-bg" viewBox="0 0 24 24"><path d="M10.9 2.2q0.9-0.4 1.1-0.4q0.2-0 1.1 0.4q2.3 1 3.9 1.5q1.7 0.5 4.1 1q0.8 0.1 1 0.2q0.3 0.2 0.4 0.5q0 0.2 0 1.3q0 1.2-0 1.7q-0.4 4-2.2 7.2q-0.7 1.1-1.5 2.1q-1 1.3-2.3 2.4q-1.8 1.5-3.7 2.4q-0.6 0.3-0.8 0.3q-0.2-0-0.8-0.3q-1.9-0.9-3.7-2.4q-1.3-1.1-2.3-2.4q-0.8-1-1.5-2.1q-1.8-3.2-2.2-7.2q0-0.5 0-1.7q0-1.1 0-1.3q0.1-0.3 0.4-0.5q0.2-0.1 1-0.2q4.2-0.8 8-2.5zM12.7 3.7q-0.7-0.3-0.7-0.3q-0-0-0.7 0.3q-3.5 1.5-7.5 2.3q-0.8 0.2-0.8 0.2q-0 0.1 0 1q0 1 0.1 1.5q0.4 3.6 2.1 6.5q1.1 1.8 2.8 3.3q1.8 1.6 3.6 2.5l0.4 0.2l0.4-0.2q1.2-0.6 2.6-1.6q5.2-4 5.9-10.5q0.1-0.7 0.1-1.7q0-0.9-0-1q-0-0-0.8-0.2q-3.9-0.7-7.5-2.3zM15.4 7.9q0-0 0-0q0.1-0.1 0.3-0.1q0.3-0 0.4 0.1q0.2 0.1 0.4 0.3q0.1 0.3-0.1 0.7q-0 0.1-2.7 3.1q-2.1 2.4-2.5 2.9q-0.4 0.4-0.6 0.4q-0.2-0-0.5-0.2q-0.2-0.1-1.1-1.1q-1.3-1.2-1.4-1.3q-0.1-0.3-0.1-0.6q0.1-0.4 0.5-0.5q0.3-0.2 0.7 0q0.1 0.1 1 1q-0 0 0.8 0.9l2.4-2.8q2.4-2.8 2.5-2.8z"/></symbol>
+    <symbol id="i-p1" viewBox="0 0 24 24"><path d="M11.1 1.9q0.9-0.2 1.7-0q1.6 0.2 2.7 1.3q1.5 1.5 1.4 3.7q-0.1 1.3-0.7 2.5q-0.4 0.9-1.2 1.6q-0.9 0.9-2.1 1.2q-0.9 0.2-1.8-0q-1.3-0.3-2.2-1.4q-1.3-1.2-1.7-2.9q-0.1-0.4-0.1-1.1q0-0.8 0.1-1.2q0.3-1.3 1.2-2.3q1.1-1.1 2.7-1.4zM12.9 3.4q-0.8-0.2-1.5-0.1q-1 0.2-1.7 0.8q-1.2 1.2-1.1 2.9q0.1 0.9 0.5 1.7q0.6 1.3 1.8 1.8q1.8 0.8 3.3-0.8q1.2-1.2 1.2-3q-0-0.9-0.4-1.5q-0.6-1.4-2.1-1.8zM10.7 13.9q0.4-0.1 1.3-0.1q0.8 0 1.3 0.1q2.1 0.2 3.8 1.1q3.9 1.9 4.6 5.8q0 0.4 0 0.7q-0.2 1.1-1.2 1.3q-0.3-0-8.5-0q-8.2-0-8.5-0q-1-0.2-1.3-1.3q0-0.3 0.1-0.7q0.7-3.9 4.6-5.8q1.7-0.9 3.8-1.1zM12.8 15.3q-0.1 0-0.1 0q-3-0.2-5.4 1.2q-2.5 1.3-3.3 3.7q-0.3 0.7-0.3 1q0 0.1 8.3 0.1q8.2-0 8.2-0.1q0-0.6-0.5-1.7q-0.8-1.7-2.7-2.9q-1.8-1.1-4.3-1.3z"/></symbol>
+    <symbol id="i-p2" viewBox="0 0 24 24"><path d="M15 4.1q0.8-0.2 1.7 0.1q1.1 0.2 1.8 0.9q0.7 0.8 1 1.8q0.1 0.4 0.1 1q-0 0.7-0.1 1.1q-0.3 1.3-1.3 2.2q-0.5 0.5-1 0.7q-0.7 0.4-1.4 0.4q-1.5-0-2.5-1.1q-0.8-0.8-1.2-1.7q-0.6-2 0.3-3.5q0.8-1.5 2.6-1.9zM6.6 5.5q0.2 0 0.2 0q0.4-0 1 0.2q0.8 0.2 1.4 0.8q0.9 0.9 0.9 2.3q0 1.6-1.1 2.7q-1.4 1.4-3 0.8q-1.7-0.6-2.2-2.6q-0.3-0.9-0-1.7q0.2-1.1 1-1.7q0.7-0.7 1.8-0.8zM16.4 5.6q-1.2-0.3-2.1 0.4q-0.8 0.6-0.9 1.6q-0 0.7 0.2 1.4q0.3 0.8 1 1.4q0.7 0.5 1.4 0.4q0.7-0.2 1.3-0.8q0.5-0.6 0.7-1.4q0.2-0.9-0-1.6q-0.5-1.1-1.6-1.4zM7.4 7.1q-0.5-0.1-1 0q-0.7 0.2-1 0.7q-0.3 0.5-0.2 1.2q0 0.6 0.3 1.1q0.6 0.9 1.5 0.9q0.8-0.1 1.3-1.1q0.6-1.1 0.1-1.9q-0.3-0.7-1-0.9zM5.8 13.4q0.3-0 1.3-0q0.9 0 1.2 0.1q1.4 0.2 1.8 0.6q0.1 0 0.2 0.2q0.2 0.4-0 0.7q-0.2 0.4-0.6 0.4q-0.2-0-0.5-0.2q-1.8-0.7-3.8-0.2q-1.8 0.5-2.6 1.7q-0.5 0.6-0.5 0.8q0 0 2.6 0q2.1 0 2.4 0.1q0.3-0 0.5 0.2q0.3 0.3 0.1 0.8q-0.1 0.3-0.5 0.4q-0.1 0-2.9 0l-2.9 0l-0.2-0.1q-0.4-0.2-0.6-0.7q-0.2-0.6 0.4-1.7q0.3-0.7 0.8-1.2q1.4-1.6 3.8-1.9zM14.8 13.8q0.3-0 1.3 0q1 0.1 1.2 0.1q2.7 0.4 4.3 2.1q1 1 1.5 2.3q0.1 0.5 0.1 0.9q0 0.3-0.1 0.6q-0.2 0.4-0.7 0.6q-0.2 0.1-6.6 0.1q-6.5 0-6.7-0.1q-0.4-0.1-0.7-0.6q-0.2-0.3-0.2-0.6q0.1-1.2 1.1-2.5q0.6-0.8 1.4-1.4q1.8-1.2 4.1-1.5zM17 15.4q0-0 0-0q-0.3-0.1-1-0.1q-0.7-0-0.9-0q-1.6 0.2-2.6 0.7q-1.4 0.6-2.1 1.8q-0.5 0.6-0.6 1.1q0 0-0 0.1l5.9 0q6 0 6-0q0-0.2-0.4-0.9q-1.1-2.2-4.3-2.7z"/></symbol>
+    <symbol id="i-cop" viewBox="0 0 24 24"><path d="M3.5 4.1q0.3-0.1 8.5-0.1q8.2 0 8.4 0.1q0.7 0.2 1.3 0.7q0.5 0.5 0.7 1.2q0.1 0.3 0.1 6.3q0 6-0.1 6.3q-0.4 1.5-1.9 1.8q-0.2 0.1-8.5 0.1q-8.2 0-8.5-0.1q-0.5-0.1-1-0.5q-0.7-0.5-0.9-1.3q-0.1-0.3-0.1-6.3q0-6 0.1-6.3q0.1-0.5 0.5-0.9q0.5-0.8 1.4-1zM20.3 5.6l-0.1-0.1l-8.1 0q-8 0-8.2 0.1q-0.5 0.1-0.8 0.6l-0.1 0.1l-0 6l-0 5.9l0.1 0.2q0.2 0.4 0.6 0.5l0.1 0.1l8.2 0l8.2 0l0.1-0.1q0.4-0.1 0.6-0.5l0.1-0.2l-0-5.9l-0-5.9l-0.1-0.2q-0.2-0.4-0.6-0.6zM4.9 7.1q0 0 0 0q0.3-0.2 0.7 0q0.1 0.1 3.3 2.6q-0-0 3.1 2.4l3.1-2.4q3.2-2.5 3.3-2.6q0.3-0.1 0.6-0q0.3 0.1 0.4 0.4q0.1 0.1 0.1 0.3q0 0.2-0.1 0.3q-0 0.1-0.1 0.2q-0.2 0.2-3.5 2.8q-3.4 2.5-3.5 2.6q-0.3 0.2-0.6-0q-0.1-0.1-3.4-2.6q-3.4-2.6-3.6-2.8q-0.2-0.2-0.2-0.5q0-0.5 0.4-0.7z"/></symbol>
+    <symbol id="i-crd" viewBox="0 0 24 24"><path d="M4.3 4.1q0.2-0.1 7.8-0l7.6-0l0.3 0.1q1.7 0.5 2.3 1.9q0.2 0.6 0.2 1.2q0 0.6 0 5q0 4.3-0 5q-0 0.6-0.2 1.1q-0.6 1.5-2.3 2l-0.3 0.1l-7.7-0l-7.7-0l-0.3-0.1q-1.7-0.5-2.3-2q-0.2-0.5-0.2-1.1q-0-0.7-0-5q-0-4.4 0-5q0-0.6 0.2-1.2q0.4-0.7 1.1-1.3q0.7-0.6 1.5-0.7zM19.7 5.6q-0.2-0.1-7.6-0.1q-7.3 0-7.6 0.1q-0.5 0-0.9 0.5q-0.5 0.4-0.6 0.9q0 0.3 0 0.5l0 0.4l9-0l9-0l0-0.4q-0-0.8-0.4-1.2q-0.4-0.5-0.9-0.7zM21 14.1l0-3.4l-9-0l-9-0l0 3.4l0 3.5l0.1 0.2q0.4 0.9 1.2 1.1q0.2 0.1 7.7 0.1q7.5 0 7.7-0.1q0.8-0.2 1.2-1.1l0.1-0.2l0-3.5zM5.6 13q-0-0-0-0q0.1-0 1.6-0q-0-0 1.5-0l0.2 0.1q0.6 0.4 0.8 1.2q0.1 0.9-0.1 1.5q-0.2 0.5-0.6 0.7q-0.4 0.2-2 0.2q0-0-1.3-0.1l-0.3-0.1q-0.4-0.1-0.7-0.6q0-0-0.1-0.3l0-0.8q0-0.8 0.1-1q0.3-0.6 0.9-0.8z"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="M19.3 5.6q-0-0-0-0q0.2-0.1 0.4-0q0.4 0.1 0.5 0.4q0.1 0.4-0.1 0.7q-0.2 0.3-5.4 6.3q-5.3 5.9-5.4 5.9q-0.2 0.2-0.5 0.1q-0.2-0.1-2.5-2.4q-2.4-2.4-2.5-2.5q-0.2-0.4 0.1-0.7q0.4-0.6 0.9-0.3q0.1 0.1 2.1 2.1q0-0 2.1 2l0-0.1q0.1-0.1 5-5.7q4.9-5.6 5-5.7q0.1-0.1 0.3-0.1z"/></symbol>
+    <symbol id="i-add" viewBox="0 0 24 24"><path d="M11.6 4.9q0 0 0 0q0.3-0.2 0.6-0.1q0.3 0.1 0.5 0.4q-0-0 0.1 0.1l-0 3.1l-0 3.1l3 0l3.1 0l0.2 0.1q0.4 0.3 0.4 0.7q0 0.4-0.4 0.6q0 0-0.1 0.1l-3.1 0l-3.1 0l-0 3.2l-0 3.1l-0.1 0.1q-0.3 0.4-0.7 0.4q-0.4-0-0.7-0.4q0 0-0-0.1l-0-3.1l-0-3.2l-3.2 0l-3.1 0l-0.1-0.1q-0.4-0.2-0.4-0.6q0-0.4 0.3-0.6q0-0 0.2-0.2l3.1 0l3.2 0l-0-3.1l-0-3.1l0-0.1q0.1-0.2 0.3-0.3z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 1.8q0.5 0 0.8 0.2q0.3 0.2 1.5 1.4l1.4 1.4l0-0.9q0.1-0.9 0.1-0.9q0.2-0.3 0.5-0.4q0.1-0.1 1.3-0.1q1.3 0 1.5 0.1q0.3 0.2 0.4 0.5q0 0.2 0 2.7l0 2.6l1.7 1.6q1.8 1.7 1.9 1.9q0.2 0.2 0.1 0.5q0 0.3-0.2 0.5q-0.5 0.3-1-0.1q-1.6-1.4-9.5-9q-0.3-0.4-0.5-0.4q-0.2 0-0.5 0.4q-0.3 0.3-5 4.7q-4.6 4.4-4.7 4.5q-0.4 0.1-0.8-0.1q-0.2-0.2-0.2-0.5q-0-0.3 0.1-0.5q0.1-0.2 5.1-5q5-4.8 5.1-4.8q0.1-0.1 0.3-0.2q0.3-0.1 0.6-0.1zM11.7 5.1q-0 0-0 0q0.3-0.3 0.6-0q0.2 0.1 4.2 4q4.1 3.9 4.3 4.1q0-0 0.2 0.2l0 4.1l0 4.2l-0.1 0.2q-0.4 0.7-1.2 0.9q-0.2 0-2.5-0q-0-0-2.4-0l-0.2-0.2q-0.2-0.1-0.3-0.2q-0-0.2-0-3.6q-0 0-0.1-3.3l-0.1-0.1l-0.1-0.1l-2-0l-2-0l-0.1 0.1l-0.1 0.1l-0.1 3.3q0 3.4-0 3.6q-0.1 0.1-0.3 0.2q-0 0-0.2 0.2l-2.4-0q-2.6 0-3-0.2q-0.4-0.2-0.7-0.7q0 0-0.1-0.2l-0-4.2l-0-4.1l0.2-0.2q0.2-0.2 4.2-4.1q4.1-3.8 4.3-4z"/></symbol>
+    <symbol id="i-bar" viewBox="0 0 24 24"><path d="M1.2 1.1q0.4-0.2 0.8 0.1q0.1 0.1 0.2 0.3q0 0.1 0 10.3l0 10.2l10.3 0q10.2 0 10.3 0.1q0.4 0.2 0.4 0.7q0.1 0.4-0.4 0.6q-0.1 0.1-10.5 0.1l-10.4-0l-0.3-0.1q-0.5-0.2-0.7-0.8l-0.1-0.2l-0-10.4l-0-10.5l0.1-0.1q0.1-0.2 0.3-0.3zM18.4 4.9q0.2-0.1 1.4-0.1q1.5-0 1.9 0.3q0.5 0.3 0.7 0.9q0.1 0.2 0.1 6.7q0 5.1-0 5.9q-0 0.8-0.2 1q-0.3 0.5-0.8 0.8l-0.3 0.1l-1.2 0q-1.3 0-1.5-0.1q-0.8-0.2-1.1-0.9l-0.1-0.2l-0-6.6q-0-6.5-0-6.7q0.2-0.8 1.1-1.1zM21 12.7q-0-6.3-0.1-6.4q-0-0-1-0q-1.1-0-1.1 0.1q-0.1 0.1-0.1 6.3q0 6.2 0.1 6.3q0.1 0 1.1 0q0.9 0 1-0q0.1-0.1 0.1-6.3zM11.7 7.9q0.2-0.1 1.5-0.1l1.3 0l0.3 0.2q0.8 0.3 0.9 1.2q0 0.3 0 5.1q0 4.9-0 5.1q-0.3 0.9-1.2 1.1q-0.2 0-1.5 0q-1.1-0-1.4-0.1q-0.2-0-0.5-0.3q-0.5-0.5-0.6-1q-0-0.3-0-4.9q-0-4.6-0-4.9q0.1-1.1 1.2-1.4zM14.2 14.2q0.1-4.8 0-4.9q-0-0-1.1-0q-1-0-1 0.1q-0.1 0-0.1 4.8q0 4.7 0.1 4.8q0 0 1 0q1 0 1.1-0q0.1-0.1 0.1-4.8zM5 10.1q0.2-0.1 1.4-0.1q1.3 0 1.7 0.2q0.5 0.3 0.7 0.7q0.2 0.3 0.2 0.8q0 0.6 0 3.6q0 3-0 3.5q-0 0.6-0.2 0.8q-0.2 0.5-0.8 0.8l-0.3 0.1l-1.2 0q-1.3 0-1.5-0.1q-0.6-0.1-1-0.7q-0.2-0.3-0.2-0.8q-0-0.4-0-3.6q-0-3.2-0-3.7q-0-0.4 0.2-0.8q0.4-0.6 1-0.7zM7.4 11.6q0-0 0-0q-0.1-0.1-1-0.1q-1 0-1.1 0.1q-0.1 0.1-0.1 3.7q0 3.5 0.1 3.6q0 0.1 1 0.1q1 0 1.1-0q0.1-0.1 0.1-3.7q0-3.7-0.1-3.7z"/></symbol>
+    <symbol id="i-set" viewBox="0 0 24 24"><path d="M9.5 1.6l0.2-0.1l2.3 0l2.4 0l0.2 0.1q0.4 0.3 0.6 0.7q0 0.1 0.2 1.2q0.2 1.1 0.2 1.3q-0-0 0.3 0.2q0.4 0.2 0.6 0.3l0.2 0.1l1.1-0.4q1.1-0.5 1.5-0.5q0.5 0 0.8 0.4q0.1 0.1 1.1 1.9q1.1 1.7 1.2 2q0.3 0.6-0.2 1.2q-0 0.1-1 0.9l-1 0.7l0 0.7l0 0.6l0.9 0.7q0.9 0.7 1.1 0.9q0.4 0.5 0.3 1.2q-0.1 0.1-1.1 1.9q-1.1 1.8-1.2 1.9q-0.2 0.4-0.7 0.5q-0.4 0.1-1.7-0.5q-1.1-0.4-1.1-0.4q-0.1 0-0.4 0.2q-0.3 0.2-0.5 0.3q-0.2 0.1-0.2 0.1q-0 0-0.2 1.2q-0.2 1.2-0.2 1.4q-0.2 0.4-0.7 0.6l-0.3 0.2l-2.2-0l-2.3-0l-0.2-0.2q-0.5-0.2-0.7-0.6q-0-0.2-0.2-1.3q-0.2-1.1-0.2-1.2q0-0-0.1-0.1q-0.2-0.1-0.6-0.3l-0.4-0.3l-1.1 0.4q-1.1 0.5-1.5 0.5q-0.5 0-0.8-0.3q-0.2-0.2-1.2-1.9q-1-1.8-1.1-2q-0.3-0.7 0.1-1.2q0.2-0.2 1.1-0.9l0.9-0.8l0-0.6l0-0.7l-0.8-0.7q-1.2-0.9-1.3-1.2q-0.1-0.5-0.1-0.8q0.1-0.2 1.2-2q0.8-1.5 1.1-1.8q0.2-0.4 0.5-0.5q0.3-0.1 0.6-0q0.3 0 1.2 0.4q1.2 0.4 1.2 0.4q0.1 0 0.3-0.1q0.2-0.1 0.5-0.3q0.3-0.2 0.3-0.2q0 0 0.2-1.1q0.2-1.2 0.2-1.4q0.2-0.4 0.7-0.7zM13.8 3q-0 0-1.8 0q-1.8 0-1.8 0q0 0.1-0.2 1.2q-0.2 1.3-0.5 1.7q-0.2 0.1-0.5 0.3q-0.3 0.2-0.6 0.4q-0.6 0.3-1 0.3q-0.4 0.1-1.6-0.4q-0.9-0.4-0.9-0.4q-0.1 0-0.9 1.4q-0.8 1.5-0.9 1.5l-0 0.2l0.8 0.6q0.8 0.7 0.9 0.7q0 0.1 0.2 0.3q0.2 0.3 0.2 1.5q0 1-0.1 1.3q-0.2 0.3-1.1 1q-0.8 0.7-0.9 0.7q-0 0.1 0.9 1.6q0.8 1.6 0.9 1.6q-0-0 1-0.4q1.3-0.5 1.7-0.5q0.3 0.1 0.8 0.4q0.3 0.2 0.6 0.4q0.3 0.1 0.5 0.3q0.2 0.2 0.3 0.5q0.1 0.3 0.2 1.2q0.2 1.1 0.2 1.1q0 0.1 1.8 0.1l1.8-0l0-0.4q0.3-1.8 0.4-2.1q0.2-0.4 0.8-0.8q0.4-0.2 0.7-0.4q0.8-0.4 1.3-0.3q0.2 0.1 1.1 0.4q1 0.4 1 0.4q0.1 0 0.9-1.4q0.8-1.4 0.9-1.5l0-0.1l-1-0.8q-1-0.8-1-0.9q-0.2-0.2-0.2-0.7q0-0.4 0-1q0-0.8 0.2-1.1q0.2-0.3 1.1-1q0.8-0.6 0.9-0.7q0-0-0.9-1.6q-0.8-1.5-0.9-1.5q0-0-1 0.4q-0.9 0.4-1.2 0.4q-0.5 0.1-1.3-0.3q-0.3-0.3-0.6-0.4q-0.7-0.3-0.9-1q0-0.1-0.2-1.1q-0.1-1-0.1-1.1zM11.6 8.6q0.6-0.1 1.2 0q1 0.3 1.8 1q0.8 0.8 1.1 1.9q0.1 0.3 0.1 0.8q-0 0.5-0.1 0.8q-0.3 1-1 1.8q-0.7 0.7-1.7 1q-2.1 0.6-3.6-1q-0.8-0.7-1-1.7q-0.2-0.4-0.2-0.9q0-0.8 0.3-1.4q0.5-1.3 1.9-2q0.6-0.3 1.2-0.3zM12.7 10.2q0-0 0-0q-0.7-0.3-1.3-0.1q-0.9 0.3-1.4 1.1q-0.4 0.9-0.1 1.8q0.4 1.2 1.6 1.5q1.2 0.2 2-0.6q0.6-0.5 0.7-1.2q0.1-0.8-0.3-1.5q-0.4-0.8-1.2-1z"/></symbol>
+  </svg>
+
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="/"><img src="/favicon.png" alt="" width="28" height="28">PR Timeline</a>
       <nav class="site-nav" aria-label="Main">
         <ul>
-          <li><a href="/privacy">Privacy</a></li>
-          <li><a href="/support">Support</a></li>
+          <li class="wide"><a href="#wait">A sample wait</a></li>
+          <li class="wide"><a href="#try">Try it</a></li>
+          <li class="wide"><a href="#questions">Questions</a></li>
+          <li class="wide"><a href="/privacy">Privacy</a></li>
+          <li class="wide"><a href="/support">Support</a></li>
           <li class="lang-switch"><a href="/fr" lang="fr" hreflang="fr">Français</a></li>
         </ul>
       </nav>
@@ -43,129 +68,467 @@
   </header>
 
   <main id="main">
+    <!-- The sample application on day 135. Lines and positions: days.css, img/days-*.svg -->
     <section class="hero">
       <div class="wrap">
-        <div>
-          <h1>Your PR application, step by step</h1>
-          <p class="lead">Record each milestone of your Canadian permanent residence application, see IRCC's published estimate of the time left for people who applied when you did, and compare your wait with other applicants who use the app.</p>
-          <div class="status">
-            <img src="/apple-touch-icon.png" alt="" width="56" height="56">
-            <p><strong>Coming soon to the App Store and Google Play.</strong> For iPhone and Android, in English and French.</p>
+        <h1>Your PR application, day by day</h1>
+        <p class="lead">PR Timeline counts the days of your Canadian permanent residence application, keeps every milestone, and puts IRCC's published estimate next to what other users report.</p>
+        <p class="soon"><strong>Coming soon to the App Store and Google Play.</strong> For iPhone and Android, in English and French. Free, with no ads and no purchases.</p>
+        <p class="go"><a class="button" href="#wait">Follow one application</a> <a class="quiet" href="#try">Try the timeline</a></p>
+      </div>
+      <div class="sky" role="img" aria-label="Sample application on day 135, April 22, 2026: 133 days since AOR, waiting for the background check to clear. Other users typically took about 156 days from AOR to P2. IRCC's published estimate is about 3 months left to a final decision.">
+        <div class="year">
+          <img class="quiet-days" src="/img/days-year-quiet.svg" width="320" height="100" alt="">
+          <div class="lit"><img src="/img/days-year.svg" width="320" height="100" alt=""></div>
+          <span class="dot r1 d0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sub"/></svg></span>
+          <span class="dot r2 d2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-aor"/></svg></span>
+          <span class="dot r3 d28"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-br"/></svg></span>
+          <span class="dot r4 d37"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bc"/></svg></span>
+          <span class="dot r5 d57"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mc"/></svg></span>
+          <span class="dot r6 d84"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bs"/></svg></span>
+          <div class="pole p-users d158"><p><b>About 156 days</b> from AOR to P2, typical for other users</p></div>
+          <div class="pole p-ircc d219"><p><b>About 3 months left</b> IRCC's published estimate, to a final decision</p></div>
+          <div class="pole p-today d135">
+            <div class="card step">
+              <p class="eye">Your current step</p>
+              <p class="t16"><span class="v"><span class="a2">Waiting for your biometrics request</span><span class="a3">Waiting for your biometrics to be completed</span><span class="a4">Waiting for the medical exam stage</span><span class="a5">Waiting for the background check stage</span><span class="a6">Waiting for your background check to clear</span></span></p>
+              <div class="pair">
+                <p><b class="t24"><span class="naor"></span></b> <span class="t12 g">days since AOR</span></p>
+                <p><b class="t24">about 156</b> <span class="t12 g">days is typical for other users</span></p>
+              </div>
+            </div>
           </div>
-          <p class="independent"><strong>Independent app.</strong> Not affiliated with, endorsed by, or connected to Immigration, Refugees and Citizenship Canada (IRCC) or the Government of Canada.</p>
         </div>
-        <figure class="shot">
-          <img src="/img/home-en.webp" width="506" height="1100" fetchpriority="high" alt="PR Timeline home screen: 133 days since AOR, IRCC's published estimate of about 4 months left for applications received in August 2026, and about 31,200 people ahead.">
-          <figcaption>A sample application. The IRCC figures are the ones published on December 7, 2026. Figures from “other users” are made up for this picture.</figcaption>
-        </figure>
+      </div>
+      <div class="wrap under">
+        <p class="cap">A sample application with example figures. Each line is one day, as tall as that day's daylight in Toronto.</p>
+        <p class="independent"><strong>Independent app.</strong> Not affiliated with, endorsed by, or connected to Immigration, Refugees and Citizenship Canada (IRCC) or the Government of Canada.</p>
       </div>
     </section>
 
-    <section class="journey">
+    <!-- The whole wait, to scale: one line per day. The phone follows the scroll position. -->
+    <section class="wait" id="wait">
       <div class="wrap">
-        <h2>From submission to PR card</h2>
-        <p>Add a date when something happens, and a note if you want one. The app counts the days between steps and shows what usually comes next.</p>
-        <ol class="line">
-          <li class="s-sub"><strong>Submission</strong> <span>You send your application.</span></li>
-          <li class="s-aor"><strong>AOR</strong> <span>IRCC acknowledges receipt.</span></li>
-          <li class="s-bio"><strong>Biometrics</strong> <span>Requested, then completed.</span></li>
-          <li class="s-med"><strong>Medical exam</strong> <span>Requested, then passed.</span></li>
-          <li class="s-bgc"><strong>Background check</strong> <span>Started, then completed.</span></li>
-          <li class="s-p1"><strong>P1</strong> <span>First portal email: confirm you are in Canada.</span></li>
-          <li class="s-p2"><strong>P2</strong> <span>Second portal email: upload your photo and address.</span></li>
-          <li class="s-cop"><strong>eCOPR</strong> <span>Your electronic Confirmation of PR.</span></li>
-          <li class="s-crd"><strong>PR card</strong> <span>The card arrives.</span></li>
+        <h2>231 days of waiting. Eleven days when something happened.</h2>
+        <p>This is the same sample application, from the day it is sent in December to the day the PR card arrives in July. Each line is one day, and the gaps are to scale. Scroll through them: the app shows what it would say that day.</p>
+      </div>
+      <div class="track">
+        <img class="quiet-days" src="/img/days-wait-quiet.svg" width="100" height="232" alt="">
+        <div class="lit"><img src="/img/days-wait.svg" width="100" height="232" alt=""></div>
+        <div class="months" aria-hidden="true"><span class="m1">Jan</span><span class="m2">Feb</span><span class="m3">Mar</span><span class="m4">Apr</span><span class="m5">May</span><span class="m6">Jun</span><span class="m7">Jul</span></div>
+        <div class="gaps" aria-hidden="true">
+          <p class="g2"><b>26</b> days</p>
+          <p class="g4"><b>20</b> days</p>
+          <p class="g5"><b>27</b> days</p>
+          <p class="g6"><b>71</b> days</p>
+          <p class="g9"><b>21</b> days</p>
+          <p class="g10"><b>34</b> days</p>
+        </div>
+        <ol class="stops">
+          <li class="stop r1 d0">
+            <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sub"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+            <div><h3>Submission</h3> <p class="date">Dec 8, 2025</p> <p>The application is sent.</p></div>
+          </li>
+          <li class="stop r2 d2">
+            <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-aor"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+            <div><h3>AOR</h3> <p class="date">Dec 10, 2025, 2 days later</p> <p>IRCC acknowledges receipt. The app counts the days to P2 from here.</p></div>
+          </li>
+          <li class="stop r3 d28">
+            <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-br"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+            <div><h3>Biometrics Request</h3> <p class="date">Jan 5, 2026, 26 days later</p> <p>Record the date, and add a private note if you want one.</p></div>
+          </li>
+          <li class="stop r4 d37">
+            <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bc"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+            <div><h3>Biometrics Complete</h3> <p class="date">Jan 14, 2026, 9 days later</p> <p>The appointment is done.</p></div>
+          </li>
+          <li class="stop r5 d57">
+            <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mc"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+            <div><h3>Medicals Complete</h3> <p class="date">Feb 3, 2026, 20 days later</p> <p>The medical exam is passed.</p></div>
+          </li>
+          <li class="stop r6 d84">
+            <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bs"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+            <div><h3>Background Check</h3> <p class="date">Mar 2, 2026, 27 days later</p> <p>The check starts, and with it the longest stretch.</p></div>
+          </li>
+          <li class="silence"><p>Nothing to record and nothing to do. The app keeps counting, so you don't have to.</p></li>
+          <li class="stop r7 d155">
+            <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bg"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+            <div><h3>Background Cleared</h3> <p class="date">May 12, 2026, 71 days later</p> <p>The check is completed.</p></div>
+          </li>
+          <li class="stop r8 d169">
+            <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-p1"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+            <div><h3>P1</h3> <p class="date">May 26, 2026, 14 days later</p> <p>First portal email: confirm you are in Canada.</p></div>
+          </li>
+          <li class="stop r9 d176">
+            <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-p2"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+            <div><h3>P2</h3> <p class="date">Jun 2, 2026, 7 days later</p> <p>Second portal email: upload your photo and address.</p></div>
+          </li>
+          <li class="stop r10 d197">
+            <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cop"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+            <div><h3>eCOPR</h3> <p class="date">Jun 23, 2026, 21 days later</p> <p>Electronic Confirmation of PR. IRCC's queue estimate no longer applies, and the app says so.</p></div>
+          </li>
+          <li class="stop r11 d231">
+            <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-crd"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+            <div><h3>PR card</h3> <p class="date">Jul 27, 2026, 34 days later</p> <p>The card arrives. Nothing left to count.</p></div>
+          </li>
         </ol>
+        <ul class="updates" aria-label="IRCC's published estimate">
+          <li class="d44 u1">IRCC publishes its first figure for December: about 6 months left</li>
+          <li class="d72 u2">IRCC updates it: still about 6 months left</li>
+          <li class="d100 u3">Now about 4 months left</li>
+          <li class="d128 u4">Now about 3 months left</li>
+          <li class="d162 u5">Now about 1 month left</li>
+          <li class="d185 u6">Now less than a month left</li>
+        </ul>
+        <div class="now" aria-hidden="true"><p>Day <span class="nsub"></span></p></div>
+        <div class="follow" aria-hidden="true">
+          <div class="phone">
+            <div class="screen">
+              <div class="scroller">
+            <div class="card step">
+              <p class="eye">Your current step</p>
+              <p class="t16"><span class="v"><span class="a2">Waiting for your biometrics request</span><span class="a3">Waiting for your biometrics to be completed</span><span class="a4">Waiting for the medical exam stage</span><span class="a5">Waiting for the background check stage</span><span class="a6">Waiting for your background check to clear</span><span class="a7">Waiting for your first PR portal email (P1)</span><span class="a8">Waiting for your second PR portal email (P2)</span><span class="a9">Waiting for your eCOPR</span><span class="a10">Waiting for your PR card</span></span></p>
+              <p class="t12 g x"><span class="v"><span class="a2 b7">Figures below are for the time from AOR to P2.</span></span></p>
+              <div class="pair">
+                <p><b class="t24"><span class="v"><span class="a2 b8"><span class="naor"></span></span><span class="a9"><span class="np2"></span></span><span class="a10"><span class="ncop"></span></span></span></b> <span class="t12 g"><span class="v"><span class="a2 b8">days since AOR</span><span class="a9">days since P2</span><span class="a10">days since eCOPR</span></span></span></p>
+                <p><b class="t24"><span class="v"><span class="a2 b8">about 156</span><span class="a9">about 21</span><span class="a10">about 41</span></span></b> <span class="t12 g">days is typical for other users</span></p>
+              </div>
+              <div class="fold card-official x"><p class="t12 g sb">IRCC's published processing time for new PR cards</p><p class="t20">37 days</p><p class="t12 g">IRCC does not say which day it counts from, so the two numbers may not start on the same day.</p></div>
+              <p class="t14 x"><span class="v"><span class="a2 b8">You: <span class="naor"></span> days. Middle half of recent reports from app users who shared their dates: 138–180 days.</span><span class="a9">You: <span class="np2"></span> days. Middle half of recent reports from app users who shared their dates: 14–33 days.</span><span class="a10">You: <span class="ncop"></span> days. Middle half of recent reports from app users who shared their dates: 33–53 days.</span></span></p>
+              <p class="t12 g x"><span class="v"><span class="a2 b8">Based on 71 reports from app users. Not an official estimate.</span><span class="a9">Based on 57 reports from app users. Not an official estimate.</span><span class="a10">Based on 46 reports from app users. Not an official estimate.</span></span></p>
+            </div>
+            <div class="card est">
+              <div class="open">
+                <p class="eye">IRCC's published estimate</p>
+                <p class="t14 g2 x">Canadian Experience Class</p>
+                <p class="t24"><span class="v es"><span class="a0">About 7 months</span><span class="a1">About 6 months left</span><span class="a2">About 6 months left</span><span class="a3">About 4 months left</span><span class="a4">About 3 months left</span><span class="a5">About 1 month left</span><span class="a6">Less than a month left</span></span></p>
+                <p class="t12 g x">IRCC figure for applicants who plan to live outside Quebec</p>
+                <p class="t14 g2 x"><span class="v es"><span class="a0">IRCC's estimate for someone applying today. No estimate is published for your application month.</span><span class="a1 b6">IRCC's estimate of the time left to a final decision for applications received in December 2025.</span></span></p>
+                <div class="pair x">
+                  <p><b class="t18"><span class="nsub"></span></b> <span class="t12 g">days since received</span></p>
+                  <p><span class="v es t14 sb"><span class="a1">About 57,800 people ahead of you</span><span class="a2">About 55,200 people ahead of you</span><span class="a3">About 39,600 people ahead of you</span><span class="a4">About 27,400 people ahead of you</span><span class="a5">About 11,800 people ahead of you</span><span class="a6">About 6,200 people ahead of you</span></span> <span class="t12 g"><span class="v es"><span class="a1 b6">in the same program</span></span></span></p>
+                </div>
+                <p class="t12 g2 x trend"><span class="v es"><span class="a2 b6">For applications received in December 2025, the earliest IRCC update stored here (published in January 2026) said: about 6 months left. The Statistics tab shows the IRCC updates stored here.</span></span></p>
+                <p class="t12 g x"><span class="v es"><span class="a0">IRCC data updated Dec 5, 2025, checked for updates today. An estimate, not a guarantee.</span><span class="a1">IRCC data updated Jan 21, 2026, checked for updates today. An estimate, not a guarantee.</span><span class="a2">IRCC data updated Feb 18, 2026, checked for updates today. An estimate, not a guarantee.</span><span class="a3">IRCC data updated Mar 18, 2026, checked for updates today. An estimate, not a guarantee.</span><span class="a4">IRCC data updated Apr 15, 2026, checked for updates today. An estimate, not a guarantee.</span><span class="a5">IRCC data updated May 19, 2026, checked for updates today. An estimate, not a guarantee.</span><span class="a6">IRCC data updated Jun 11, 2026, checked for updates today. An estimate, not a guarantee.</span></span></p>
+                <p class="t12 red x">Source: Government of Canada, IRCC processing times</p>
+              </div>
+              <div class="done">
+                <p class="eye">Your application</p>
+                <p class="t14 g2 x">Canadian Experience Class</p>
+                <p class="t24">Application finalized</p>
+                <p class="t14 g2 x">Your timeline has your eCOPR, so IRCC's queue estimate (time left and people ahead) no longer applies to you. The Statistics tab still shows IRCC's estimates for your program over time.</p>
+              </div>
+            </div>
+            <div class="card journey x">
+              <div class="jhead"><p class="t18">Your PR Journey</p><p class="pill"><span class="v"><span class="a2">Step 2 of 10</span><span class="a3">Step 3 of 10</span><span class="a4">Step 4 of 10</span><span class="a5">Step 5 of 10</span><span class="a6">Step 5 of 10</span><span class="a7">Step 6 of 10</span><span class="a8">Step 7 of 10</span><span class="a9">Step 8 of 10</span><span class="a10">Step 9 of 10</span><span class="a11">Step 10 of 10</span></span></p></div>
+              <p class="t14 it"><span class="v"><span class="a2">Great start! Keep going!</span><span class="a3 b6">You're making good progress!</span><span class="a7 b8">Almost there! Keep pushing forward!</span><span class="a9 b10">The finish line is in sight!</span><span class="a11">Congratulations on completing your PR journey!</span></span></p>
+              <p class="tint t14"><span class="v"><span class="a2">AOR received. Your application is in processing.</span><span class="a3">Biometrics requested. Book your appointment.</span><span class="a4">Biometrics done. Your application is in processing.</span><span class="a5 b6">Medical exam passed. Your application is in processing.</span><span class="a7">Background check completed. Waiting for the PR portal emails.</span><span class="a8">P1 received. Waiting for the P2 portal email.</span><span class="a9">P2 received. Waiting for your eCOPR.</span><span class="a10">eCOPR received. You are a permanent resident. Waiting for your PR card.</span><span class="a11">PR card received. Your journey is complete.</span></span></p>
+              <ol class="rows">
+                <li class="row r1 on"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sub"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span><span class="cell"><span class="txt"><b>Submission</b> <span class="sub">Dec 8, 2025</span></span><span class="ago"><b>231</b> days ago</span></span></li>
+                <li class="row r2 on"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-aor"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span><span class="cell"><span class="txt"><b>AOR</b> <span class="sub">Dec 10, 2025</span> <span class="sub after">2 days after Submission</span></span><span class="ago"><b>229</b> days ago</span></span></li>
+                <li class="row r3 on"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-br"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span><span class="cell"><span class="txt"><b>Biometrics Request</b> <span class="sub">Jan 5, 2026</span> <span class="sub after">26 days after AOR</span></span><span class="ago"><b>203</b> days ago</span></span></li>
+                <li class="row r4 on"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bc"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span><span class="cell"><span class="txt"><b>Biometrics Complete</b> <span class="sub">Jan 14, 2026</span> <span class="sub after">9 days after Biometrics Request</span></span><span class="ago"><b>194</b> days ago</span></span></li>
+                <li class="row r5 on"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mc"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span><span class="cell"><span class="txt"><b>Medicals Complete</b> <span class="sub">Feb 3, 2026</span> <span class="sub after">20 days after Biometrics Complete</span></span><span class="ago"><b>174</b> days ago</span></span></li>
+                <li class="row r6 on"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bs"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span><span class="cell"><span class="txt"><b>Background Check</b> <span class="sub">Mar 2, 2026</span> <span class="sub after">27 days after Medicals Complete</span></span><span class="ago"><b>147</b> days ago</span></span></li>
+                <li class="row r7 on"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bg"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span><span class="cell"><span class="txt"><b>Background Cleared</b> <span class="sub">May 12, 2026</span> <span class="sub after">71 days after Background Check</span></span><span class="ago"><b>76</b> days ago</span></span></li>
+                <li class="row r8 on"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-p1"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span><span class="cell"><span class="txt"><b>P1</b> <span class="sub">May 26, 2026</span> <span class="sub after">14 days after Background Cleared</span></span><span class="ago"><b>62</b> days ago</span></span></li>
+                <li class="row r9 on"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-p2"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span><span class="cell"><span class="txt"><b>P2</b> <span class="sub">Jun 2, 2026</span> <span class="sub after">7 days after P1</span></span><span class="ago"><b>55</b> days ago</span></span></li>
+                <li class="row r10 on"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cop"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span><span class="cell"><span class="txt"><b>eCOPR</b> <span class="sub">Jun 23, 2026</span> <span class="sub after">21 days after P2</span></span><span class="ago"><b>34</b> days ago</span></span></li>
+                <li class="row r11 on"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-crd"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span><span class="cell"><span class="txt"><b>PR card</b> <span class="sub">Jul 27, 2026</span> <span class="sub after">34 days after eCOPR</span></span><span class="ago"><b>0</b> days ago</span></span></li>
+              </ol>
+            </div>
+              </div>
+            </div>
+            <div class="tabs"><span class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg>Home</span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bar"/></svg>Statistics</span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-set"/></svg>Settings</span></div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="feature">
-      <div class="wrap">
-        <div class="feature-text">
-          <h2>IRCC's estimate for your month</h2>
-          <p>IRCC publishes how many months are left and how many people are ahead, by program and by the month an application was received. Choose your program and your date, and the app finds the line that applies to you.</p>
-          <p>It checks for new figures every day and keeps earlier releases, so you can see whether the estimate for your month is getting shorter or longer. IRCC's processing time for a first PR card is there too.</p>
-          <p class="programs"><strong>Programs:</strong> Canadian Experience Class, Federal Skilled Worker, Provincial Nominee, Quebec Skilled Worker, Atlantic Immigration Program, Caregivers, Spouse or partner, Parents or grandparents. IRCC publishes no estimate for Federal Skilled Trades, but you can still keep your timeline.</p>
+    <!-- The app's timeline, playable: checkboxes only, no script -->
+    <section class="try" id="try">
+      <form class="wrap">
+        <div class="say">
+          <h2>Your part is one date at a time</h2>
+          <p>This is the app's own timeline. Tap Add on a step: its days fill in and the next step moves down.</p>
+          <p>In the app you choose the date yourself and can add a private note. If a date cannot be right, such as a P2 before your AOR, the app tells you.</p>
+          <div class="filling" aria-hidden="true">
+            <img class="quiet-days" src="/img/days-year-quiet.svg" width="320" height="100" alt="" loading="lazy">
+            <span class="part w1"></span><span class="part w2"></span><span class="part w3"></span><span class="part w4"></span><span class="part w5"></span><span class="part w6"></span><span class="part w7"></span><span class="part w8"></span><span class="part w9"></span><span class="part w10"></span>
+          </div>
+          <p class="cap">The days of the sample application, filled in as you record each step.</p>
+          <button type="reset" class="quiet">Start over</button>
         </div>
-        <figure class="shot">
-          <img src="/img/estimate-en.webp" width="414" height="900" loading="lazy" alt="Statistics screen with IRCC's estimate of months left by application month for Federal Skilled Worker, with August 2026 marked as yours.">
-          <figcaption>IRCC figures published on December 7, 2026, for a sample application.</figcaption>
-        </figure>
+        <fieldset class="card journey">
+          <legend class="visually-hidden">Steps recorded in the sample timeline</legend>
+          <div aria-hidden="true">
+            <div class="jhead"><p class="t18">Your PR Journey</p><p class="pill"><span class="v"><span class="a0">Step 0 of 10</span><span class="a1">Step 1 of 10</span><span class="a2">Step 2 of 10</span><span class="a3">Step 3 of 10</span><span class="a4">Step 4 of 10</span><span class="a5">Step 5 of 10</span><span class="a6">Step 6 of 10</span><span class="a7">Step 7 of 10</span><span class="a8">Step 8 of 10</span><span class="a9">Step 9 of 10</span><span class="a10">Step 10 of 10</span></span></p></div>
+            <p class="t14 it"><span class="v"><span class="a0">Ready to start your PR journey!</span><span class="a1 b2">Great start! Keep going!</span><span class="a3 b5">You're making good progress!</span><span class="a6 b7">Almost there! Keep pushing forward!</span><span class="a8 b9">The finish line is in sight!</span><span class="a10">Congratulations on completing your PR journey!</span></span></p>
+            <p class="tint t14"><span class="v"><span class="a0">Add your first milestone to start your timeline.</span><span class="a1">Application submitted. Next is usually the acknowledgement of receipt (AOR).</span><span class="a2">AOR received. Your application is in processing.</span><span class="a3">Biometrics requested. Book your appointment.</span><span class="a4">Biometrics done. Your application is in processing.</span><span class="a5">Medical exam passed. Your application is in processing.</span><span class="a6">Background check completed. Waiting for the PR portal emails.</span><span class="a7">P1 received. Waiting for the P2 portal email.</span><span class="a8">P2 received. Waiting for your eCOPR.</span><span class="a9">eCOPR received. You are a permanent resident. Waiting for your PR card.</span><span class="a10">PR card received. Your journey is complete.</span></span></p>
+          </div>
+          <ol class="rows">
+              <li class="row r1">
+                <input type="checkbox" id="t1" checked>
+                <label for="t1">
+                  <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sub"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+                  <span class="cell">
+                    <span class="txt"><b>Submission</b> <span class="v"><span class="sub is-on">Dec 8, 2025</span><span class="sub is-next" aria-hidden="true">Next step</span><span class="sub is-pend" aria-hidden="true">Pending</span><span class="sub is-skip" aria-hidden="true">Not recorded</span></span></span>
+                    <span class="add" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-add"/></svg>Add</span>
+                  </span>
+                </label>
+              </li>
+              <li class="row r2">
+                <input type="checkbox" id="t2" checked>
+                <label for="t2">
+                  <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-aor"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+                  <span class="cell">
+                    <span class="txt"><b>AOR</b> <span class="v"><span class="sub is-on">Dec 10, 2025</span><span class="sub is-next" aria-hidden="true">Next step</span><span class="sub is-pend" aria-hidden="true">Pending</span><span class="sub is-skip" aria-hidden="true">Not recorded</span></span> <span class="sub after" aria-hidden="true">2 days after Submission</span></span>
+                    <span class="add" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-add"/></svg>Add</span>
+                  </span>
+                </label>
+              </li>
+              <li class="row r3">
+                <input type="checkbox" id="t3" checked>
+                <label for="t3">
+                  <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-br"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+                  <span class="cell">
+                    <span class="txt"><b>Biometrics Request</b> <span class="v"><span class="sub is-on">Jan 5, 2026</span><span class="sub is-next" aria-hidden="true">Next step</span><span class="sub is-pend" aria-hidden="true">Pending</span><span class="sub is-skip" aria-hidden="true">Not recorded</span></span> <span class="sub after" aria-hidden="true">26 days after AOR</span></span>
+                    <span class="add" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-add"/></svg>Add</span>
+                  </span>
+                </label>
+              </li>
+              <li class="row r4">
+                <input type="checkbox" id="t4">
+                <label for="t4">
+                  <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bc"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+                  <span class="cell">
+                    <span class="txt"><b>Biometrics Complete</b> <span class="v"><span class="sub is-on">Jan 14, 2026</span><span class="sub is-next" aria-hidden="true">Next step</span><span class="sub is-pend" aria-hidden="true">Pending</span><span class="sub is-skip" aria-hidden="true">Not recorded</span></span> <span class="sub after" aria-hidden="true">9 days after Biometrics Request</span></span>
+                    <span class="add" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-add"/></svg>Add</span>
+                  </span>
+                </label>
+              </li>
+              <li class="row r5">
+                <input type="checkbox" id="t5">
+                <label for="t5">
+                  <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mc"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+                  <span class="cell">
+                    <span class="txt"><b>Medicals Complete</b> <span class="v"><span class="sub is-on">Feb 3, 2026</span><span class="sub is-next" aria-hidden="true">Next step</span><span class="sub is-pend" aria-hidden="true">Pending</span><span class="sub is-skip" aria-hidden="true">Not recorded</span></span> <span class="sub after" aria-hidden="true">20 days after Biometrics Complete</span></span>
+                    <span class="add" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-add"/></svg>Add</span>
+                  </span>
+                </label>
+              </li>
+              <li class="row r7">
+                <input type="checkbox" id="t6">
+                <label for="t6">
+                  <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bg"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+                  <span class="cell">
+                    <span class="txt"><b>Background Cleared</b> <span class="v"><span class="sub is-on">May 12, 2026</span><span class="sub is-next" aria-hidden="true">Next step</span><span class="sub is-pend" aria-hidden="true">Pending</span><span class="sub is-skip" aria-hidden="true">Not recorded</span></span> <span class="sub after" aria-hidden="true">98 days after Medicals Complete</span></span>
+                    <span class="add" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-add"/></svg>Add</span>
+                  </span>
+                </label>
+              </li>
+              <li class="row r8">
+                <input type="checkbox" id="t7">
+                <label for="t7">
+                  <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-p1"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+                  <span class="cell">
+                    <span class="txt"><b>P1</b> <span class="v"><span class="sub is-on">May 26, 2026</span><span class="sub is-next" aria-hidden="true">Next step</span><span class="sub is-pend" aria-hidden="true">Pending</span><span class="sub is-skip" aria-hidden="true">Not recorded</span></span> <span class="sub after" aria-hidden="true">14 days after Background Cleared</span></span>
+                    <span class="add" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-add"/></svg>Add</span>
+                  </span>
+                </label>
+              </li>
+              <li class="row r9">
+                <input type="checkbox" id="t8">
+                <label for="t8">
+                  <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-p2"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+                  <span class="cell">
+                    <span class="txt"><b>P2</b> <span class="v"><span class="sub is-on">Jun 2, 2026</span><span class="sub is-next" aria-hidden="true">Next step</span><span class="sub is-pend" aria-hidden="true">Pending</span><span class="sub is-skip" aria-hidden="true">Not recorded</span></span> <span class="sub after" aria-hidden="true">7 days after P1</span></span>
+                    <span class="add" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-add"/></svg>Add</span>
+                  </span>
+                </label>
+              </li>
+              <li class="row r10">
+                <input type="checkbox" id="t9">
+                <label for="t9">
+                  <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cop"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+                  <span class="cell">
+                    <span class="txt"><b>eCOPR</b> <span class="v"><span class="sub is-on">Jun 23, 2026</span><span class="sub is-next" aria-hidden="true">Next step</span><span class="sub is-pend" aria-hidden="true">Pending</span><span class="sub is-skip" aria-hidden="true">Not recorded</span></span> <span class="sub after" aria-hidden="true">21 days after P2</span></span>
+                    <span class="add" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-add"/></svg>Add</span>
+                  </span>
+                </label>
+              </li>
+              <li class="row r11">
+                <input type="checkbox" id="t10">
+                <label for="t10">
+                  <span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-crd"/></svg><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></i></span>
+                  <span class="cell">
+                    <span class="txt"><b>PR card</b> <span class="v"><span class="sub is-on">Jul 27, 2026</span><span class="sub is-next" aria-hidden="true">Next step</span><span class="sub is-pend" aria-hidden="true">Pending</span><span class="sub is-skip" aria-hidden="true">Not recorded</span></span> <span class="sub after" aria-hidden="true">34 days after eCOPR</span></span>
+                    <span class="add" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-add"/></svg>Add</span>
+                  </span>
+                </label>
+              </li>
+          </ol>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- Two figures on one scale. The radio buttons are the app's own step selector. -->
+    <section class="two">
+      <div class="wrap">
+        <h2>How much longer? Two figures, kept apart</h2>
+        <p class="intro">IRCC publishes how many months are left until a final decision. Other users of the app report how many days each step took them. The app shows both next to your own count, and does not judge your wait.</p>
+        <fieldset class="chips">
+          <legend class="visually-hidden">Step to compare</legend>
+          <input type="radio" name="step" id="c1" checked><label for="c1">AOR → P2</label>
+          <input type="radio" name="step" id="c2"><label for="c2">P2 → eCOPR</label>
+          <input type="radio" name="step" id="c3"><label for="c3">eCOPR → PR card</label>
+        </fieldset>
+        <div class="plot">
+            <div class="fig f-you">
+              <h3>You</h3>
+              <p class="c1"><b>133</b> days since AOR, and counting.</p>
+              <p class="c2"><b>Not yet</b> this step has not started.</p>
+              <p class="c3"><b>Not yet</b> this step has not started.</p>
+              <div class="bar" aria-hidden="true"><i class="run"></i></div>
+            </div>
+            <div class="fig f-others">
+              <h3>Other users</h3>
+              <p class="c1"><b>about 156</b> days is typical. Half took 138–180 days.</p>
+              <p class="c2"><b>about 21</b> days is typical. Half took 14–33 days.</p>
+              <p class="c3"><b>about 41</b> days is typical. Half took 33–53 days.</p>
+              <div class="bar" aria-hidden="true"><i class="run"></i><i class="half"></i></div>
+            </div>
+            <div class="fig f-ircc">
+              <h3>IRCC</h3>
+              <p class="c1"><b>about 3 months</b> left to a final decision, as published on April 15. The fainter marks are where its three earlier updates pointed.</p>
+              <p class="c2"><b>No figure</b> IRCC does not publish a time for this step.</p>
+              <p class="c3"><b>37</b> days, its published processing time for new PR cards.</p>
+              <div class="bar" aria-hidden="true"><i class="run"></i><i class="ghost g1"></i><i class="ghost g2"></i><i class="ghost g3"></i><i class="mark"></i></div>
+            </div>
+        </div>
+        <p class="cap">Example figures for the sample application on April 22, 2026. One mark is one day.</p>
+        <div class="columns">
+          <div><h3>IRCC's estimate for your month</h3><p>Choose your program and the date IRCC received your application, and the app finds the line that applies to you. It checks for new figures every day and keeps earlier releases, so you can see whether the estimate for your month is getting shorter or longer.</p></div>
+          <div><h3>How long it took other users</h3><p>You see the median number of days in your program, from dates that other users chose to share. A month appears only when at least 5 people have reported that step. Until then, the app says there is not enough data instead of guessing. The app is new, so expect gaps at first.</p></div>
+        </div>
+        <p class="programs"><strong>Programs:</strong> Canadian Experience Class, Federal Skilled Worker, Provincial Nominee, Quebec Skilled Worker, Atlantic Immigration Program, Caregivers, Spouse or partner, Parents or grandparents. IRCC publishes no estimate for Federal Skilled Trades, but you can still keep your timeline.</p>
       </div>
     </section>
 
-    <section class="feature flip">
+    <!-- Three invented people on one calendar, July 14, 2025 to April 22, 2026 -->
+    <section class="evening">
       <div class="wrap">
-        <div class="feature-text">
-          <h2>Your dates in one place</h2>
-          <p>Every step shows its date, how long ago it was and how many days it took after the one before. Steps you have not reached stay on the list, so you can add them when they happen.</p>
-          <p>If you enter a date that cannot be right, such as a P2 before your AOR, the app tells you.</p>
+        <h2>Same evening, three applications</h2>
+        <p>The people and their figures are invented. The cards are what the app shows in each case.</p>
+        <div class="people">
+          <p class="tonight">Wednesday, April 22, 2026</p>
+          <article>
+            <div class="who"><h3>Daniel, in Brampton</h3><p class="case">Caregivers program, received in September 2025</p><p>IRCC gives every recent month of his program the same figure. The app tells him that it counts everyone waiting, not his place in the queue.</p></div>
+            <div class="line"><img src="/img/days-person-1.svg" width="283" height="100" alt="225 days since received" loading="lazy"></div>
+            <div class="card">
+                <p class="eye">IRCC's published estimate</p>
+                <p class="t14 g2">Caregivers</p>
+                <p class="t24">About 26 months left</p>
+                <p class="t14 g2">IRCC publishes the same estimate for every application month from May 2025 to March 2026, including yours. It is a figure for everyone waiting in this program, not your place in the queue.</p>
+                <div class="pair">
+                  <p><b class="t18">225</b> <span class="t12 g">days since received</span></p>
+                  <p><span class="t14 sb">About 12,400 people waiting</span> <span class="t12 g">in this program</span></p>
+                </div>
+              </div>
+          </article>
+          <article>
+            <div class="who"><h3>Sofia, in Gatineau</h3><p class="case">Sponsored by her husband, received in July 2025</p><p>IRCC publishes separate figures for Quebec. She said she plans to live there, so the app uses those.</p></div>
+            <div class="line"><img src="/img/days-person-2.svg" width="283" height="100" alt="274 days since received" loading="lazy"></div>
+            <div class="card">
+                <p class="eye">IRCC's published estimate</p>
+                <p class="t14 g2">Spouse or partner (living inside Canada)</p>
+                <p class="t24">About 27 months left</p>
+                <p class="t12 g">IRCC figure for applicants who plan to live in Quebec</p>
+                <p class="t14 g2">IRCC's estimate of the time left to a final decision for applications received in July 2025.</p>
+                <div class="pair">
+                  <p><b class="t18">274</b> <span class="t12 g">days since received</span></p>
+                  <p><span class="t14 sb">About 21,900 people ahead of you</span> <span class="t12 g">in the same program</span></p>
+                </div>
+              </div>
+          </article>
+          <article>
+            <div class="who"><h3>Priya, in Calgary</h3><p class="case">eCOPR received 26 days ago</p><p>Now she waits for the card, the one step where IRCC also publishes a number of days. She sees its 37 and the 41 of other users next to her own 26.</p></div>
+            <div class="line"><img src="/img/days-person-3.svg" width="283" height="100" alt="205 days since submission" loading="lazy"></div>
+            <div class="card">
+                <p class="eye">Your current step</p>
+                <p class="t16">Waiting for your PR card</p>
+                <div class="pair">
+                  <p><b class="t24">26</b> <span class="t12 g">days since eCOPR</span></p>
+                  <p><b class="t24">about 41</b> <span class="t12 g">days is typical for other users</span></p>
+                </div>
+                <div class="card-official"><p class="t12 g sb">IRCC's published processing time for new PR cards</p><p class="t20">37 days</p><p class="t12 g">IRCC does not say which day it counts from, so the two numbers may not start on the same day.</p></div>
+              </div>
+          </article>
         </div>
-        <figure class="shot">
-          <img src="/img/timeline-en.webp" width="506" height="1100" loading="lazy" alt="Timeline screen listing AOR, biometrics, medical and background check milestones with dates and days elapsed, followed by the steps still to come.">
-          <figcaption>A sample application.</figcaption>
-        </figure>
       </div>
     </section>
 
-    <section class="feature">
+    <!-- Real screens of the app (see site/README.md for how they are captured) -->
+    <section class="screens">
       <div class="wrap">
-        <div class="feature-text">
-          <h2>How long it took other applicants</h2>
-          <p>See the median number of days from AOR to P2, P2 to eCOPR and eCOPR to PR card in your program, from dates that other app users chose to share.</p>
-          <p>A month appears only when at least 5 people have reported that step. Until then, the app says there is not enough data instead of guessing. The app is new, so expect gaps at first.</p>
-        </div>
-        <figure class="shot">
-          <img src="/img/community-en.webp" width="414" height="900" loading="lazy" alt="Statistics screen showing the median days from AOR to P2 by month, reported by app users.">
-          <figcaption>Sample data made up for this picture, not real reports.</figcaption>
-        </figure>
+        <h2>Three tabs. That is the whole app.</h2>
+        <p>Home, Statistics and Settings. These are the real screens with the sample application in them. All figures are examples, not current IRCC data.</p>
       </div>
+      <ul class="strip" tabindex="0" aria-label="Screens of the app">
+        <li><figure><img src="/img/home-en.webp" srcset="/img/home-en-2x.webp 804w, /img/home-en.webp 1206w" sizes="(min-width: 75rem) 17rem, 15.5rem" width="1206" height="2460" loading="lazy" alt="Home screen: 133 days since AOR, about 156 days typical for other users, and IRCC's published estimate of about 3 months left for applications received in December 2025."><figcaption>Your current step and the estimate for your month</figcaption></figure></li>
+        <li><figure><img src="/img/timeline-en.webp" srcset="/img/timeline-en-2x.webp 804w, /img/timeline-en.webp 1206w" sizes="(min-width: 75rem) 17rem, 15.5rem" width="1206" height="2460" loading="lazy" alt="Home screen, further down: the timeline with six recorded milestones, their dates and the days between them, then the steps still to come."><figcaption>Every date, and the days between them</figcaption></figure></li>
+        <li><figure><img src="/img/estimate-en.webp" srcset="/img/estimate-en-2x.webp 804w, /img/estimate-en.webp 1206w" sizes="(min-width: 75rem) 17rem, 15.5rem" width="1206" height="2460" loading="lazy" alt="Statistics screen: IRCC's published estimate of months left by application month, with December 2025 marked as yours."><figcaption>IRCC's estimate, month by month</figcaption></figure></li>
+        <li><figure><img src="/img/community-en.webp" srcset="/img/community-en-2x.webp 804w, /img/community-en.webp 1206w" sizes="(min-width: 75rem) 17rem, 15.5rem" width="1206" height="2460" loading="lazy" alt="Statistics screen, further down: median days from AOR to P2 by month, reported by app users."><figcaption>What other users reported</figcaption></figure></li>
+      </ul>
     </section>
 
     <section class="practical">
       <div class="wrap">
+        <div class="never">
+          <h2><span>No name.</span> <span>No application number.</span> <span>No UCI.</span></h2>
+          <ul>
+            <li>We never ask for any of them.</li>
+            <li>No ads, no analytics, no tracking. We do not sell your data.</li>
+            <li>Your notes are never shared. Your dates are used in statistics only if you say yes, and only in combined figures.</li>
+            <li>You can delete your account and all your data in the app at any time.</li>
+          </ul>
+          <p>Read the <a href="/privacy">privacy policy</a>.</p>
+        </div>
         <div>
-          <h2>Set it up in a few minutes</h2>
+          <h3>Set it up in four steps</h3>
           <ol>
             <li>Create an account with your email address and a password.</li>
             <li>Choose your program, where you plan to live and the date IRCC received your application.</li>
             <li>Decide whether your dates count in community statistics. Nothing is selected for you.</li>
             <li>Add the milestones you already have, then come back when something changes.</li>
           </ol>
-        </div>
-        <div>
-          <h2>What happens to your data</h2>
-          <ul>
-            <li>No ads, no analytics, no tracking. We do not sell your data.</li>
-            <li>We never ask for your name, application number or UCI.</li>
-            <li>Your notes are never shared. Your dates are used in statistics only if you say yes, and only in combined figures.</li>
-            <li>You can delete your account and all your data in the app at any time.</li>
-          </ul>
-          <p>Read the <a href="/privacy">privacy policy</a>.</p>
+          <h3>Free</h3>
+          <p>IRCC lets others reuse its figures for non-commercial purposes only. The app keeps to that: no ads, no purchases, no paid version.</p>
         </div>
       </div>
     </section>
 
-    <section class="questions">
+    <section class="questions" id="questions">
       <div class="wrap">
         <h2>Questions</h2>
-        <details>
-          <summary>Does the app know the status of my application?</summary>
-          <p>No. It only knows the dates you enter. It is not connected to your IRCC account and sends nothing about you to IRCC. For your status, use your <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-status.html">own IRCC account</a>.</p>
-        </details>
-        <details>
-          <summary>Is IRCC's estimate a guarantee?</summary>
-          <p>No. Processing times are estimates, and your application can take more or less time. Nothing in the app is legal or immigration advice.</p>
-        </details>
-        <details>
-          <summary>Can I use it if I applied through Quebec?</summary>
-          <p>Yes. Choose Quebec Skilled Worker, or choose Quebec as the place you plan to live. IRCC publishes separate estimates for Quebec for some programs, and the app uses them when they exist.</p>
-        </details>
-        <details>
-          <summary>When can I download it?</summary>
-          <p>It is not in the stores yet. This page will link to the App Store and Google Play when it is.</p>
-        </details>
-        <p class="more">More answers on the <a href="/support">support page</a>.</p>
+        <div>
+          <details>
+            <summary>Does the app know the status of my application?</summary>
+            <p>No. It only knows the dates you enter. It is not connected to your IRCC account and sends nothing about you to IRCC. For your status, use your <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-status.html">own IRCC account</a>.</p>
+          </details>
+          <details>
+            <summary>Is IRCC's estimate a guarantee?</summary>
+            <p>No. Processing times are estimates, and your application can take more or less time. Nothing in the app is legal or immigration advice.</p>
+          </details>
+          <details>
+            <summary>Can I use it if I applied through Quebec?</summary>
+            <p>Yes. Choose Quebec Skilled Worker, or choose Quebec as the place you plan to live. IRCC publishes separate estimates for Quebec for some programs, and the app uses them when they exist.</p>
+          </details>
+          <details>
+            <summary>When can I download it?</summary>
+            <p>It is not in the stores yet. This page will link to the App Store and Google Play when it is.</p>
+          </details>
+          <p class="more">More answers on the <a href="/support">support page</a>.</p>
+        </div>
       </div>
     </section>
 
@@ -180,6 +543,10 @@
 
   <footer class="site-footer">
     <div class="wrap">
+      <div class="closing">
+        <img src="/apple-touch-icon.png" alt="" width="72" height="72" loading="lazy">
+        <p><strong>Coming soon to the App Store and Google Play.</strong> For iPhone and Android, in English and French. Free, with no ads and no purchases.</p>
+      </div>
       <nav aria-label="Footer">
         <ul class="footer-links">
           <li><a href="/privacy">Privacy policy</a></li>
