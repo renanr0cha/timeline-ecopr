@@ -11,6 +11,7 @@
     "start": "node src/index.ts",
     "dev": "node --watch --env-file-if-exists=.env src/index.ts",
     "ingest": "node src/cli/ingest.ts",
+    "demo-account": "node src/cli/demo-account.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node test/run.ts"
   },

@@ -3,7 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Text, TouchableOpacity, View } from 'react-native';
 
-import { ScreenContent } from '../components/screen-content';
+import { ABOVE_TAB_BAR_EDGES, ScreenContent } from '../components/screen-content';
 import { ThemedCard } from '../components/themed-card';
 import {
   communityDataNotice,
@@ -177,7 +177,7 @@ export default function SettingsScreen() {
   const privacyPolicyUrl = localizedSiteUrl(env.privacyPolicyUrl, language);
 
   return (
-    <ScreenContent scrollable>
+    <ScreenContent scrollable edges={ABOVE_TAB_BAR_EDGES}>
       <View className="py-6">
         <Text className="mb-4 text-2xl font-bold text-text-primary" accessibilityRole="header">
           {t('settings.title')}

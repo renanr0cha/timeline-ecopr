@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-na
 import { CurrentStepCard } from '../components/current-step-card';
 import { OfficialEstimateCard } from '../components/official-estimate-card';
 import { ProgressSummary } from '../components/progress-summary';
-import { ScreenContent } from '../components/screen-content';
+import { ABOVE_TAB_BAR_EDGES, ScreenContent } from '../components/screen-content';
 import { ThemedButton } from '../components/themed-button';
 import { ThemedCard } from '../components/themed-card';
 import { colors } from '../constants/colors';
@@ -298,7 +298,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   };
 
   return (
-    <ScreenContent scrollable>
+    <ScreenContent scrollable edges={ABOVE_TAB_BAR_EDGES}>
       <View className="flex-1 py-6">
         <DevMockToggle onOpenDemo={() => navigation.navigate('MockDataDemo')} />
 

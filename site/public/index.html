@@ -4,16 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PR Timeline: track your Canadian PR application</title>
-  <meta name="description" content="PR Timeline is an independent app for Canadian permanent-residence applicants: record your milestones, see IRCC's official processing-time estimate and compare with community statistics.">
+  <meta name="description" content="PR Timeline is an independent app for Canadian permanent-residence applicants: record your milestones, see the processing-time estimate IRCC publishes and compare with community statistics.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#D10024">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PR Timeline">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:url" content="https://prcanada.northedge.app/">
+  <meta property="og:title" content="PR Timeline: track your Canadian PR application">
+  <meta property="og:description" content="PR Timeline is an independent app for Canadian permanent-residence applicants: record your milestones, see the processing-time estimate IRCC publishes and compare with community statistics.">
+  <meta property="og:image" content="https://prcanada.northedge.app/img/og-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Your PR application, step by step">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://prcanada.northedge.app/">
   <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/home.css">
   <link rel="alternate" hreflang="en" href="https://prcanada.northedge.app/">
   <link rel="alternate" hreflang="fr" href="https://prcanada.northedge.app/fr">
   <link rel="alternate" hreflang="x-default" href="https://prcanada.northedge.app/">
 </head>
-<body>
+<body class="home">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap">
@@ -21,7 +35,6 @@
       <nav class="site-nav" aria-label="Main">
         <ul>
           <li><a href="/privacy">Privacy</a></li>
-          <li><a href="/delete-account">Delete account</a></li>
           <li><a href="/support">Support</a></li>
           <li class="lang-switch"><a href="/fr" lang="fr" hreflang="fr">Français</a></li>
         </ul>
@@ -29,47 +42,152 @@
     </div>
   </header>
 
-  <main id="main" class="wrap">
-    <h1>Track your Canadian PR application</h1>
-    <p class="lead">PR Timeline is a mobile app for people applying for Canadian permanent residence. Record the milestones of your own application, see IRCC's official processing-time estimate for applications like yours, and compare how long each step takes for other app users.</p>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Your PR application, step by step</h1>
+          <p class="lead">Record each milestone of your Canadian permanent residence application, see IRCC's published estimate of the time left for people who applied when you did, and compare your wait with other applicants who use the app.</p>
+          <div class="status">
+            <img src="/apple-touch-icon.png" alt="" width="56" height="56">
+            <p><strong>Coming soon to the App Store and Google Play.</strong> For iPhone and Android, in English and French.</p>
+          </div>
+          <p class="independent"><strong>Independent app.</strong> Not affiliated with, endorsed by, or connected to Immigration, Refugees and Citizenship Canada (IRCC) or the Government of Canada.</p>
+        </div>
+        <figure class="shot">
+          <img src="/img/home-en.webp" width="506" height="1100" fetchpriority="high" alt="PR Timeline home screen: 133 days since AOR, IRCC's published estimate of about 4 months left for applications received in August 2026, and about 31,200 people ahead.">
+          <figcaption>A sample application. The IRCC figures are the ones published on December 7, 2026. Figures from “other users” are made up for this picture.</figcaption>
+        </figure>
+      </div>
+    </section>
 
-    <div class="note">
-      <p><strong>Independent tool.</strong> PR Timeline is not affiliated with, endorsed by, or connected to Immigration, Refugees and Citizenship Canada (IRCC) or the Government of Canada. Processing times are estimates, not guarantees, and nothing in the app is legal or immigration advice. Always rely on your official IRCC account for the status of your application.</p>
-    </div>
+    <section class="journey">
+      <div class="wrap">
+        <h2>From submission to PR card</h2>
+        <p>Add a date when something happens, and a note if you want one. The app counts the days between steps and shows what usually comes next.</p>
+        <ol class="line">
+          <li class="s-sub"><strong>Submission</strong> <span>You send your application.</span></li>
+          <li class="s-aor"><strong>AOR</strong> <span>IRCC acknowledges receipt.</span></li>
+          <li class="s-bio"><strong>Biometrics</strong> <span>Requested, then completed.</span></li>
+          <li class="s-med"><strong>Medical exam</strong> <span>Requested, then passed.</span></li>
+          <li class="s-bgc"><strong>Background check</strong> <span>Started, then completed.</span></li>
+          <li class="s-p1"><strong>P1</strong> <span>First portal email: confirm you are in Canada.</span></li>
+          <li class="s-p2"><strong>P2</strong> <span>Second portal email: upload your photo and address.</span></li>
+          <li class="s-cop"><strong>eCOPR</strong> <span>Your electronic Confirmation of PR.</span></li>
+          <li class="s-crd"><strong>PR card</strong> <span>The card arrives.</span></li>
+        </ol>
+      </div>
+    </section>
 
-    <h2>What the app does</h2>
-    <ul>
-      <li><strong>Your timeline.</strong> Record each milestone (submission, AOR, biometrics, medicals, background check, P1, P2, eCOPR, PR card) with a date and optional notes.</li>
-      <li><strong>Official estimate.</strong> Choose your program and the date IRCC received your application. The app shows IRCC's published estimate of the time left and the number of people ahead for that month.</li>
-      <li><strong>Community statistics.</strong> See the typical number of days between steps, calculated from dates that other app users chose to share. Only combined figures are shown, and only when at least 5 people have reported.</li>
-      <li><strong>Your account, your choice.</strong> Sign in with email. You can stop sharing your dates, or delete your account and all your data, from inside the app at any time.</li>
-    </ul>
-    <p>No ads, no analytics, no tracking. We do not sell your data.</p>
+    <section class="feature">
+      <div class="wrap">
+        <div class="feature-text">
+          <h2>IRCC's estimate for your month</h2>
+          <p>IRCC publishes how many months are left and how many people are ahead, by program and by the month an application was received. Choose your program and your date, and the app finds the line that applies to you.</p>
+          <p>It checks for new figures every day and keeps earlier releases, so you can see whether the estimate for your month is getting shorter or longer. IRCC's processing time for a first PR card is there too.</p>
+          <p class="programs"><strong>Programs:</strong> Canadian Experience Class, Federal Skilled Worker, Provincial Nominee, Quebec Skilled Worker, Atlantic Immigration Program, Caregivers, Spouse or partner, Parents or grandparents. IRCC publishes no estimate for Federal Skilled Trades, but you can still keep your timeline.</p>
+        </div>
+        <figure class="shot">
+          <img src="/img/estimate-en.webp" width="414" height="900" loading="lazy" alt="Statistics screen with IRCC's estimate of months left by application month for Federal Skilled Worker, with August 2026 marked as yours.">
+          <figcaption>IRCC figures published on December 7, 2026, for a sample application.</figcaption>
+        </figure>
+      </div>
+    </section>
 
-    <h2>More information</h2>
-    <ul class="cards">
-      <li>
-        <a href="/privacy">Privacy policy</a>
-        <p>What we collect, why, where it is stored and for how long.</p>
-      </li>
-      <li>
-        <a href="/delete-account">Delete your account</a>
-        <p>How to delete your account and data, with or without the app.</p>
-      </li>
-      <li>
-        <a href="/support">Support and FAQ</a>
-        <p>How to contact us, and answers to common questions.</p>
-      </li>
-      <li>
-        <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-processing-times.html">IRCC: Check processing times</a>
-        <p>The official source of the estimates shown in the app. Source: Immigration, Refugees and Citizenship Canada (IRCC), canada.ca. The app shows copies of IRCC's published figures (earlier releases from Internet Archive copies of IRCC's files), reproduced for non-commercial use without affiliation with, or endorsement by, IRCC or the Government of Canada.</p>
-      </li>
-    </ul>
+    <section class="feature flip">
+      <div class="wrap">
+        <div class="feature-text">
+          <h2>Your dates in one place</h2>
+          <p>Every step shows its date, how long ago it was and how many days it took after the one before. Steps you have not reached stay on the list, so you can add them when they happen.</p>
+          <p>If you enter a date that cannot be right, such as a P2 before your AOR, the app tells you.</p>
+        </div>
+        <figure class="shot">
+          <img src="/img/timeline-en.webp" width="506" height="1100" loading="lazy" alt="Timeline screen listing AOR, biometrics, medical and background check milestones with dates and days elapsed, followed by the steps still to come.">
+          <figcaption>A sample application.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature">
+      <div class="wrap">
+        <div class="feature-text">
+          <h2>How long it took other applicants</h2>
+          <p>See the median number of days from AOR to P2, P2 to eCOPR and eCOPR to PR card in your program, from dates that other app users chose to share.</p>
+          <p>A month appears only when at least 5 people have reported that step. Until then, the app says there is not enough data instead of guessing. The app is new, so expect gaps at first.</p>
+        </div>
+        <figure class="shot">
+          <img src="/img/community-en.webp" width="414" height="900" loading="lazy" alt="Statistics screen showing the median days from AOR to P2 by month, reported by app users.">
+          <figcaption>Sample data made up for this picture, not real reports.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="practical">
+      <div class="wrap">
+        <div>
+          <h2>Set it up in a few minutes</h2>
+          <ol>
+            <li>Create an account with your email address and a password.</li>
+            <li>Choose your program, where you plan to live and the date IRCC received your application.</li>
+            <li>Decide whether your dates count in community statistics. Nothing is selected for you.</li>
+            <li>Add the milestones you already have, then come back when something changes.</li>
+          </ol>
+        </div>
+        <div>
+          <h2>What happens to your data</h2>
+          <ul>
+            <li>No ads, no analytics, no tracking. We do not sell your data.</li>
+            <li>We never ask for your name, application number or UCI.</li>
+            <li>Your notes are never shared. Your dates are used in statistics only if you say yes, and only in combined figures.</li>
+            <li>You can delete your account and all your data in the app at any time.</li>
+          </ul>
+          <p>Read the <a href="/privacy">privacy policy</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="questions">
+      <div class="wrap">
+        <h2>Questions</h2>
+        <details>
+          <summary>Does the app know the status of my application?</summary>
+          <p>No. It only knows the dates you enter. It is not connected to your IRCC account and sends nothing about you to IRCC. For your status, use your <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-status.html">own IRCC account</a>.</p>
+        </details>
+        <details>
+          <summary>Is IRCC's estimate a guarantee?</summary>
+          <p>No. Processing times are estimates, and your application can take more or less time. Nothing in the app is legal or immigration advice.</p>
+        </details>
+        <details>
+          <summary>Can I use it if I applied through Quebec?</summary>
+          <p>Yes. Choose Quebec Skilled Worker, or choose Quebec as the place you plan to live. IRCC publishes separate estimates for Quebec for some programs, and the app uses them when they exist.</p>
+        </details>
+        <details>
+          <summary>When can I download it?</summary>
+          <p>It is not in the stores yet. This page will link to the App Store and Google Play when it is.</p>
+        </details>
+        <p class="more">More answers on the <a href="/support">support page</a>.</p>
+      </div>
+    </section>
+
+    <section class="sources">
+      <div class="wrap">
+        <div class="note">
+          <p><strong>Where IRCC's figures come from.</strong> Source: Immigration, Refugees and Citizenship Canada (IRCC), <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-processing-times.html">Check processing times</a>, canada.ca. The figures in the app are a copy of the version available at https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-processing-times.html (earlier releases come from Internet Archive copies of the same IRCC files), reproduced for non-commercial use without affiliation with, or endorsement by, IRCC or the Government of Canada. Always rely on your own IRCC account for the status of your application.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>PR Timeline is not affiliated with IRCC or the Government of Canada.</p>
+      <nav aria-label="Footer">
+        <ul class="footer-links">
+          <li><a href="/privacy">Privacy policy</a></li>
+          <li><a href="/delete-account">Delete your account</a></li>
+          <li><a href="/support">Support and FAQ</a></li>
+        </ul>
+      </nav>
+      <p>PR Timeline is an independent app. It is not affiliated with or endorsed by IRCC or the Government of Canada. Processing times: <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-processing-times.html">IRCC, Check processing times</a>.</p>
       <p>Published by Renan Rocha, operating as Northedge. Contact: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
     </div>
   </footer>

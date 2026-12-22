@@ -95,7 +95,7 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'common.checkConnection': 'Vérifiez votre connexion et réessayez.',
   'common.setUpApplication': 'Configurer ma demande',
   'common.officialDataUnavailable':
-    'Les délais de traitement officiels ne sont pas disponibles pour le moment. Veuillez réessayer plus tard.',
+    'Les délais de traitement d’IRCC ne sont pas disponibles pour le moment. Veuillez réessayer plus tard.',
   'common.mayBeOutOfDatePlural':
     'Ces chiffres ne sont peut-être plus à jour. La page d’IRCC présente les plus récents.',
   'common.mayBeOutOfDateSingle':
@@ -230,11 +230,11 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   // Home: official estimate card
   'estimateCard.setup.title': 'Combien de temps allez-vous attendre ?',
   'estimateCard.setup.body':
-    'Indiquez votre programme et la date à laquelle IRCC a reçu votre demande pour voir l’estimation officielle du délai de traitement pour les demandes comme la vôtre.',
+    'Indiquez votre programme et la date à laquelle IRCC a reçu votre demande pour voir l’estimation du délai de traitement qu’IRCC publie pour les demandes comme la vôtre.',
   'estimateCard.yourApplication': 'Votre demande',
   'estimateCard.editA11y': 'Modifier les détails de la demande',
   'estimateCard.finalised': 'Demande finalisée',
-  'estimateCard.officialEstimate': 'Estimation officielle d’IRCC',
+  'estimateCard.officialEstimate': 'Estimation publiée par IRCC',
   'estimateCard.daysSinceReceived': {
     one: 'jour depuis la réception',
     other: 'jours depuis la réception',
@@ -445,7 +445,7 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   // Application profile
   'profile.title': 'Votre demande',
   'profile.subtitle':
-    'Sert à afficher l’estimation officielle d’IRCC pour les demandes comme la vôtre.',
+    'Sert à afficher l’estimation qu’IRCC publie pour les demandes comme la vôtre.',
   'profile.loadFailed': 'Impossible de charger votre demande',
   'profile.saveFailed':
     'Un problème est survenu lors de l’enregistrement de votre demande. Veuillez réessayer.',
@@ -525,9 +525,9 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'legal.nonAffiliation':
     'Cette application n’est pas affiliée à Immigration, Réfugiés et Citoyenneté Canada (IRCC) ni au gouvernement du Canada, n’est pas approuvée par eux et n’a aucun lien avec eux.',
   'legal.attribution':
-    'Délais de traitement officiels : source Immigration, Réfugiés et Citoyenneté Canada (IRCC), canada.ca. Les publications antérieures proviennent de copies des fichiers d’IRCC conservées par l’Internet Archive. Reproduit à des fins non commerciales, sans affiliation avec IRCC ou le gouvernement du Canada ni approbation de leur part.',
+    'Délais de traitement : « Vérifier les délais de traitement », par Immigration, Réfugiés et Citoyenneté Canada (IRCC). Les chiffres sont une reproduction de la version disponible au {url}. Les publications antérieures proviennent de copies des mêmes fichiers d’IRCC conservées par l’Internet Archive. Reproduit à des fins non commerciales, sans affiliation avec IRCC ou le gouvernement du Canada ni approbation de leur part.',
   'legal.estimatesNotice':
-    'Les délais de traitement sont des estimations, pas des garanties, et ne constituent pas des conseils juridiques ou en immigration. Fiez-vous toujours à votre compte officiel d’IRCC pour connaître l’état de votre demande.',
+    'Les délais de traitement sont des estimations, pas des garanties, et ne constituent pas des conseils juridiques ou en immigration. Fiez-vous toujours à votre propre compte d’IRCC pour connaître l’état de votre demande.',
   'legal.communityNotice':
     'Les statistiques de la communauté sont calculées à partir des dates saisies par d’autres utilisateurs de cette application. Elles sont déclarées par les utilisateurs eux-mêmes et peuvent ne pas correspondre à votre situation.',
   'legal.source.processingTimes': 'IRCC : Vérifier les délais de traitement',
@@ -780,7 +780,7 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'stats.loadFailed': 'Impossible de charger les statistiques',
   'stats.setup.title': 'Voir l’estimation pour votre demande',
   'stats.setup.body':
-    'Choisissez votre programme et la date à laquelle IRCC a reçu votre demande pour voir les estimations officielles des délais de traitement.',
+    'Choisissez votre programme et la date à laquelle IRCC a reçu votre demande pour voir les estimations des délais de traitement qu’IRCC publie.',
   'stats.applyingToday': 'Demande présentée aujourd’hui : {value}',
   'stats.inQueue': 'Au total : {value}',
   'stats.byMonth.title': 'Temps restant selon le mois de la demande',
@@ -812,7 +812,7 @@ export const fr: Dictionary = withFrenchSpacing<Dictionary>({
   'stats.asOf': '{line}. Ce sont des estimations, pas des garanties.',
   'stats.source': 'Source : gouvernement du Canada, délais de traitement d’IRCC',
   'stats.changeProfile': 'Changer de programme ou de date',
-  'stats.prCard.eyebrow': 'Délai de traitement officiel d’IRCC',
+  'stats.prCard.eyebrow': 'Délai de traitement publié par IRCC',
   'stats.prCard.title': 'Carte RP d’un nouveau résident permanent',
   'stats.prCard.note':
     'Délai publié par IRCC pour délivrer une première carte RP à un nouveau résident permanent. Il ne s’applique pas au renouvellement ni au remplacement d’une carte.',

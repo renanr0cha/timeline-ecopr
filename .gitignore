@@ -89,3 +89,11 @@ yarn-error.*
 # @end expo-cli
 debug.keystore
 my-app-key.keystore
+
+# Store and Sentry credentials: never commit (this repository is public)
+*.keystore
+sentry.properties
+.env.sentry-build-plugin
+*service-account*.json
+google-services.json
+GoogleService-Info.plist
