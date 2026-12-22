@@ -2,7 +2,7 @@
 
 Static pages for https://prcanada.northedge.app, served by nginx. No build step: edit the HTML in `public/` and the stylesheet `public/styles.css`. The home page (`/` and `/fr`) also loads `public/home.css`.
 
-Images are in `public/img/`, one per language (`-en`, `-fr`). The screenshots are the real app showing a sample application: the IRCC figures are the ones published on 7 December 2026, the community figures are made up. Keep the captions that say so, and update their date if you replace the screenshots. `og-en.png` and `og-fr.png` are the link previews. When the app is in the stores, replace the "Coming soon" text (hero and last question, in both languages) with the store links.
+Images are in `public/img/`, one per language (`-en`, `-fr`). The screenshots are the real app showing a sample application: the IRCC figures are the ones published on 7 December 2026, the community figures are made up. Keep the captions that say so, and update their date if you replace the screenshots. `og-en.png` and `og-fr.png` are the link previews. The app icon in them, `favicon.png` and `apple-touch-icon.png` are written by `assets/source/build.sh`. When the app is in the stores, replace the "Coming soon" text (hero and last question, in both languages) with the store links.
 
 Every page exists in English and in French (Canadian French, in `public/fr/`):
 

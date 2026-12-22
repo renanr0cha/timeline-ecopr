@@ -17,12 +17,15 @@ clearance). A unit test fails if a known ad, purchase or analytics package is ad
       not own `timeline.com`. If you prefer an ID under your own domain (for example
       `app.northedge.prtimeline`), change `ios.bundleIdentifier` and `android.package` in `app.json`
       now, before any store upload.
-- [ ] **Icon.** A white maple leaf on red is close to the Canadian flag. The flag symbol may not be
-      reproduced without written authorization (same IRCC terms), and both stores reject apps that
-      look governmental. Recommendation: switch to a mark without the leaf before submission; some
-      are ready in `assets/source/alternates/` (`candidate-1-dots.svg`, `candidate-3-progress-arc.svg`,
-      `concept-b-vertical-timeline.svg`). If you keep the leaf, expect a possible rejection and have
-      the alternate ready.
+- [ ] **Icon.** The icon is now a rising timeline ending in a check mark, white on red, with no leaf.
+      The previous one, a white maple leaf on red, was close to the Canadian flag: the flag symbol may
+      not be reproduced without written authorization (same IRCC terms), and both stores reject apps
+      that look governmental. Confirm you are happy with the new icon before the first upload.
+      - Other leaf-free option: `assets/source/alternates/concept-b-vertical-timeline.svg` (a static
+        draft). Every `candidate-*` and `previous-*` file in that folder contains the leaf.
+      - To go back to the leaf: set `MARK = "leaf"` in `assets/source/generate.py`, run
+        `sh assets/source/build.sh` and commit the result. This restores the app icon, splash, favicon,
+        website icons and link previews. Expect a possible rejection.
 
 ## 2. Accounts
 

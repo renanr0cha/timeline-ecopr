@@ -59,7 +59,8 @@ https://www.canada.ca/en/immigration-refugees-citizenship/services/application/c
 
 ## Review risks
 
-1. **The icon** (maple leaf on red) can look governmental. See the checklist, step 1.
+1. **The icon** no longer has a maple leaf. If you go back to the leaf version, it can look
+   governmental. See the checklist, step 1.
 2. **Sign-in required.** Apple's guideline 5.1.1(v) asks apps to work without an account when they
    have no significant account features. The timeline is one, but a reviewer may ask why the public
    IRCC estimates also need sign-in. Reply with the notes above; if it is refused, letting signed-out
