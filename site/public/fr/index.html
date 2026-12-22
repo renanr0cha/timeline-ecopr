@@ -4,16 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PR Timeline&nbsp;: suivez votre demande de résidence permanente au Canada</title>
-  <meta name="description" content="PR Timeline est une application indépendante pour les personnes qui demandent la résidence permanente au Canada&nbsp;: consignez les étapes de votre demande, consultez l'estimation officielle du délai de traitement d'IRCC et comparez-la aux statistiques de la communauté.">
+  <meta name="description" content="PR Timeline est une application indépendante pour les personnes qui demandent la résidence permanente au Canada&nbsp;: consignez les étapes de votre demande, consultez l’estimation officielle du délai de traitement d’IRCC et comparez votre attente aux statistiques de la communauté.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#D10024">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PR Timeline">
+  <meta property="og:locale" content="fr_CA">
+  <meta property="og:url" content="https://prcanada.northedge.app/fr">
+  <meta property="og:title" content="PR Timeline&nbsp;: suivez votre demande de résidence permanente au Canada">
+  <meta property="og:description" content="PR Timeline est une application indépendante pour les personnes qui demandent la résidence permanente au Canada&nbsp;: consignez les étapes de votre demande, consultez l’estimation officielle du délai de traitement d’IRCC et comparez votre attente aux statistiques de la communauté.">
+  <meta property="og:image" content="https://prcanada.northedge.app/img/og-fr.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Votre demande de RP, étape par étape">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://prcanada.northedge.app/fr">
   <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/home.css">
   <link rel="alternate" hreflang="en" href="https://prcanada.northedge.app/">
   <link rel="alternate" hreflang="fr" href="https://prcanada.northedge.app/fr">
   <link rel="alternate" hreflang="x-default" href="https://prcanada.northedge.app/">
 </head>
-<body>
+<body class="home">
   <a class="skip" href="#main">Passer au contenu</a>
   <header class="site-header">
     <div class="wrap">
@@ -21,7 +35,6 @@
       <nav class="site-nav" aria-label="Navigation principale">
         <ul>
           <li><a href="/fr/privacy">Confidentialité</a></li>
-          <li><a href="/fr/delete-account">Supprimer le compte</a></li>
           <li><a href="/fr/support">Aide et soutien</a></li>
           <li class="lang-switch"><a href="/" lang="en" hreflang="en">English</a></li>
         </ul>
@@ -29,46 +42,151 @@
     </div>
   </header>
 
-  <main id="main" class="wrap">
-    <h1>Suivez votre demande de résidence permanente au Canada</h1>
-    <p class="lead">PR Timeline est une application mobile pour les personnes qui demandent la résidence permanente au Canada. Consignez les étapes de votre propre demande, consultez l’estimation officielle du délai de traitement publiée par IRCC pour les demandes comme la vôtre et comparez la durée de chaque étape chez les autres utilisateurs de l’application.</p>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Votre demande de RP, étape par étape</h1>
+          <p class="lead">Consignez chaque étape de votre demande de résidence permanente au Canada, consultez l’estimation publiée par IRCC du temps restant pour les personnes qui ont présenté leur demande en même temps que vous, et comparez votre attente à celle d’autres utilisateurs de l’application.</p>
+          <div class="status">
+            <img src="/apple-touch-icon.png" alt="" width="56" height="56">
+            <p><strong>Bientôt dans l’App Store et sur Google Play.</strong> Pour iPhone et Android, en français et en anglais.</p>
+          </div>
+          <p class="independent"><strong>Application indépendante.</strong> Elle n’est ni affiliée à Immigration, Réfugiés et Citoyenneté Canada (IRCC) ou au gouvernement du Canada, ni approuvée par eux, ni liée à eux.</p>
+        </div>
+        <figure class="shot">
+          <img src="/img/home-fr.webp" width="414" height="900" fetchpriority="high" alt="Écran d’accueil de PR Timeline&nbsp;: 133 jours depuis l’AR, estimation officielle d’IRCC d’environ 4 mois restants pour les demandes reçues en août 2026 et environ 31&nbsp;200 personnes devant.">
+          <figcaption>Exemple de demande. Les chiffres d’IRCC sont ceux publiés le 7 décembre 2026. Les chiffres des «&nbsp;autres utilisateurs&nbsp;» sont inventés pour cette image.</figcaption>
+        </figure>
+      </div>
+    </section>
 
-    <div class="note">
-      <p><strong>Outil indépendant.</strong> PR Timeline n’est ni affiliée à Immigration, Réfugiés et Citoyenneté Canada (IRCC) ou au gouvernement du Canada, ni approuvée par eux, ni liée à eux. Les délais de traitement sont des estimations, et non des garanties, et rien dans l’application ne constitue un avis juridique ou en matière d’immigration. Fiez-vous toujours à votre compte officiel d’IRCC pour connaître l’état de votre demande.</p>
-    </div>
+    <section class="journey">
+      <div class="wrap">
+        <h2>De la présentation de la demande à la carte RP</h2>
+        <p>Ajoutez une date quand quelque chose se passe, et une note si vous le voulez. L’application compte les jours entre les étapes et indique ce qui vient habituellement ensuite.</p>
+        <ol class="line">
+          <li class="s-sub"><strong>Présentation</strong> <span>Vous envoyez votre demande.</span></li>
+          <li class="s-aor"><strong>AR</strong> <span>IRCC accuse réception de la demande.</span></li>
+          <li class="s-bio"><strong>Biométrie</strong> <span>Demandée, puis fournie.</span></li>
+          <li class="s-med"><strong>Examen médical</strong> <span>Demandé, puis réussi.</span></li>
+          <li class="s-bgc"><strong>Antécédents</strong> <span>Vérification commencée, puis terminée.</span></li>
+          <li class="s-p1"><strong>P1</strong> <span>Premier courriel du portail&nbsp;: confirmez que vous êtes au Canada.</span></li>
+          <li class="s-p2"><strong>P2</strong> <span>Deuxième courriel du portail&nbsp;: envoyez votre photo et votre adresse.</span></li>
+          <li class="s-cop"><strong>CRP électronique</strong> <span>Votre confirmation de résidence permanente.</span></li>
+          <li class="s-crd"><strong>Carte RP</strong> <span>La carte arrive.</span></li>
+        </ol>
+      </div>
+    </section>
 
-    <h2>Ce que fait l’application</h2>
-    <ul>
-      <li><strong>Votre chronologie.</strong> Consignez chaque étape (présentation de la demande, accusé de réception [AR], données biométriques, examen médical, vérification des antécédents, P1, P2, CRP électronique, carte RP) avec une date et des notes facultatives.</li>
-      <li><strong>Estimation officielle.</strong> Choisissez votre programme et la date à laquelle IRCC a reçu votre demande. L’application affiche l’estimation publiée par IRCC du temps restant et le nombre de personnes qui vous précèdent pour ce mois.</li>
-      <li><strong>Statistiques de la communauté.</strong> Voyez le nombre de jours habituel entre les étapes, calculé à partir des dates que d’autres utilisateurs de l’application ont choisi de partager. Seuls des chiffres combinés sont affichés, et seulement lorsqu’au moins 5 personnes ont fourni leurs dates.</li>
-      <li><strong>Votre compte, votre choix.</strong> Connectez-vous avec votre adresse courriel. Vous pouvez cesser de partager vos dates, ou supprimer votre compte et toutes vos données, à partir de l’application, en tout temps.</li>
-    </ul>
-    <p>Aucune publicité, aucun outil d’analyse, aucun pistage. Nous ne vendons pas vos données.</p>
+    <section class="feature">
+      <div class="wrap">
+        <div class="feature-text">
+          <h2>L’estimation d’IRCC pour votre mois</h2>
+          <p>IRCC publie le nombre de mois restants et le nombre de personnes devant, selon le programme et le mois où la demande a été reçue. Choisissez votre programme et votre date, et l’application trouve la ligne qui vous concerne.</p>
+          <p>Elle vérifie chaque jour s’il y a de nouveaux chiffres et conserve les versions antérieures&nbsp;: vous voyez si l’estimation pour votre mois raccourcit ou s’allonge. Le délai de traitement d’IRCC pour une première carte RP y est aussi.</p>
+          <p class="programs"><strong>Programmes&nbsp;:</strong> Catégorie de l’expérience canadienne, Travailleurs qualifiés (fédéral), Candidat d’une province, Travailleurs qualifiés sélectionnés par le Québec, Programme d’immigration au Canada atlantique, Aides familiaux, Époux ou conjoint, Parents ou grands-parents. IRCC ne publie pas d’estimation pour les Travailleurs de métiers spécialisés (fédéral), mais vous pouvez quand même tenir votre chronologie.</p>
+        </div>
+        <figure class="shot">
+          <img src="/img/estimate-fr.webp" width="414" height="900" loading="lazy" alt="Écran Statistiques avec l’estimation d’IRCC du nombre de mois restants selon le mois de la demande, pour les Travailleurs qualifiés (fédéral)&nbsp;; août 2026 est indiqué comme votre mois.">
+          <figcaption>Chiffres d’IRCC publiés le 7 décembre 2026, pour un exemple de demande.</figcaption>
+        </figure>
+      </div>
+    </section>
 
-    <h2>Pour en savoir plus</h2>
-    <ul class="cards">
-      <li>
-        <a href="/fr/privacy">Politique de confidentialité</a>
-        <p>Ce que nous recueillons, pourquoi, où vos données sont stockées et pendant combien de temps.</p>
-      </li>
-      <li>
-        <a href="/fr/delete-account">Supprimer votre compte</a>
-        <p>Comment supprimer votre compte et vos données, avec ou sans l’application.</p>
-      </li>
-      <li>
-        <a href="/fr/support">Aide et soutien, FAQ</a>
-        <p>Comment nous joindre, et réponses aux questions fréquentes.</p>
-      </li>
-      <li>
-        <a href="https://www.canada.ca/fr/immigration-refugies-citoyennete/services/demande/verifier-delais-traitement.html">IRCC&nbsp;: Vérifier les délais de traitement</a>
-        <p>La source officielle des estimations affichées dans l’application. Source&nbsp;: Immigration, Réfugiés et Citoyenneté Canada (IRCC), canada.ca. L’application affiche des copies des chiffres publiés par IRCC (les versions antérieures proviennent de copies des fichiers d’IRCC conservées par Internet Archive), reproduites à des fins non commerciales, sans affiliation avec IRCC ou le gouvernement du Canada et sans leur approbation.</p>
-      </li>
-    </ul>
+    <section class="feature flip">
+      <div class="wrap">
+        <div class="feature-text">
+          <h2>Vos dates au même endroit</h2>
+          <p>Chaque étape affiche sa date, le temps écoulé et le nombre de jours depuis l’étape précédente. Les étapes à venir restent dans la liste, pour que vous puissiez les ajouter le moment venu.</p>
+          <p>Si vous entrez une date impossible, par exemple un P2 avant votre AR, l’application vous le signale.</p>
+        </div>
+        <figure class="shot">
+          <img src="/img/timeline-fr.webp" width="414" height="900" loading="lazy" alt="Écran de la chronologie avec les étapes AR, biométrie, examen médical et vérification des antécédents, leurs dates et le nombre de jours écoulés.">
+          <figcaption>Exemple de demande.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature">
+      <div class="wrap">
+        <div class="feature-text">
+          <h2>Le temps que cela a pris aux autres</h2>
+          <p>Voyez le nombre médian de jours de l’AR au P2, du P2 à la CRP électronique et de la CRP électronique à la carte RP dans votre programme, d’après les dates que d’autres utilisateurs ont choisi de partager.</p>
+          <p>Un mois n’apparaît que lorsqu’au moins 5 personnes ont déclaré cette étape. D’ici là, l’application indique qu’il n’y a pas assez de données au lieu de deviner. L’application est nouvelle&nbsp;: attendez-vous à des trous au début.</p>
+        </div>
+        <figure class="shot">
+          <img src="/img/community-fr.webp" width="414" height="900" loading="lazy" alt="Écran Statistiques montrant la durée médiane de l’étape AR à P2, déclarée par les utilisateurs de l’application.">
+          <figcaption>Données inventées pour cette image, et non de vraies déclarations.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="practical">
+      <div class="wrap">
+        <div>
+          <h2>Prête en quelques minutes</h2>
+          <ol>
+            <li>Créez un compte avec votre adresse courriel et un mot de passe.</li>
+            <li>Choisissez votre programme, l’endroit où vous prévoyez vivre et la date à laquelle IRCC a reçu votre demande.</li>
+            <li>Décidez si vos dates comptent dans les statistiques de la communauté. Rien n’est choisi à votre place.</li>
+            <li>Ajoutez les étapes déjà franchies, puis revenez quand quelque chose change.</li>
+          </ol>
+        </div>
+        <div>
+          <h2>Ce que deviennent vos données</h2>
+          <ul>
+            <li>Aucune publicité, aucun outil d’analyse, aucun pistage. Nous ne vendons pas vos données.</li>
+            <li>Nous ne demandons jamais votre nom, votre numéro de demande ni votre IUC.</li>
+            <li>Vos notes ne sont jamais partagées. Vos dates ne servent aux statistiques que si vous dites oui, et seulement dans des chiffres combinés.</li>
+            <li>Vous pouvez supprimer votre compte et toutes vos données dans l’application, en tout temps.</li>
+          </ul>
+          <p>Lisez la <a href="/fr/privacy">politique de confidentialité</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="questions">
+      <div class="wrap">
+        <h2>Questions</h2>
+        <details>
+          <summary>L’application connaît-elle l’état de ma demande&nbsp;?</summary>
+          <p>Non. Elle ne connaît que les dates que vous entrez. Elle n’est pas reliée à votre compte d’IRCC et n’envoie rien à votre sujet à IRCC. Pour connaître l’état de votre demande, utilisez votre <a href="https://www.canada.ca/fr/immigration-refugies-citoyennete/services/demande/verifier-etat.html">compte officiel d’IRCC</a>.</p>
+        </details>
+        <details>
+          <summary>L’estimation d’IRCC est-elle une garantie&nbsp;?</summary>
+          <p>Non. Les délais de traitement sont des estimations, et le traitement de votre demande peut prendre plus ou moins de temps. Rien dans l’application ne constitue un avis juridique ou en matière d’immigration.</p>
+        </details>
+        <details>
+          <summary>Puis-je l’utiliser si je passe par le Québec&nbsp;?</summary>
+          <p>Oui. Choisissez Travailleurs qualifiés sélectionnés par le Québec, ou indiquez le Québec comme endroit où vous prévoyez vivre. IRCC publie des estimations distinctes pour le Québec pour certains programmes, et l’application les utilise lorsqu’elles existent.</p>
+        </details>
+        <details>
+          <summary>Quand pourrai-je la télécharger&nbsp;?</summary>
+          <p>Elle n’est pas encore offerte dans les boutiques. Cette page contiendra les liens vers l’App Store et Google Play dès qu’elle le sera.</p>
+        </details>
+        <p class="more">D’autres réponses se trouvent à la page <a href="/fr/support">Aide et soutien</a>.</p>
+      </div>
+    </section>
+
+    <section class="sources">
+      <div class="wrap">
+        <div class="note">
+          <p><strong>D’où viennent les chiffres officiels.</strong> Source&nbsp;: Immigration, Réfugiés et Citoyenneté Canada (IRCC), <a href="https://www.canada.ca/fr/immigration-refugies-citoyennete/services/demande/verifier-delais-traitement.html">Vérifier les délais de traitement</a>, canada.ca. L’application affiche des copies des chiffres publiés par IRCC (les versions antérieures proviennent de copies des fichiers d’IRCC conservées par Internet Archive), reproduites à des fins non commerciales, sans affiliation avec IRCC ou le gouvernement du Canada et sans leur approbation. Fiez-vous toujours à votre compte officiel d’IRCC pour connaître l’état de votre demande.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="wrap">
+      <nav aria-label="Pied de page">
+        <ul class="footer-links">
+          <li><a href="/fr/privacy">Politique de confidentialité</a></li>
+          <li><a href="/fr/delete-account">Supprimer votre compte</a></li>
+          <li><a href="/fr/support">Aide et soutien, FAQ</a></li>
+        </ul>
+      </nav>
       <p>PR Timeline n’est pas affiliée à IRCC ni au gouvernement du Canada.</p>
       <p>Publié par Renan Rocha, faisant affaire sous le nom de Northedge. Pour nous joindre&nbsp;: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
     </div>
