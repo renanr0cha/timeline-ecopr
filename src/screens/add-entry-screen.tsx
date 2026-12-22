@@ -558,8 +558,8 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
           />
         </ThemedCard>
 
-        {/* Action Buttons */}
-        <View className="w-full flex-row items-center justify-end gap-4 space-x-3">
+        {/* Action buttons. They wrap: three French labels do not fit a small phone */}
+        <View className="w-full flex-row flex-wrap items-center justify-end gap-4">
           {isEditing && entryId && (
             <TouchableOpacity
               onPress={handleDelete}
@@ -572,12 +572,14 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
               <Text className="ml-1 text-sm font-medium text-[#B91C1C]">{t('common.delete')}</Text>
             </TouchableOpacity>
           )}
-          <ThemedButton variant="secondary" onPress={() => navigation.goBack()}>
-            {t('common.cancel')}
-          </ThemedButton>
-          <ThemedButton variant="primary" onPress={handleSubmit} loading={submitting}>
-            {t(isEditing ? 'entry.save' : 'entry.add')}
-          </ThemedButton>
+          <View className="flex-row items-center gap-4">
+            <ThemedButton variant="secondary" onPress={() => navigation.goBack()}>
+              {t('common.cancel')}
+            </ThemedButton>
+            <ThemedButton variant="primary" onPress={handleSubmit} loading={submitting}>
+              {t(isEditing ? 'entry.save' : 'entry.add')}
+            </ThemedButton>
+          </View>
         </View>
 
         {/* Date Picker */}

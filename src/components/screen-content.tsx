@@ -1,5 +1,5 @@
 import React, { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 interface ScreenContentProps {
@@ -40,9 +40,8 @@ export const ScreenContent: React.FC<ScreenContentProps> = ({
   return (
     <View style={{ flex: 1, backgroundColor: gradient ? '#f8f9fa' : '#ffffff' }}>
       <Container style={{ flex: 1 }} edges={edges}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {/* Android too: edge-to-edge windows no longer resize for the keyboard */}
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           {scrollable ? (
             <ScrollView
               className={`flex-1 ${paddingClass}`}
