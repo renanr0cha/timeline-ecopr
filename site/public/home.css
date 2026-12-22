@@ -1,0 +1,287 @@
+/* Home page only (/ and /fr). Loaded after styles.css. The page is built around
+   one idea from the app: the coloured line that joins the milestones. */
+
+.home .wrap {
+  max-width: 66rem;
+}
+.home main {
+  padding: 0;
+}
+.home section {
+  padding: 3.5rem 0;
+}
+.home h1,
+.home h2,
+.home h3 {
+  margin-top: 0;
+  padding-top: 0;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.home h2 {
+  max-width: 24ch;
+  font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);
+  font-weight: 750;
+  line-height: 1.15;
+  margin-bottom: 1rem;
+}
+.home section > .wrap > p,
+.feature-text > p,
+.feature-text > ul {
+  max-width: 34rem;
+}
+
+/* Opening */
+.hero .wrap {
+  display: grid;
+  gap: 2.5rem;
+}
+.home .hero {
+  padding: 2.5rem 0 3rem;
+}
+.hero h1 {
+  max-width: 13ch;
+  font-size: clamp(2.375rem, 1.6rem + 3.6vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  margin-bottom: 1.25rem;
+}
+.hero .lead {
+  max-width: 32rem;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  max-width: 32rem;
+  margin: 1.75rem 0;
+}
+.status img {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 13px;
+}
+.status p {
+  margin: 0;
+}
+.independent {
+  max-width: 32rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+/* Screenshots. The app has a light theme only, so they stay light. */
+.shot {
+  width: 100%;
+  max-width: 17.5rem;
+  margin: 0 auto;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #f8fafc;
+  border: 7px solid #23272b;
+  border-radius: 2.4rem;
+}
+.shot figcaption {
+  margin-top: 0.875rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* The line: one stop per milestone, in the app's own colours */
+.home .journey {
+  background: var(--surface);
+  border-block: 1px solid var(--border);
+}
+.line {
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.line li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 1.5rem 2.75rem;
+}
+.line li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0.15rem;
+  left: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: var(--stop);
+  border: 5px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--stop);
+}
+.line li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 1.75rem;
+  bottom: -0.1rem;
+  left: calc(0.75rem - 2px);
+  width: 4px;
+  background: linear-gradient(var(--stop), var(--next));
+}
+.line strong {
+  display: block;
+  line-height: 1.3;
+}
+.line span {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.s-sub { --stop: #9333ea; --next: #e11e38; }
+.s-aor { --stop: #e11e38; --next: #0d9488; }
+.s-bio { --stop: #0d9488; --next: #2563eb; }
+.s-med { --stop: #2563eb; --next: #ca8a04; }
+.s-bgc { --stop: #ca8a04; --next: #dc2626; }
+.s-p1  { --stop: #dc2626; --next: #b91c1c; }
+.s-p2  { --stop: #b91c1c; --next: #16a34a; }
+.s-cop { --stop: #16a34a; --next: #f59e0b; }
+.s-crd { --stop: #f59e0b; --next: #f59e0b; }
+
+/* Features */
+.feature .wrap {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+.home .feature + .feature {
+  padding-top: 0;
+}
+.programs {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+/* Setup steps and privacy, side by side on wide screens */
+.home .practical {
+  background: var(--surface);
+  border-block: 1px solid var(--border);
+}
+.practical .wrap {
+  display: grid;
+  gap: 3rem;
+}
+.practical ol,
+.practical ul {
+  max-width: 32rem;
+  padding-left: 1.25rem;
+}
+.practical li {
+  margin-bottom: 0.75rem;
+  padding-left: 0.25rem;
+}
+.practical li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Questions */
+.questions details {
+  max-width: 44rem;
+  border-bottom: 1px solid var(--border);
+}
+.questions summary {
+  padding: 0.9rem 0;
+  font-weight: 650;
+  cursor: pointer;
+}
+.questions summary::marker {
+  color: var(--accent);
+}
+.questions summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.questions details p {
+  max-width: 40rem;
+  padding-left: 1.1rem;
+}
+.home .questions .more {
+  margin-top: 1.5rem;
+}
+.home .sources {
+  padding-top: 0;
+}
+.sources .note {
+  max-width: 44rem;
+  margin: 0;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .hero .wrap,
+  .feature .wrap {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    column-gap: 4rem;
+  }
+  .hero .wrap {
+    align-items: center;
+  }
+  .feature.flip .wrap {
+    grid-template-columns: 19rem minmax(0, 1fr);
+  }
+  .feature.flip .shot {
+    order: -1;
+  }
+  .practical .wrap {
+    grid-template-columns: 1fr 1fr;
+  }
+  .home section {
+    padding: 5rem 0;
+  }
+  .home .hero {
+    padding: 3.5rem 0 4.5rem;
+  }
+}
+
+/* The line turns horizontal once nine stops fit */
+@media (min-width: 64rem) {
+  .line {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    margin-top: 2.75rem;
+  }
+  .line li {
+    padding: 2.5rem 0.75rem 0 0;
+  }
+  .line li::before {
+    top: 0;
+  }
+  .line li:not(:last-child)::after {
+    top: calc(0.75rem - 2px);
+    right: -0.1rem;
+    bottom: auto;
+    left: 1.6rem;
+    width: auto;
+    height: 4px;
+    background: linear-gradient(90deg, var(--stop), var(--next));
+  }
+  .line strong {
+    font-size: 0.9375rem;
+  }
+  .line span {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+  }
+}

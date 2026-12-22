@@ -97,7 +97,7 @@ server {
         try_files /favicon.png =404;
     }
 
-    location ~* \.(?:css|png|txt)$ {
+    location ~* \.(?:css|png|webp|txt)$ {
         expires 1d;
         try_files $uri =404;
     }
