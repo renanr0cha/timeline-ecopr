@@ -190,11 +190,6 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
 
   // Use effect to set up the screen based on mode
   useEffect(() => {
-    // Hide the navigation header
-    navigation.setOptions({
-      headerShown: false,
-    });
-
     // Run entrance animations
     Animated.parallel([
       Animated.timing(fadeAnim, {
