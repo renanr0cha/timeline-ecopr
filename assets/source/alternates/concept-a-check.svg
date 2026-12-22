@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- PR Timeline mark: a rising timeline, two milestone rings leading to a completed result. Alternate (check-mark result node), superseded by the leaf version. App icon: full-bleed maple red, no transparency, iOS applies its own corner mask. -->
+  <!-- PR Timeline mark: a rising timeline, two milestone rings leading to a completed result. First draft of the current icon (check-mark result node, no leaf); the refined version is drawn by mark_rising in generate.py. App icon: full-bleed maple red, no transparency, iOS applies its own corner mask. -->
   <rect width="1024" height="1024" fill="#D10024"/>
   <g transform="translate(512 512) scale(1.05)">
   <defs>
