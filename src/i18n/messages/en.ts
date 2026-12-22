@@ -25,7 +25,7 @@ export const en = {
   'common.checkConnection': 'Check your connection and try again.',
   'common.setUpApplication': 'Set up my application',
   'common.officialDataUnavailable':
-    'Official processing-time data is not available right now. Please check again later.',
+    "IRCC's processing-time data is not available right now. Please check again later.",
   'common.mayBeOutOfDatePlural':
     "These figures may be out of date. IRCC's own page has the latest.",
   'common.mayBeOutOfDateSingle': "This figure may be out of date. IRCC's own page has the latest.",
@@ -140,11 +140,11 @@ export const en = {
   // Home: official estimate card
   'estimateCard.setup.title': 'How long will you wait?',
   'estimateCard.setup.body':
-    'Tell us your program and when IRCC received your application to see the official processing-time estimate for applications like yours.',
+    'Tell us your program and when IRCC received your application to see the processing-time estimate IRCC publishes for applications like yours.',
   'estimateCard.yourApplication': 'Your application',
   'estimateCard.editA11y': 'Edit application details',
   'estimateCard.finalised': 'Application finalised',
-  'estimateCard.officialEstimate': 'Official IRCC estimate',
+  'estimateCard.officialEstimate': "IRCC's published estimate",
   'estimateCard.daysSinceReceived': { one: 'day since received', other: 'days since received' },
   'estimateCard.inSameProgram': 'in the same program',
   'estimateCard.trendLine': '{line} The Statistics tab shows the IRCC updates stored here.',
@@ -311,7 +311,7 @@ export const en = {
 
   // Application profile
   'profile.title': 'Your application',
-  'profile.subtitle': 'Used to show the official IRCC estimate for applications like yours.',
+  'profile.subtitle': 'Used to show the estimate IRCC publishes for applications like yours.',
   'profile.loadFailed': "Couldn't load your application",
   'profile.saveFailed': 'There was a problem saving your application. Please try again.',
   'profile.program': 'Program',
@@ -380,9 +380,9 @@ export const en = {
   'legal.nonAffiliation':
     'This app is not affiliated with, endorsed by, or connected to Immigration, Refugees and Citizenship Canada (IRCC) or the Government of Canada.',
   'legal.attribution':
-    "Official processing times: source Immigration, Refugees and Citizenship Canada (IRCC), canada.ca. Earlier releases come from copies of IRCC's files saved by the Internet Archive. Reproduced for non-commercial use, without affiliation with or endorsement by IRCC or the Government of Canada.",
+    'Processing times: "Check processing times", by Immigration, Refugees and Citizenship Canada (IRCC). The figures are a copy of the version available at {url}. Earlier releases come from copies of the same IRCC files saved by the Internet Archive. Reproduced for non-commercial use, without affiliation with or endorsement by IRCC or the Government of Canada.',
   'legal.estimatesNotice':
-    'Processing times are estimates, not guarantees, and are not legal or immigration advice. Always rely on your official IRCC account for the status of your application.',
+    'Processing times are estimates, not guarantees, and are not legal or immigration advice. Always rely on your own IRCC account for the status of your application.',
   'legal.communityNotice':
     'Community statistics are calculated from dates entered by other users of this app. They are self-reported and may not match your situation.',
   'legal.source.processingTimes': 'IRCC: Check processing times',
@@ -603,7 +603,7 @@ export const en = {
   'stats.loadFailed': "Couldn't load statistics",
   'stats.setup.title': 'See the estimate for your application',
   'stats.setup.body':
-    'Choose your program and the date IRCC received your application to see official processing-time estimates.',
+    'Choose your program and the date IRCC received your application to see the processing-time estimates IRCC publishes.',
   'stats.applyingToday': 'Applying today: {value}',
   'stats.inQueue': 'In total: {value}',
   'stats.byMonth.title': 'Time left by application month',
@@ -624,7 +624,7 @@ export const en = {
   'stats.asOf': '{line}. Estimates, not guarantees.',
   'stats.source': 'Source: Government of Canada, IRCC processing times',
   'stats.changeProfile': 'Change program or date',
-  'stats.prCard.eyebrow': 'Official IRCC processing time',
+  'stats.prCard.eyebrow': "IRCC's published processing time",
   'stats.prCard.title': 'PR card for a new permanent resident',
   'stats.prCard.note':
     "IRCC's published time for issuing a first PR card to a new permanent resident. It does not apply to renewing or replacing a card.",

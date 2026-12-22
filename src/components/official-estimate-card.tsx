@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Text, TouchableOpacity, View } from 'react-native';
 
 import { getProgramLabel } from '../constants/programs';
 import { getLanguage, t, tp } from '../i18n';
@@ -14,6 +14,7 @@ import {
   describeFreshness,
   summariseEstimate,
 } from '../utils/estimates';
+import { officialSources } from '../constants/legal';
 import { finalisedApplicationText } from '../utils/home-data';
 import { ThemedCard } from './themed-card';
 
@@ -176,6 +177,13 @@ export function OfficialEstimateCard({
           {t('common.mayBeOutOfDatePlural')}
         </Text>
       )}
+      <TouchableOpacity
+        onPress={() => Linking.openURL(officialSources()[0].url)}
+        accessibilityRole="link"
+        hitSlop={8}
+        className="mt-1 self-start py-1">
+        <Text className="text-xs font-medium text-maple-red">{t('stats.source')}</Text>
+      </TouchableOpacity>
     </ThemedCard>
   );
 }
