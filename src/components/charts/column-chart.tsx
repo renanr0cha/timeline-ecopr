@@ -37,8 +37,10 @@ export function ColumnChart({ items, accessibilityLabel, height = 64 }: ColumnCh
 
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel}>
+      {/* justify-between: a few columns (28 wide at most) still span the axis, so
+          the last one stands above its label at the right edge */}
       <View
-        className="flex-row items-end border-b border-frost"
+        className="flex-row items-end justify-between border-b border-frost"
         style={{ height }}
         importantForAccessibility="no-hide-descendants">
         {items.map((item, index) => {

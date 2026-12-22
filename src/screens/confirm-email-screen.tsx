@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, StyleProp, Text, TextStyle, TouchableOpacity, View } from 'react-native';
 
 import { CodeInput } from '../components/code-input';
-import { ScreenContent } from '../components/screen-content';
+import { BELOW_HEADER_EDGES, ScreenContent } from '../components/screen-content';
 import { ThemedButton } from '../components/themed-button';
 import { t, tSplit } from '../i18n';
 import { useLanguage } from '../i18n/language';
@@ -163,9 +163,11 @@ export default function ConfirmEmailScreen() {
 
   if (verification.status === 'verified') {
     return (
-      <ScreenContent>
+      <ScreenContent edges={BELOW_HEADER_EDGES}>
         <View className="flex-1 items-center justify-center px-4">
-          <Text className="mb-2 text-xl font-bold text-text-primary" accessibilityRole="header">
+          <Text
+            className="mb-2 text-center text-xl font-bold text-text-primary"
+            accessibilityRole="header">
             {t('confirm.done.title')}
           </Text>
           <Text className="mb-6 text-center text-sm text-text-secondary">
@@ -180,9 +182,11 @@ export default function ConfirmEmailScreen() {
   }
 
   return (
-    <ScreenContent scrollable>
+    <ScreenContent scrollable edges={BELOW_HEADER_EDGES}>
       <View className="items-center px-2 py-8">
-        <Text className="mb-2 text-[26px] font-bold text-text-primary" accessibilityRole="header">
+        <Text
+          className="mb-2 text-center text-[26px] font-bold text-text-primary"
+          accessibilityRole="header">
           {t('common.confirmYourEmail')}
         </Text>
         <Text className="mb-6 text-center text-base text-text-secondary">

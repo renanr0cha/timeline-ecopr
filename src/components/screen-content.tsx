@@ -1,6 +1,6 @@
 import React, { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 interface ScreenContentProps {
   children: ReactNode;
@@ -8,7 +8,18 @@ interface ScreenContentProps {
   padded?: boolean;
   gradient?: boolean;
   noSafeArea?: boolean;
+  /**
+   * Safe-area edges to pad (default: all). A navigation header already clears
+   * the status bar, and the tab bar the home indicator: padding those edges
+   * again leaves an empty strip.
+   */
+  edges?: Edge[];
 }
+
+/** For screens under a navigation header */
+export const BELOW_HEADER_EDGES: Edge[] = ['right', 'bottom', 'left'];
+/** For screens above the bottom tab bar */
+export const ABOVE_TAB_BAR_EDGES: Edge[] = ['top', 'right', 'left'];
 
 /**
  * Wrapper component for screen content with consistent styling.
@@ -20,13 +31,15 @@ export const ScreenContent: React.FC<ScreenContentProps> = ({
   padded = true,
   gradient = true,
   noSafeArea = false,
+  edges,
 }) => {
-  const Container = noSafeArea ? View : SafeAreaView;
+  // Typed loosely: View ignores `edges`
+  const Container: React.ElementType = noSafeArea ? View : SafeAreaView;
   const paddingClass = padded ? 'px-4' : '';
 
   return (
     <View style={{ flex: 1, backgroundColor: gradient ? '#f8f9fa' : '#ffffff' }}>
-      <Container style={{ flex: 1 }}>
+      <Container style={{ flex: 1 }} edges={edges}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

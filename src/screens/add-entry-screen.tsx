@@ -612,6 +612,8 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
                     value={pickerDate}
                     mode="date"
                     display="spinner"
+                    // The wheels keep their own width: centre them in the sheet
+                    style={{ alignSelf: 'center' }}
                     onChange={handleDateChange}
                     textColor="#D10024"
                     accentColor="#D10024"
