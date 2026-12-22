@@ -141,7 +141,7 @@ update. Commands and values are in the README ("Before the first update" and "Cr
 - [ ] French review by a native speaker: the listing, the reworded strings in
       `src/i18n/messages/fr.ts` and the French site pages.
 - [ ] Capture the [screenshots](store/screenshots.md) from the release build. Those on the landing
-      page are too small, and still show the old "Official IRCC estimate" heading: replace them too.
+      page are not store screenshots: they were taken in a browser (`site/README.md`).
 - [ ] After approval, replace "Coming soon" on the site with the store links (`site/README.md`).
 
 ## Handling a deletion request sent by email

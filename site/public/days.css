@@ -1,0 +1,132 @@
+/* Written by tools/days.mjs. Do not edit: change the dates there and run it again. */
+
+:root {
+  --last: 231;
+  --today: 135;
+  --before: 130; /* days drawn ahead of the first one in days-year.svg */
+  --year: 440; /* days drawn in days-year.svg */
+  --count-ease: cubic-bezier(0.3, 0.1, 0.25, 1);
+}
+
+/* --day: days since the application was sent. --len: that day's line, 0 to 1.
+   --t: when the hero's count passes that day, 0 to 1. */
+.d0 { --day: 0; --len: 0.242; --t: 0; }
+.d2 { --day: 2; --len: 0.238; --t: 0.033; }
+.d28 { --day: 28; --len: 0.241; --t: 0.182; }
+.d37 { --day: 37; --len: 0.264; --t: 0.213; }
+.d44 { --day: 44; --len: 0.288; --t: 0.236; }
+.d57 { --day: 57; --len: 0.346; --t: 0.277; }
+.d72 { --day: 72; --len: 0.425; --t: 0.329; }
+.d84 { --day: 84; --len: 0.493; --t: 0.377; }
+.d100 { --day: 100; --len: 0.588; --t: 0.456; }
+.d128 { --day: 128; --len: 0.751; --t: 0.72; }
+.d135 { --day: 135; --len: 0.789; --t: 1; }
+.d155 { --day: 155; --len: 0.89; }
+.d158 { --day: 158; --len: 0.903; }
+.d162 { --day: 162; --len: 0.92; }
+.d169 { --day: 169; --len: 0.946; }
+.d176 { --day: 176; --len: 0.967; }
+.d185 { --day: 185; --len: 0.985; }
+.d197 { --day: 197; --len: 0.993; }
+.d219 { --day: 219; --len: 0.959; }
+.d231 { --day: 231; --len: 0.917; }
+
+/* First day of each month */
+.m1 { --day: 24; }
+.m2 { --day: 55; }
+.m3 { --day: 83; }
+.m4 { --day: 114; }
+.m5 { --day: 144; }
+.m6 { --day: 175; }
+.m7 { --day: 205; }
+
+/* The longest gaps between milestones: the number is as large as the wait is long.
+   Each sits on a day with nothing else beside it. */
+.g2 { --day: 14; --len: 0.227; --gap: 26; }
+.g4 { --day: 50; --len: 0.313; --gap: 20; }
+.g5 { --day: 65; --len: 0.387; --gap: 27; }
+.g6 { --day: 111; --len: 0.652; --gap: 71; }
+.g9 { --day: 191; --len: 0.992; --gap: 21; }
+.g10 { --day: 213; --len: 0.974; --gap: 34; }
+
+/* The steps of the playable timeline: the days each one fills in */
+.w1 { --a: 0; --b: 2; }
+.w2 { --a: 2; --b: 28; }
+.w3 { --a: 28; --b: 37; }
+.w4 { --a: 37; --b: 57; }
+.w5 { --a: 57; --b: 155; }
+.w6 { --a: 155; --b: 169; }
+.w7 { --a: 169; --b: 176; }
+.w8 { --a: 176; --b: 197; }
+.w9 { --a: 197; --b: 231; }
+.w10 { --a: 231; --b: 232; }
+
+/* Scrolling through the wait: --n is the day, --st is the last milestone reached (1 to 11),
+   --es the last IRCC update */
+@keyframes n {
+  0%, 0.043% { --n: 0; }
+  99.612%, 100% { --n: 231; }
+}
+@keyframes st {
+  0% { --st: 0; }
+  0.043% { --st: 1; }
+  0.905% { --st: 2; }
+  12.112% { --st: 3; }
+  15.991% { --st: 4; }
+  24.612% { --st: 5; }
+  36.25% { --st: 6; }
+  66.853% { --st: 7; }
+  72.888% { --st: 8; }
+  75.905% { --st: 9; }
+  84.957% { --st: 10; }
+  99.612% { --st: 11; }
+  100% { --st: 11; }
+}
+@keyframes es {
+  0% { --es: 0; }
+  19.009% { --es: 1; }
+  31.078% { --es: 2; }
+  43.147% { --es: 3; }
+  55.216% { --es: 4; }
+  69.871% { --es: 5; }
+  79.784% { --es: 6; }
+  84.957% { --es: 7; }
+  100% { --es: 7; }
+}
+
+/* The tip of today's line */
+@keyframes tip {
+  0.043% { --tip: 0.242; }
+  4.784% { --tip: 0.228; }
+  9.526% { --tip: 0.231; }
+  14.267% { --tip: 0.252; }
+  19.009% { --tip: 0.288; }
+  23.75% { --tip: 0.336; }
+  28.491% { --tip: 0.392; }
+  33.233% { --tip: 0.453; }
+  37.974% { --tip: 0.517; }
+  42.716% { --tip: 0.582; }
+  47.457% { --tip: 0.647; }
+  52.198% { --tip: 0.711; }
+  56.94% { --tip: 0.773; }
+  61.681% { --tip: 0.832; }
+  66.422% { --tip: 0.886; }
+  71.164% { --tip: 0.932; }
+  75.905% { --tip: 0.967; }
+  80.647% { --tip: 0.988; }
+  85.388% { --tip: 0.993; }
+  90.129% { --tip: 0.982; }
+  94.871% { --tip: 0.956; }
+  99.612% { --tip: 0.917; }
+}
+
+/* The same for the hero, by time */
+@keyframes st-hero {
+  0% { --st: 1; }
+  3.28% { --st: 2; }
+  18.18% { --st: 3; }
+  21.28% { --st: 4; }
+  27.75% { --st: 5; }
+  37.68% { --st: 6; }
+  100% { --st: 6; }
+}

@@ -2,26 +2,27 @@
 
 :root {
   color-scheme: light dark;
-  --accent: #d10024; /* maple red, 5.6:1 on white */
+  --accent: #d10024; /* the app's red, 5.4:1 on the page */
   --accent-strong: #a8001d;
-  --bg: #ffffff;
-  --surface: #f8f9fa;
-  --border: #e3e6ea;
-  --text: #1a1d1f;
-  --text-muted: #4a4f54;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --border: #dde3ec;
+  --text: #0f172a;
+  --text-muted: #475569;
   --focus: #1a5fd1;
   --measure: 42rem;
+  --night: #0f172a; /* the ground the site starts and ends on */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --accent: #ff6b7d; /* lighter red, about 6.6:1 on the dark background */
-    --accent-strong: #ff8f9c;
-    --bg: #121416;
-    --surface: #1b1e21;
-    --border: #2c3136;
-    --text: #eceef0;
-    --text-muted: #b4bac0;
+    --accent: #ff8a98; /* lighter red, 7.7:1 on the dark page */
+    --accent-strong: #ffb0b9;
+    --bg: #131c31;
+    --surface: #1c2740;
+    --border: #33415c;
+    --text: #f1f5f9;
+    --text-muted: #b8c4d6;
     --focus: #8ab4ff;
   }
 }
@@ -44,7 +45,6 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 1.0625rem;
   line-height: 1.6;
-  border-top: 4px solid #d10024;
 }
 
 .wrap {
@@ -68,9 +68,11 @@ body {
   border: 2px solid var(--focus);
 }
 
-/* Header */
+/* Header: on the inner pages, the 232 days of the home page's sample
+   application run under it (days-year.svg also holds the days around them) */
 .site-header {
-  border-bottom: 1px solid var(--border);
+  padding-bottom: 1.5rem;
+  background: url("/img/days-year.svg") 62.5% 100% / 189.66% 1.5rem no-repeat;
 }
 .site-header .wrap {
   display: flex;
@@ -127,9 +129,9 @@ body {
 }
 
 /* Main content */
-main {
-  padding-top: 2rem;
-  padding-bottom: 3rem;
+main.wrap {
+  padding-top: 2.75rem;
+  padding-bottom: 4rem;
 }
 
 h1,
@@ -139,11 +141,16 @@ h3 {
   margin: 2rem 0 0.75rem;
 }
 h1 {
-  font-size: 1.875rem;
+  font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   margin-top: 0;
+  text-wrap: balance;
 }
 h2 {
-  font-size: 1.375rem;
+  font-size: 1.4375rem;
+  letter-spacing: -0.015em;
   padding-top: 0.5rem;
 }
 h3 {
@@ -195,8 +202,7 @@ strong {
   padding: 1rem 1.25rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
-  border-radius: 8px;
+  border-radius: 16px;
   overflow-wrap: anywhere;
 }
 .note > :last-child {
@@ -208,7 +214,7 @@ strong {
   padding: 1rem 1.25rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 16px;
 }
 .toc h2 {
   margin: 0 0 0.5rem;
@@ -235,7 +241,7 @@ strong {
   padding: 1rem 1.25rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 16px;
 }
 .cards a {
   font-weight: 650;
@@ -291,26 +297,49 @@ th {
   overflow-x: auto;
 }
 
-/* Footer */
+@media (max-width: 24rem) {
+  .ui {
+    white-space: normal;
+  }
+}
+
+/* Footer: the days go on, unlit */
 .site-footer {
-  border-top: 1px solid var(--border);
-  color: var(--text-muted);
+  padding-top: 7rem;
+  background: var(--night) url("/img/days-night.svg") 50% 0 / 100% 5.5rem no-repeat;
+  color: #b8c4d6;
   font-size: 0.875rem;
 }
 .site-footer .wrap {
   padding-top: 1.5rem;
-  padding-bottom: 2rem;
+  padding-bottom: 2.5rem;
 }
 .site-footer p {
   margin-bottom: 0.5rem;
 }
 .site-footer a {
-  color: inherit;
+  color: #f1f5f9;
+}
+.site-footer a:focus-visible {
+  outline-color: #8ab4ff;
+}
+
+@view-transition {
+  navigation: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
 }
 
 @media print {
-  body {
-    border-top: 0;
+  .site-header,
+  .site-footer {
+    padding-top: 0;
+    border: 0;
+    background: none;
+    color: inherit;
   }
   .site-nav,
   .skip {
