@@ -107,3 +107,7 @@ it('shows dark navigation buttons on Android, where the app is always light', ()
   expect(appJson.expo.userInterfaceStyle).toBe('light');
   expect(appJson.expo.plugins).toContain('./plugins/with-dark-navigation-buttons');
 });
+
+it('lets expo-dev-launcher compile with Xcode 27.0', () => {
+  expect(appJson.expo.plugins).toContain('./plugins/with-dev-launcher-sdk-check');
+});
