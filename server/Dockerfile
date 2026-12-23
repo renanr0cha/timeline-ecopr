@@ -23,9 +23,13 @@ RUN npx tsc -p tsconfig.json
 # --- runtime -------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production \
-    PORT=3000 \
-    NPM_CONFIG_UPDATE_NOTIFIER=false
+    PORT=3000
 WORKDIR /app
+# Fixed system packages, and no npm, corepack or yarn: the container only runs
+# `node`, and their bundled dependencies (tar, ...) are flagged by scanners.
+RUN apk upgrade --no-cache && \
+    rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+           /usr/local/bin/corepack /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 # Copied from the check stage so the image cannot be built from code that fails tsc.
