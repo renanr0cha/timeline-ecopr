@@ -114,7 +114,7 @@ the default `postgres` superuser can create.
    | name | value |
    | --- | --- |
    | `DATABASE_URL` | the internal Postgres URL from step 1 (tick **Is Literal** so `$` in the password is not interpolated) |
-   | `CLOUDFLARE_ACCOUNT_ID` | the Cloudflare account that sends for your domain (password reset and email confirmation need email) |
+   | `CLOUDFLARE_ACCOUNT_ID` | the Cloudflare account where the domain in `MAIL_FROM` is set up under Email Service > Email Sending (password reset and email confirmation need email) |
    | `CLOUDFLARE_EMAIL_TOKEN` | an API token of that account with only **Email Sending: Edit**; the account needs Workers Paid |
    | `SMTP_URL` | instead of `CLOUDFLARE_*`, e.g. `smtp://user:pass@smtp.provider.com:587` (see the note on ports below) |
    | `MAIL_FROM` | e.g. `Pousar <no-reply@your-domain.example>` (required with either) |
