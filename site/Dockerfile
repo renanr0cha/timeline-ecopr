@@ -3,7 +3,12 @@
 # Pousar website: static files served by nginx as a non-root user.
 # Build context: this directory (Coolify base directory /site). Listens on 8080.
 
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine
+
+# The base image is published less often than its system packages are fixed.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 
 # The contact address shown on every page. Change it here, or override it with
 # a runtime environment variable of the same name (e.g. in Coolify). It must be
