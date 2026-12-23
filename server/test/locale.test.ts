@@ -113,26 +113,26 @@ describe('email language (optional locale)', () => {
   });
 
   test('English email texts are unchanged', () => {
-    assert.equal(PASSWORD_RESET_SUBJECT.en, 'Your PR Timeline password reset code');
-    assert.equal(EMAIL_VERIFICATION_SUBJECTS.en, 'Your PR Timeline email confirmation code');
+    assert.equal(PASSWORD_RESET_SUBJECT.en, 'Your Pousar password reset code');
+    assert.equal(EMAIL_VERIFICATION_SUBJECTS.en, 'Your Pousar email confirmation code');
     assert.equal(passwordResetText('123456', 15), passwordResetText('123456', 15, 'en'));
-    assert.match(passwordResetText('123456', 15), /^Your PR Timeline password reset code is: 123456\n/);
-    assert.match(emailVerificationText('042913', 15), /^Your PR Timeline email confirmation code is: 042913\n/);
+    assert.match(passwordResetText('123456', 15), /^Your Pousar password reset code is: 123456\n/);
+    assert.match(emailVerificationText('042913', 15), /^Your Pousar email confirmation code is: 042913\n/);
   });
 
   test('French email texts: the code, the time limit, French typography, the brand kept', () => {
-    assert.equal(PASSWORD_RESET_SUBJECT.fr, 'Votre code PR Timeline pour réinitialiser votre mot de passe');
-    assert.equal(EMAIL_VERIFICATION_SUBJECTS.fr, 'Votre code PR Timeline pour confirmer votre adresse courriel');
+    assert.equal(PASSWORD_RESET_SUBJECT.fr, 'Votre code Pousar pour réinitialiser votre mot de passe');
+    assert.equal(EMAIL_VERIFICATION_SUBJECTS.fr, 'Votre code Pousar pour confirmer votre adresse courriel');
 
     const reset = passwordResetText('123456', 15, 'fr');
-    assert.match(reset, new RegExp(`^Votre code PR Timeline pour réinitialiser votre mot de passe${NBSP}: 123456\\n`));
+    assert.match(reset, new RegExp(`^Votre code Pousar pour réinitialiser votre mot de passe${NBSP}: 123456\\n`));
     assert.match(reset, new RegExp(`d’ici 15${NBSP}minutes`));
     assert.match(reset, /votre mot de passe n’a pas changé/);
 
     const confirm = emailVerificationText('042913', 15, 'fr');
-    assert.match(confirm, new RegExp(`^Votre code PR Timeline pour confirmer votre adresse courriel${NBSP}: 042913\\n`));
+    assert.match(confirm, new RegExp(`^Votre code Pousar pour confirmer votre adresse courriel${NBSP}: 042913\\n`));
     assert.match(confirm, /pour confirmer votre adresse courriel\./);
-    assert.match(confirm, /Si vous n’avez pas créé de compte PR Timeline/);
+    assert.match(confirm, /Si vous n’avez pas créé de compte Pousar/);
 
     for (const text of [reset, confirm, PASSWORD_RESET_SUBJECT.fr, EMAIL_VERIFICATION_SUBJECTS.fr]) {
       assert.doesNotMatch(text, / [:;?!]/, 'no ordinary space before French high punctuation');

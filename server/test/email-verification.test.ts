@@ -378,9 +378,9 @@ describe('email confirmation', () => {
   });
 
   test('email text', () => {
-    assert.equal(EMAIL_VERIFICATION_SUBJECT, 'Your PR Timeline email confirmation code');
+    assert.equal(EMAIL_VERIFICATION_SUBJECT, 'Your Pousar email confirmation code');
     const text = emailVerificationText('042913', 15);
-    assert.match(text, /^Your PR Timeline email confirmation code is: 042913\n/);
+    assert.match(text, /^Your Pousar email confirmation code is: 042913\n/);
     assert.match(text, /within 15 minutes/);
   });
 });

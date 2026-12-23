@@ -115,7 +115,7 @@ the default `postgres` superuser can create.
    | --- | --- |
    | `DATABASE_URL` | the internal Postgres URL from step 1 (tick **Is Literal** so `$` in the password is not interpolated) |
    | `SMTP_URL` | e.g. `smtp://user:pass@smtp.provider.com:587` (optional, but password reset and email confirmation need it; see the note on ports below) |
-   | `MAIL_FROM` | e.g. `Timeline PR <no-reply@your-domain.example>` (required when `SMTP_URL` is set) |
+   | `MAIL_FROM` | e.g. `Pousar <no-reply@your-domain.example>` (required when `SMTP_URL` is set) |
 
    `NODE_ENV=production` and `PORT=3000` are already set in the image. Leave the
    other variables at their defaults unless you need them (table below).
@@ -351,7 +351,7 @@ so builds that send no `locale` keep getting English emails. The locale is
 used for that one email and neither stored nor logged (each request that
 sends an email carries it). API errors stay machine-readable codes with an English `message`
 for developers; the app shows its own text for each `code`.
-Only the email text is translated; the brand "PR Timeline" is not.
+Only the email text is translated; the brand "Pousar" is not.
 
 #### Email confirmation (added December 2026)
 
