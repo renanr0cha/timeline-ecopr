@@ -268,8 +268,9 @@ community statistics, and a daily import of IRCC's published processing-time fil
 [server/README.md](server/README.md) covers running it locally, its tests, the API, and deploying
 it to Coolify (one application from `server/Dockerfile` plus one Postgres database).
 
-Password-reset and email confirmation codes are sent by email, so production needs `SMTP_URL` and
-`MAIL_FROM` set on the server.
+Password-reset and email confirmation codes are sent by email, so production needs
+`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` and `MAIL_FROM` set on the server (or `SMTP_URL`
+instead of the first two).
 
 ## Mock data (development only)
 

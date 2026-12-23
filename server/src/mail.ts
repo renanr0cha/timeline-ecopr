@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 
+import { type OutgoingMail, sendWithCloudflare } from './cloudflare-mail.ts';
 import type { Config } from './config.ts';
 import type { Logger } from './logger.ts';
 
@@ -36,7 +37,7 @@ export interface Mailer {
 }
 
 /**
- * What a failed send is logged with: the error's name and its SMTP codes only.
+ * What a failed send is logged with: the error's name and its SMTP or Cloudflare codes only.
  * The message and `response` of a mail error repeat the mail server's reply,
  * which often contains the recipient's address
  * ("550 5.1.1 <someone@example.com>: Recipient address rejected"), so they
@@ -48,7 +49,7 @@ export function mailErrorSummary(error: unknown): Record<string, string | number
   summary.name = /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(name) ? name : 'Error';
   if (error && typeof error === 'object') {
     const { code, responseCode, command } = error as Record<string, unknown>;
-    // Nodemailer codes ("EENVELOPE", "EAUTH", "ECONNECTION") and SMTP commands ("RCPT TO")
+    // Nodemailer codes ("EENVELOPE", "EAUTH"), Cloudflare's ("CF_10208") and SMTP commands ("RCPT TO")
     if (typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,39}$/.test(code)) summary.code = code;
     if (typeof responseCode === 'number' && Number.isInteger(responseCode)) {
       summary.response_code = responseCode;
@@ -123,9 +124,20 @@ export function emailVerificationText(
   ].join('\n');
 }
 
+/** How messages leave: Cloudflare when it is set up, otherwise SMTP, otherwise undefined. */
+function createTransport(
+  config: Config
+): { sendMail(mail: OutgoingMail): Promise<unknown>; close(): void } | undefined {
+  const { cloudflareMail, smtpUrl } = config;
+  if (cloudflareMail) {
+    return { sendMail: (mail) => sendWithCloudflare(cloudflareMail, mail), close() {} };
+  }
+  return smtpUrl ? nodemailer.createTransport(smtpUrl) : undefined;
+}
+
 export function createMailer(config: Config, logger: Logger): Mailer {
-  if (config.smtpUrl && config.mailFrom) {
-    const transport = nodemailer.createTransport(config.smtpUrl);
+  const transport = createTransport(config);
+  if (transport && config.mailFrom) {
     const from = config.mailFrom;
     return {
       async sendPasswordResetCode({ to, code, userId, validMinutes, locale = 'en' }) {
@@ -154,7 +166,7 @@ export function createMailer(config: Config, logger: Logger): Mailer {
 
   if (config.isProduction) {
     logger.warn(
-      'email is not configured (SMTP_URL / MAIL_FROM unset); password reset and email confirmation codes cannot be delivered'
+      'email is not configured (MAIL_FROM with CLOUDFLARE_* or SMTP_URL unset); password reset and email confirmation codes cannot be delivered'
     );
     return {
       async sendPasswordResetCode({ userId }) {
@@ -170,7 +182,7 @@ export function createMailer(config: Config, logger: Logger): Mailer {
     };
   }
 
-  // Development only: print the code so the flow can be tested without SMTP.
+  // Development only: print the code so the flow can be tested without email.
   return {
     async sendPasswordResetCode({ code, userId }) {
       logger.info('password reset code (email not configured, development only)', {

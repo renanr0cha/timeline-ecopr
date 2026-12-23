@@ -50,7 +50,7 @@ curl http://localhost:3000/healthz
 ```
 
 `npm run dev` loads `.env`; `npm start` (what the image runs) reads only the real
-environment. Without `SMTP_URL`, password-reset and email confirmation codes
+environment. Without `CLOUDFLARE_*` or `SMTP_URL`, password-reset and email confirmation codes
 are printed in the log (development only). Set `INGEST_ENABLED=false` in `.env` if you don't want the
 IRCC download 30 s after every restart. To ingest once by hand:
 
@@ -114,8 +114,10 @@ the default `postgres` superuser can create.
    | name | value |
    | --- | --- |
    | `DATABASE_URL` | the internal Postgres URL from step 1 (tick **Is Literal** so `$` in the password is not interpolated) |
-   | `SMTP_URL` | e.g. `smtp://user:pass@smtp.provider.com:587` (optional, but password reset and email confirmation need it; see the note on ports below) |
-   | `MAIL_FROM` | e.g. `Pousar <no-reply@your-domain.example>` (required when `SMTP_URL` is set) |
+   | `CLOUDFLARE_ACCOUNT_ID` | the Cloudflare account where the domain in `MAIL_FROM` is set up under Email Service > Email Sending (password reset and email confirmation need email) |
+   | `CLOUDFLARE_EMAIL_TOKEN` | an API token of that account with only **Email Sending: Edit**; the account needs Workers Paid |
+   | `SMTP_URL` | instead of `CLOUDFLARE_*`, e.g. `smtp://user:pass@smtp.provider.com:587` (see the note on ports below) |
+   | `MAIL_FROM` | e.g. `Pousar <no-reply@your-domain.example>` (required with either) |
 
    `NODE_ENV=production` and `PORT=3000` are already set in the image. Leave the
    other variables at their defaults unless you need them (table below).
@@ -165,8 +167,9 @@ dates, so the sample data never enters community statistics.
 | `DATABASE_URL` | (required) | `postgres://` or `postgresql://` URL. `?sslmode=require` etc. are honoured. |
 | `PORT` | `3000` | HTTP port. |
 | `NODE_ENV` | `development` (`production` in the image) | In production reset and confirmation codes are never logged. |
-| `SMTP_URL` | unset | `smtp://` or `smtps://` URL for nodemailer. Prefer `smtp://user:pass@host:587` (STARTTLS); `smtps://` only with port 465, which some hosts (Hetzner) block along with 25. Write an `@` in the username as `%40`. Unset: reset and confirmation codes are logged in non-production; in production a warning is logged at boot and codes are not delivered (the requests still succeed). |
-| `MAIL_FROM` | unset | Sender; required when `SMTP_URL` is set. |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | unset | Send through Cloudflare Email Sending over HTTPS. Set both or neither; they win over `SMTP_URL`. A failed send is logged with Cloudflare's code: `401` wrong token, `403` sender or plan refused (`CF_10208`: not on Workers Paid), `429` daily limit reached. |
+| `SMTP_URL` | unset | `smtp://` or `smtps://` URL for nodemailer. Prefer `smtp://user:pass@host:587` (STARTTLS); `smtps://` only with port 465, which some hosts (Hetzner) block along with 25. Write an `@` in the username as `%40`. With neither: reset and confirmation codes are logged in non-production; in production a warning is logged at boot and codes are not delivered (the requests still succeed). |
+| `MAIL_FROM` | unset | Sender; required with `CLOUDFLARE_*` or `SMTP_URL`. |
 | `CORS_ORIGIN` | unset | Comma-separated allowed origins, or `*`. Unset: no CORS headers (native apps don't need them). |
 | `INGEST_ENABLED` | `true` | `false` disables the daily IRCC download (the scheduler still purges expired sessions). |
 | `TRUSTED_PROXY_HOPS` | `1` | Proxies in front of the app that append to `X-Forwarded-For` (1 = Traefik). The client IP is taken that many entries from the right; left-most (client-supplied) entries are ignored. `0` ignores the header. |
