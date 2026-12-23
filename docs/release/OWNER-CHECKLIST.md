@@ -21,6 +21,11 @@ clearance). A unit test fails if a known ad, purchase or analytics package is ad
         server, then delete the old app.
       - Local `ios/` and `android/` folders generated before the change keep the old ID. Run
         `npx expo prebuild --clean` once before the next local build.
+- [ ] **Name.** The app is called **Pousar** (it was PR Timeline until 23 December 2026). Before you
+      publish, search "Pousar" in the
+      [Canadian trademark database](https://ised-isde.canada.ca/cipo/trademark-search/) and check that
+      nobody uses it, or something close, for an app or for immigration services. The name can still
+      be changed after publishing; the app ID, which keeps the old name, cannot.
 - [ ] **Icon.** The icon is now a rising timeline ending in a check mark, white on red, with no leaf.
       The previous one, a white maple leaf on red, was close to the Canadian flag: the flag symbol may
       not be reproduced without written authorization (same IRCC terms), and both stores reject apps
@@ -63,12 +68,23 @@ update. Commands and values are in the README ("Before the first update" and "Cr
 | `SENTRY_ORG` | plaintext | same |
 | `SENTRY_PROJECT` | plaintext | same |
 
+- [ ] If you set the privacy and support URLs on expo.dev before 23 December 2026, they have the old
+      address. Update both, in both environments: run the README's two commands for them again, or edit
+      them on expo.dev (project > **Environment variables**). They must be
+      `https://pousar.northedge.app/privacy` and `https://pousar.northedge.app/support`. The API
+      address has not changed. The old links still work, through a redirect.
 - [ ] Check: `npx eas-cli@latest env:list production` and `npx eas-cli@latest env:list preview`.
 
 ## 5. Deploy the server and the site, then create the reviewer account
 
+- [ ] Site address: create the DNS record for `pousar.northedge.app`, then give the site's Coolify
+      application both domains, `https://pousar.northedge.app` and `https://prcanada.northedge.app`.
+      Keep the old one: it redirects, and builds made before the rename open it.
 - [ ] Deploy both Coolify applications from the merged branch. There are no new migrations or
       variables.
+- [ ] Coolify, API application, **Environment Variables**: if `MAIL_FROM` has the old name before the
+      address, change it to `Pousar <the same address>` and restart. The code sets the name in the
+      subject and text of the emails; the sender's name comes only from this variable.
 - [ ] Set up a mailbox or alias `app-review@northedge.app` (the address must start with `app-review`).
 - [ ] Coolify, API application, **Terminal**:
 
@@ -89,6 +105,8 @@ update. Commands and values are in the README ("Before the first update" and "Cr
 ## 6. First production builds
 
 - [ ] Run the app's checks: `npm run typecheck && npm run lint && npm test`.
+- [ ] The name under the icon is part of the build: phones show "Pousar" only after a new build, not
+      after an over-the-air update. For a local build, run `npx expo prebuild --clean` once first.
 - [ ] Build:
 
       npx eas-cli@latest build --platform ios --profile production
@@ -105,8 +123,9 @@ update. Commands and values are in the README ("Before the first update" and "Cr
 
 ## 7. Create the store entries and submit
 
-- [ ] [App Store Connect](https://appstoreconnect.apple.com/apps): **+ > New App**, bundle ID
-      `app.northedge.prtimeline`. Copy the Apple ID number (App Information) and your
+- [ ] [App Store Connect](https://appstoreconnect.apple.com/apps): **+ > New App**, name
+      `Pousar: PR Timeline`, bundle ID `app.northedge.prtimeline`. Copy the Apple ID number (App
+      Information) and your
       [Team ID](https://developer.apple.com/account#MembershipDetailsCard) into `eas.json`,
       replacing the two `REPLACE_WITH_...` values. They are identifiers, not secrets.
 - [ ] [Play Console](https://play.google.com/console): **Create app** (free, app). Upload the first

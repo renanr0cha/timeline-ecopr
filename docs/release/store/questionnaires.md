@@ -44,7 +44,7 @@ Expected result: suitable for everyone.
 Paste into App Review Information > Notes. Put the password in its own field, not here.
 
 ```text
-PR Timeline is an independent personal tracker. It is not affiliated with or endorsed by IRCC or the Government of Canada; this is stated on the sign-in screen, in Settings > About and on our website.
+Pousar is an independent personal tracker. It is not affiliated with or endorsed by IRCC or the Government of Canada; this is stated on the sign-in screen, in Settings > About and on our website.
 
 Sign in with the account provided. It holds made-up sample data. An account is needed because the app stores the user's own timeline and syncs it between devices.
 

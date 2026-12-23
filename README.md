@@ -1,4 +1,4 @@
-# PR Timeline
+# Pousar
 
 A mobile app for Canadian permanent-residence applicants: record the milestones of your own
 application, see the processing-time estimate IRCC publishes for applications like yours, and
@@ -42,6 +42,11 @@ The app uses native modules, so it runs in a development build, not Expo Go.
 The app ID is `app.northedge.prtimeline` on both platforms. Builds made before 22 December 2026 used
 `com.timeline.pr`: a new build installs beside them and starts without their data. If your `ios/` or
 `android/` folder dates from then, run `npx expo prebuild --clean` once.
+
+The app was called PR Timeline until 23 December 2026. What people never see, or cannot be changed,
+keeps the old name: the app ID, the Expo slug (`timeline-pr`), the URL scheme (`timelinepr`), the
+Sentry project (`pr-timeline`) and the API address (`prcanada-api.northedge.app`). The website moved
+from `prcanada.northedge.app` to `pousar.northedge.app`; the old address redirects.
 
 | Command | What it does |
 | --- | --- |
@@ -215,8 +220,8 @@ with a private key you hold, even if the Expo account were compromised.
 
    ```bash
    eas env:set --environment preview --environment production --visibility plaintext --name EXPO_PUBLIC_API_URL --value https://prcanada-api.northedge.app
-   eas env:set --environment preview --environment production --visibility plaintext --name EXPO_PUBLIC_PRIVACY_POLICY_URL --value https://prcanada.northedge.app/privacy
-   eas env:set --environment preview --environment production --visibility plaintext --name EXPO_PUBLIC_SUPPORT_URL --value https://prcanada.northedge.app/support
+   eas env:set --environment preview --environment production --visibility plaintext --name EXPO_PUBLIC_PRIVACY_POLICY_URL --value https://pousar.northedge.app/privacy
+   eas env:set --environment preview --environment production --visibility plaintext --name EXPO_PUBLIC_SUPPORT_URL --value https://pousar.northedge.app/support
    eas env:set --environment preview --environment production --visibility plaintext --name EXPO_PUBLIC_SENTRY_DSN --value <DSN from eas.json>
    ```
 
