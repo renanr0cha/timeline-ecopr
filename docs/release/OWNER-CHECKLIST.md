@@ -83,8 +83,13 @@ update. Commands and values are in the README ("Before the first update" and "Cr
 - [ ] Deploy both Coolify applications from the merged branch. There are no new migrations or
       variables.
 - [x] Coolify, API application: `MAIL_FROM` shows the name Pousar (set on 23 December 2026).
-- [ ] `MAIL_FROM` still uses a personal Gmail address, which users see. Move it to an address
-      `@northedge.app` before launch.
+- [ ] Email through Cloudflare, so users stop seeing a personal Gmail address. In the Cloudflare
+      account that holds `northedge.app`: upgrade to **Workers Paid** and create an API token with
+      only Account > **Email Sending: Edit**. In Coolify, API application, set together
+      `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` and
+      `MAIL_FROM=Pousar <no-reply@northedge.app>`, then redeploy. Deploy the **site** at the same
+      time: its privacy page now names Cloudflare instead of Gmail. Once a code arrives, delete
+      `SMTP_URL` and revoke the Gmail app password.
 - [ ] Set up a mailbox or alias `app-review@northedge.app` (the address must start with `app-review`).
 - [ ] Coolify, API application, **Terminal**:
 

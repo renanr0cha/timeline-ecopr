@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { CloudflareMailConfig } from './cloudflare-mail.ts';
+
 const booleanFromEnv = (defaultValue: boolean) =>
   z
     .string()
@@ -52,6 +54,8 @@ const EnvSchema = z
       (v) => v === undefined || /^smtps?:\/\//.test(v),
       'must be an smtp:// or smtps:// URL'
     ),
+    CLOUDFLARE_ACCOUNT_ID: optionalString,
+    CLOUDFLARE_EMAIL_TOKEN: optionalString,
     MAIL_FROM: optionalString,
     CORS_ORIGIN: optionalString,
     INGEST_ENABLED: booleanFromEnv(true),
@@ -67,6 +71,12 @@ const EnvSchema = z
     if (env.SMTP_URL && !env.MAIL_FROM) {
       ctx.addIssue({ code: 'custom', path: ['MAIL_FROM'], message: 'is required when SMTP_URL is set' });
     }
+    const cloudflare = ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_EMAIL_TOKEN', 'MAIL_FROM'] as const;
+    if (env.CLOUDFLARE_ACCOUNT_ID || env.CLOUDFLARE_EMAIL_TOKEN) {
+      for (const name of cloudflare.filter((n) => !env[n])) {
+        ctx.addIssue({ code: 'custom', path: [name], message: 'is required to send with Cloudflare' });
+      }
+    }
   });
 
 export interface Config {
@@ -74,6 +84,8 @@ export interface Config {
   port: number;
   nodeEnv: string;
   isProduction: boolean;
+  /** Cloudflare Email Sending; used instead of `smtpUrl` when set. */
+  cloudflareMail: CloudflareMailConfig | undefined;
   smtpUrl: string | undefined;
   mailFrom: string | undefined;
   /** Allowed CORS origins; empty = no CORS headers. "*" allows any origin. */
@@ -102,6 +114,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: e.PORT,
     nodeEnv: e.NODE_ENV,
     isProduction: e.NODE_ENV === 'production',
+    cloudflareMail:
+      e.CLOUDFLARE_ACCOUNT_ID && e.CLOUDFLARE_EMAIL_TOKEN
+        ? { accountId: e.CLOUDFLARE_ACCOUNT_ID, token: e.CLOUDFLARE_EMAIL_TOKEN }
+        : undefined,
     smtpUrl: e.SMTP_URL,
     mailFrom: e.MAIL_FROM,
     corsOrigins: e.CORS_ORIGIN
