@@ -177,3 +177,27 @@ export const getMilestoneDescription = (
   milestone: EntryType,
   language: Language = getLanguage()
 ): string => t(MILESTONE_DESCRIPTIONS[milestone], undefined, language);
+
+const CONNECTOR_GREY = '#d1d5db';
+const PENDING_CONNECTOR_ALPHA = 0.4;
+
+/**
+ * Colours of the timeline line between two neighbouring milestones, top to
+ * bottom: at the upper icon, halfway, and at the lower icon. Each milestone
+ * draws its own half, so both halves take the halfway colour from here and meet
+ * without a visible step. Next to a pending milestone the line is paler.
+ */
+export const getConnectorColors = (
+  above: EntryType,
+  aboveCompleted: boolean,
+  below: EntryType,
+  belowCompleted: boolean
+): readonly [string, string, string] => {
+  const shade = (color: string, completed: boolean) =>
+    completed ? color : tintOnWhite(color, PENDING_CONNECTOR_ALPHA);
+  return [
+    shade(getMilestoneGradient(above, aboveCompleted)[1], aboveCompleted),
+    shade(CONNECTOR_GREY, aboveCompleted && belowCompleted),
+    shade(getMilestoneGradient(below, belowCompleted)[0], belowCompleted),
+  ];
+};

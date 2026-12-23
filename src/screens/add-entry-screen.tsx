@@ -569,8 +569,10 @@ export default function AddEntryScreen({ route }: AddEntryScreenProps) {
             maxLength={MAX_NOTES_LENGTH}
             placeholder={t('entry.notesPlaceholder')}
             multiline
-            numberOfLines={4}
-            className="h-24"
+            // Grows with the text instead of scrolling inside (iOS): the page
+            // then scrolls to keep the cursor above the keyboard
+            scrollEnabled={false}
+            className="min-h-24"
           />
         </ThemedCard>
 

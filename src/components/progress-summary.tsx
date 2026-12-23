@@ -6,6 +6,7 @@ import { Animated, Text, TouchableOpacity, View } from 'react-native';
 import { colors } from '../constants/colors';
 import {
   ENTRY_TYPE_ICONS,
+  getConnectorColors,
   getMilestoneGradient,
   getMilestoneName,
   tintOnWhite,
@@ -26,8 +27,10 @@ import { ThemedCard } from './themed-card';
 // Constants for consistent layout
 const DOT_SIZE = 36;
 const CONNECTOR_WIDTH = 2;
-const TIMELINE_LEFT_MARGIN = 0;
-const CONNECTOR_HEIGHT = 20;
+const ROW_GAP = 10;
+// How far the line runs under each icon, and into the next row's half: rounding
+// to whole pixels would otherwise leave hairline gaps
+const CONNECTOR_OVERLAP = 1;
 
 interface ProgressSummaryProps {
   entries: TimelineEntry[];
@@ -300,31 +303,38 @@ export const ProgressSummary = ({
             const entryDay = entry ? toDateOnly(entry.entry_date) : null;
             const daysAgo = entryDay ? daysSince(entryDay) : null;
 
-            return (
-              <View key={milestone} className="relative pb-0">
-                {/* Connecting line to previous milestone */}
-                {index > 0 && (
-                  <View
-                    className="absolute z-10 w-[2px] overflow-hidden"
-                    style={{
-                      top: -CONNECTOR_HEIGHT,
-                      left: TIMELINE_LEFT_MARGIN + DOT_SIZE / 2 - CONNECTOR_WIDTH / 2,
-                      height: CONNECTOR_HEIGHT * 1.65,
-                      opacity: isCompleted ? 1 : 0.4,
-                    }}>
-                    <LinearGradient
-                      colors={[index > 0 ? '#d1d5db' : '#d1d5db', gradientColors[0]]}
-                      start={{ x: 0.5, y: 0 }}
-                      end={{ x: 0.5, y: 1 }}
-                      style={{ height: '100%', width: '100%' }}
-                    />
-                  </View>
-                )}
+            const above = displayMilestones[index - 1];
+            const below = displayMilestones[index + 1];
+            const lineFromAbove =
+              above && getConnectorColors(above, hasEntry(above), milestone, isCompleted);
+            const lineToBelow =
+              below && getConnectorColors(milestone, isCompleted, below, hasEntry(below));
 
-                <View className="mb-2.5 flex-row items-center">
+            return (
+              <View key={milestone} className="flex-row" style={{ marginBottom: ROW_GAP }}>
+                {/* The icon, centred on the card, between the two halves of the
+                    connecting line. The halves take whatever height the card
+                    leaves, and end just under the icon: pending icons are
+                    translucent, so a line right behind one would show through. */}
+                <View className="mr-2.5 items-center" style={{ width: DOT_SIZE }}>
+                  <View className="flex-1" style={{ width: CONNECTOR_WIDTH }}>
+                    {lineFromAbove && (
+                      <LinearGradient
+                        colors={[lineFromAbove[1], lineFromAbove[2]]}
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          bottom: -CONNECTOR_OVERLAP,
+                          left: 0,
+                          right: 0,
+                        }}
+                      />
+                    )}
+                  </View>
+
                   {/* Milestone circle with icon and gradient */}
                   <View
-                    className={`z-10 ml-0 mr-2.5 mt-0 ${isCompleted || isNextPending ? 'opacity-100' : 'opacity-60'}`}>
+                    className={`z-10 ${isCompleted || isNextPending ? 'opacity-100' : 'opacity-60'}`}>
                     <View className="overflow-hidden rounded-[18px]">
                       <LinearGradient
                         colors={gradientColors}
@@ -351,154 +361,151 @@ export const ProgressSummary = ({
                     )}
                   </View>
 
-                  {/* Milestone content card - ensure background color is applied */}
-                  <View
-                    className={`elevation-2 flex-1 rounded-[14px] border border-[#f1f5f9] p-3 shadow ${isCompleted || isNextPending ? 'opacity-100' : 'opacity-100'}`}
-                    style={{
-                      // Opaque (the old `${color}10` blended over white): a translucent
-                      // background let Android's elevation shadow show through the card
-                      backgroundColor: isCompleted
-                        ? tintOnWhite(gradientColors[0], 16 / 255)
-                        : 'white',
-                      shadowColor: isCompleted ? gradientColors[0] : '#000000',
-                      shadowOpacity: isCompleted ? 0.15 : 0.05,
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowRadius: 4,
-                    }}>
-                    <View className="flex-row items-center justify-between">
-                      <View className="flex-1">
-                        <Text
-                          className={`text-sm ${isCompleted ? 'font-semibold text-[#1e293b]' : 'font-medium text-[#475569]'}`}>
-                          {getMilestoneName(milestone)}
-                        </Text>
-
-                        {milestoneDate ? (
-                          <Text className="mt-0.5 text-xs text-[#64748b]">{milestoneDate}</Text>
-                        ) : (
-                          <Text className="mt-0.5 text-xs text-[#64748b]">
-                            {t(
-                              isCompleted
-                                ? 'progress.completed'
-                                : isNextPending
-                                  ? 'progress.nextStep'
-                                  : isSkipped
-                                    ? 'progress.notRecorded'
-                                    : 'progress.pending'
-                            )}
-                          </Text>
-                        )}
-
-                        {durations[milestone] && (
-                          <Text className="mt-0.5 text-xs font-medium text-[#475569]">
-                            {tp('progress.daysAfter', durations[milestone]!.days, {
-                              milestone: getMilestoneName(durations[milestone]!.after),
-                            })}
-                          </Text>
-                        )}
-
-                        {!!entry?.notes && (
-                          <Text className="mt-1 text-xs text-[#64748b]" numberOfLines={3}>
-                            {entry.notes}
-                          </Text>
-                        )}
-                      </View>
-
-                      {/* Days ago counter - only show for completed milestones with a date */}
-                      {isCompleted && daysAgo !== null && !editMode && (
-                        <View
-                          className="min-w-[45px] items-center pl-2"
-                          accessible
-                          accessibilityLabel={tp('progress.daysAgo', daysAgo)}>
-                          <Text className="text-lg font-bold leading-[20px] text-text-primary">
-                            {formatNumber(daysAgo, getLanguage())}
-                          </Text>
-                          <Text className="text-[10px] leading-[12px] text-text-secondary">
-                            {tp('progress.daysAgoLabel', daysAgo)}
-                          </Text>
-                        </View>
-                      )}
-
-                      {/* Edit button - only show in edit mode for completed milestones */}
-                      {editMode && canEditMilestone(milestone) && entry && (
-                        <Animated.View
-                          style={{
-                            opacity: editButtonOpacity,
-                            transform: [{ scale: editButtonScale }],
-                          }}>
-                          <TouchableOpacity
-                            onPress={() => handleEditEntry(entry)}
-                            accessibilityRole="button"
-                            accessibilityLabel={t('progress.editA11y', {
-                              milestone: getMilestoneName(milestone),
-                            })}
-                            hitSlop={8}
-                            className="elevation-1">
-                            <View
-                              className="flex-row items-center rounded-2xl border-[1px] border-maple-red bg-transparent px-3 py-1.5"
-                              style={{
-                                shadowColor: colors.maple.red,
-                                shadowOpacity: 0.1,
-                                shadowOffset: { width: 0, height: 1 },
-                                shadowRadius: 2,
-                                elevation: 1,
-                              }}>
-                              <Ionicons name="pencil-outline" size={16} color={colors.maple.red} />
-                              <Text className="ml-1 text-sm font-medium text-maple-red">
-                                {t('progress.edit')}
-                              </Text>
-                            </View>
-                          </TouchableOpacity>
-                        </Animated.View>
-                      )}
-
-                      {/* Add button: prominent for the next step, quiet for the rest */}
-                      {shouldShowAddButton(milestone) && (
-                        <TouchableOpacity
-                          onPress={() => handleAddEntry(milestone)}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('progress.addA11y', {
-                            milestone: getMilestoneName(milestone),
-                          })}
-                          hitSlop={8}>
-                          {isNextPending || (emptyState && index === 0) ? (
-                            <View className="flex-row items-center rounded-2xl bg-maple-red px-3 py-2">
-                              <Ionicons name="add-circle-outline" size={16} color="#FFFFFF" />
-                              <Text className="ml-1 text-sm font-medium text-white">
-                                {t('progress.add')}
-                              </Text>
-                            </View>
-                          ) : (
-                            <View className="flex-row items-center rounded-2xl border border-[#cbd5e1] bg-white px-3 py-2">
-                              <Ionicons name="add" size={16} color="#475569" />
-                              <Text className="ml-1 text-sm font-medium text-[#475569]">
-                                {t('progress.add')}
-                              </Text>
-                            </View>
-                          )}
-                        </TouchableOpacity>
-                      )}
-                    </View>
+                  <View className="flex-1" style={{ width: CONNECTOR_WIDTH }}>
+                    {lineToBelow && (
+                      <LinearGradient
+                        colors={[lineToBelow[0], lineToBelow[1]]}
+                        // Across the gap, into the next row
+                        style={{
+                          position: 'absolute',
+                          top: -CONNECTOR_OVERLAP,
+                          bottom: -(ROW_GAP + CONNECTOR_OVERLAP),
+                          left: 0,
+                          right: 0,
+                        }}
+                      />
+                    )}
                   </View>
                 </View>
 
-                {/* Connecting line to next milestone */}
-                {index < displayMilestones.length - 1 && (
-                  <View
-                    className="absolute z-10 w-[2px] overflow-hidden rounded-full"
-                    style={{
-                      top: DOT_SIZE + 10,
-                      left: TIMELINE_LEFT_MARGIN + DOT_SIZE / 2 - CONNECTOR_WIDTH / 2,
-                      height: CONNECTOR_HEIGHT / 2,
-                      opacity: isCompleted ? 1 : 0.4,
-                    }}>
-                    <LinearGradient
-                      colors={[gradientColors[1], '#d1d5db']}
-                      start={{ x: 0.5, y: 0 }}
-                      end={{ x: 0.5, y: 1 }}
-                      style={{ height: '100%', width: '100%' }}
-                    />
+                {/* Milestone content card - ensure background color is applied */}
+                <View
+                  className={`elevation-2 flex-1 rounded-[14px] border border-[#f1f5f9] p-3 shadow ${isCompleted || isNextPending ? 'opacity-100' : 'opacity-100'}`}
+                  style={{
+                    // Opaque (the old `${color}10` blended over white): a translucent
+                    // background let Android's elevation shadow show through the card
+                    backgroundColor: isCompleted
+                      ? tintOnWhite(gradientColors[0], 16 / 255)
+                      : 'white',
+                    shadowColor: isCompleted ? gradientColors[0] : '#000000',
+                    shadowOpacity: isCompleted ? 0.15 : 0.05,
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowRadius: 4,
+                  }}>
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-1">
+                      <Text
+                        className={`text-sm ${isCompleted ? 'font-semibold text-[#1e293b]' : 'font-medium text-[#475569]'}`}>
+                        {getMilestoneName(milestone)}
+                      </Text>
+
+                      {milestoneDate ? (
+                        <Text className="mt-0.5 text-xs text-[#64748b]">{milestoneDate}</Text>
+                      ) : (
+                        <Text className="mt-0.5 text-xs text-[#64748b]">
+                          {t(
+                            isCompleted
+                              ? 'progress.completed'
+                              : isNextPending
+                                ? 'progress.nextStep'
+                                : isSkipped
+                                  ? 'progress.notRecorded'
+                                  : 'progress.pending'
+                          )}
+                        </Text>
+                      )}
+
+                      {durations[milestone] && (
+                        <Text className="mt-0.5 text-xs font-medium text-[#475569]">
+                          {tp('progress.daysAfter', durations[milestone]!.days, {
+                            milestone: getMilestoneName(durations[milestone]!.after),
+                          })}
+                        </Text>
+                      )}
+
+                      {!!entry?.notes && (
+                        <Text className="mt-1 text-xs text-[#64748b]" numberOfLines={3}>
+                          {entry.notes}
+                        </Text>
+                      )}
+                    </View>
+
+                    {/* Days ago counter - only show for completed milestones with a date */}
+                    {isCompleted && daysAgo !== null && !editMode && (
+                      <View
+                        className="min-w-[45px] items-center pl-2"
+                        accessible
+                        accessibilityLabel={tp('progress.daysAgo', daysAgo)}>
+                        <Text className="text-lg font-bold leading-[20px] text-text-primary">
+                          {formatNumber(daysAgo, getLanguage())}
+                        </Text>
+                        <Text className="text-[10px] leading-[12px] text-text-secondary">
+                          {tp('progress.daysAgoLabel', daysAgo)}
+                        </Text>
+                      </View>
+                    )}
+
+                    {/* Edit button - only show in edit mode for completed milestones */}
+                    {editMode && canEditMilestone(milestone) && entry && (
+                      <Animated.View
+                        style={{
+                          opacity: editButtonOpacity,
+                          transform: [{ scale: editButtonScale }],
+                        }}>
+                        <TouchableOpacity
+                          onPress={() => handleEditEntry(entry)}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('progress.editA11y', {
+                            milestone: getMilestoneName(milestone),
+                          })}
+                          hitSlop={8}
+                          className="elevation-1">
+                          <View
+                            className="flex-row items-center rounded-2xl border-[1px] border-maple-red bg-transparent px-3 py-1.5"
+                            style={{
+                              shadowColor: colors.maple.red,
+                              shadowOpacity: 0.1,
+                              shadowOffset: { width: 0, height: 1 },
+                              shadowRadius: 2,
+                              elevation: 1,
+                            }}>
+                            <Ionicons name="pencil-outline" size={16} color={colors.maple.red} />
+                            <Text className="ml-1 text-sm font-medium text-maple-red">
+                              {t('progress.edit')}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      </Animated.View>
+                    )}
+
+                    {/* Add button: prominent for the next step, quiet for the rest */}
+                    {shouldShowAddButton(milestone) && (
+                      <TouchableOpacity
+                        onPress={() => handleAddEntry(milestone)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('progress.addA11y', {
+                          milestone: getMilestoneName(milestone),
+                        })}
+                        hitSlop={8}>
+                        {isNextPending || (emptyState && index === 0) ? (
+                          <View className="flex-row items-center rounded-2xl bg-maple-red px-3 py-2">
+                            <Ionicons name="add-circle-outline" size={16} color="#FFFFFF" />
+                            <Text className="ml-1 text-sm font-medium text-white">
+                              {t('progress.add')}
+                            </Text>
+                          </View>
+                        ) : (
+                          <View className="flex-row items-center rounded-2xl border border-[#cbd5e1] bg-white px-3 py-2">
+                            <Ionicons name="add" size={16} color="#475569" />
+                            <Text className="ml-1 text-sm font-medium text-[#475569]">
+                              {t('progress.add')}
+                            </Text>
+                          </View>
+                        )}
+                      </TouchableOpacity>
+                    )}
                   </View>
-                )}
+                </View>
               </View>
             );
           })}
