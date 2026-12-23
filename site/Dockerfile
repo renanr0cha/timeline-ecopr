@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# PR Timeline website: static files served by nginx as a non-root user.
+# Pousar website: static files served by nginx as a non-root user.
 # Build context: this directory (Coolify base directory /site). Listens on 8080.
 
 FROM nginxinc/nginx-unprivileged:1.30.6-alpine

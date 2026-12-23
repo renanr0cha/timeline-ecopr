@@ -330,7 +330,7 @@
 .gaps .g6 { font-weight: 700; } /* on the middle of the sky, neither light nor dark text reads easily */
 
 .stops, .updates { margin: 0; padding: 0; list-style: none; }
-.stop, .silence, .updates li { position: absolute; margin: 0; }
+.stop, .silence, .landing, .updates li { position: absolute; margin: 0; }
 .stop {
   --x: calc(var(--axis) + var(--len) * var(--wide));
   top: calc((var(--day) + 0.5) * var(--row));
@@ -352,6 +352,10 @@
 .stop.d231 h3 { font-size: 2rem; padding-top: 0.125rem; }
 .silence { top: calc(122.5 * var(--row)); left: calc(var(--axis) + 0.71 * var(--wide) + 2.5rem); width: 17rem; color: var(--deep); }
 .silence p { margin: 0; font-size: 0.9375rem; line-height: 1.45; }
+/* What the name means, on the ground below the last day */
+.landing { top: calc(100% + 7rem); left: var(--axis); width: min(31rem, 100vw - var(--axis) - var(--gutter)); }
+.landing p { margin: 0; color: var(--ink-2); font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.35; text-wrap: balance; }
+.landing b { color: var(--ink); font-weight: 750; }
 .updates li {
   top: calc((var(--day) + 0.5) * var(--row));
   left: calc(var(--axis) + var(--len) * var(--wide) + 0.75rem);
@@ -696,8 +700,8 @@
   /* No phone beside the days: the app's current-step card stays at the bottom */
   .wait { --wide: 40vw; --row: 22px; --line: 36vh; }
   .track { view-timeline-inset: 36% 64%; }
-  .wait { padding-bottom: 46svh; }
-  .follow { inset: 0 0 -46svh; width: auto; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+  .wait { --after: max(46svh, 22rem); padding-bottom: var(--after); } /* room for the name's line above the card */
+  .follow { inset: 0 0 calc(var(--after) * -1); width: auto; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
   .phone { top: auto; bottom: 0.75rem; height: auto; width: min(100% - 1.5rem, 26rem); border: 0; border-radius: 16px; background: none; overflow: visible; box-shadow: none; }
   .screen { padding: 0; overflow: visible; }
   .screen .card { margin: 0; }
@@ -711,6 +715,7 @@
   .scroller { transform: none !important; }
 }
 @media (max-width: 74.99rem) {
+  .landing { top: calc(100% + 8.5rem); }
   .hero { --px: 4px; --today-x: 50vw; --tall: 15rem; grid-template-rows: auto auto auto; }
   .hero h1 { margin-top: 1.5rem; }
   .sky { grid-area: 2 / 1; margin-top: 11.5rem; }
@@ -761,8 +766,14 @@
   .stop .dot { width: 36px; height: 36px; font-size: 16px; }
   .stop h3 { font-size: 1.125rem; }
   .stop p { font-size: 0.875rem; }
+  .landing p { font-size: 1.375rem; }
   .silence { width: 9.5rem; left: calc(var(--axis) + 0.71 * var(--wide) + 1.25rem); }
   .updates li { max-width: 11.5rem; font-size: 0.8125rem; }
+}
+
+@media (max-width: 22rem) {
+  .landing { top: calc(100% + 10rem); }
+  .landing p { font-size: 1.25rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
