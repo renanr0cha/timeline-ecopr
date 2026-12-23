@@ -1,4 +1,4 @@
-# PR Timeline Style Guide
+# Pousar Style Guide
 
 ## Color Palette
 

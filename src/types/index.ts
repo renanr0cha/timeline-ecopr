@@ -1,5 +1,5 @@
 /**
- * Type definitions for PR Timeline application
+ * Type definitions for Pousar application
  * This file centralizes type definitions used across the application
  */
 

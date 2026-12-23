@@ -1,5 +1,5 @@
 /**
- * Custom error classes for the PR Timeline application
+ * Custom error classes for the Pousar application
  *
  * These error classes provide more specific error handling
  * capabilities and improve error messaging throughout the app.

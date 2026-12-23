@@ -1,8 +1,8 @@
 {
   "ios": {
-    "CFBundleDisplayName": "PR Timeline"
+    "CFBundleDisplayName": "Pousar"
   },
   "android": {
-    "app_name": "PR Timeline"
+    "app_name": "Pousar"
   }
 }
