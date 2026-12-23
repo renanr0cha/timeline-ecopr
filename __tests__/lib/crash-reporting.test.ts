@@ -122,7 +122,7 @@ function realisticEvent(): ErrorEvent {
         device_app_hash: 'deadbeef',
       },
       culture: { locale: 'en_CA', timezone: 'America/Toronto' },
-      expo_constants: { session_id: 'secret-reset', app_name: 'PR Timeline' },
+      expo_constants: { session_id: 'secret-reset', app_name: 'Pousar' },
       react: { componentStack: '\n    in TimelineScreen\n    in AppNavigator' },
       session: { token: TOKEN },
     },

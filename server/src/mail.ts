@@ -61,7 +61,7 @@ export function mailErrorSummary(error: unknown): Record<string, string | number
 }
 
 /** The app's name is a brand and is not translated. */
-const APP_NAME = 'PR Timeline';
+const APP_NAME = 'Pousar';
 
 export const PASSWORD_RESET_SUBJECT: Record<Locale, string> = {
   en: `Your ${APP_NAME} password reset code`,

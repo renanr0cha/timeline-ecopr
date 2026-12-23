@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the SVG sources for the PR Timeline app artwork.
+"""Writes the SVG sources for the Pousar app artwork.
 
 The mark is a rising timeline: two milestone rings leading to a solid disc with a
 check cut out (`mark_rising`). Set `MARK = "leaf"` below to go back to the
@@ -225,7 +225,7 @@ def outputs():
         splash = f'<g transform="translate(0 {d["splash_dy"]})">{splash}</g>'
     return {
         "icon.svg": svg(icon,
-                        f"PR Timeline app icon: {d['name']} on full-bleed red. "
+                        f"Pousar app icon: {d['name']} on full-bleed red. "
                         "No transparency; iOS applies its own corner mask.", background=RED),
         "adaptive-icon.svg": svg(scaled(mark_white, d["adaptive_scale"]),
                                  "Android adaptive foreground and monochrome (themed) layer: transparent, white mark "

@@ -38,7 +38,7 @@ import { loginBackTarget, LoginMode } from '../utils/back-navigation';
 
 type Mode = LoginMode;
 
-const APP_NAME = 'PR Timeline';
+const APP_NAME = 'Pousar';
 // The app icon's artwork (assets/source/icon.svg), not a separate logo
 const APP_ICON = require('../../assets/icon.png');
 

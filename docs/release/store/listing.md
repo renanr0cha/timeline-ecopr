@@ -2,6 +2,9 @@
 
 Character limits are checked for every field below. Wording rules:
 
+- The app is **Pousar** in both languages, on the phone and in the text. In the stores the name is
+  followed by what people search for ("PR Timeline", "suivi de votre RP"). The keywords do not
+  repeat words that are already in the name or subtitle.
 - Do not use "official"/"officiel", "government app" or "IRCC app" in the name, subtitle, short
   description, screenshots or feature graphic. Say "published by IRCC".
 - No Canadian flag, Canada wordmark, coat of arms or IRCC logo in any image.
@@ -15,9 +18,9 @@ Character limits are checked for every field below. Wording rules:
 | --- | --- | --- |
 | Category | Utilities (secondary: Productivity) | Tools |
 | Price | Free, no in-app purchases | Free, no ads |
-| Support URL | `https://prcanada.northedge.app/support` | same, and `support@northedge.app` |
-| Marketing URL | `https://prcanada.northedge.app` | same |
-| Privacy policy | `https://prcanada.northedge.app/privacy` | same |
+| Support URL | `https://pousar.northedge.app/support` | same, and `support@northedge.app` |
+| Marketing URL | `https://pousar.northedge.app` | same |
+| Privacy policy | `https://pousar.northedge.app/privacy` | same |
 | Languages | English (Canada), French (Canada) | same |
 
 ## English
@@ -25,7 +28,7 @@ Character limits are checked for every field below. Wording rules:
 **Name** (30, both stores)
 
 ```text
-PR Timeline: Track Your Steps
+Pousar: PR Timeline
 ```
 
 **Subtitle** (30, App Store)
@@ -37,7 +40,7 @@ Canadian PR dates & estimates
 **Keywords** (100, App Store)
 
 ```text
-permanent residence,immigration,express entry,AOR,eCOPR,PR card,processing time,CEC,PNP,wait
+permanent residence,immigration,express entry,AOR,eCOPR,card,processing time,CEC,PNP,tracker,wait
 ```
 
 **Short description** (80, Google Play)
@@ -49,9 +52,9 @@ Track your Canadian PR application dates and compare waiting times. Independent.
 **Full description** (4000, both stores)
 
 ```text
-PR Timeline is an independent app. It is not affiliated with or endorsed by Immigration, Refugees and Citizenship Canada (IRCC) or the Government of Canada.
+Pousar is an independent app. It is not affiliated with or endorsed by Immigration, Refugees and Citizenship Canada (IRCC) or the Government of Canada.
 
-Applying for permanent residence in Canada means a lot of waiting. PR Timeline keeps your dates in one place and puts your wait in context.
+Applying for permanent residence in Canada means a lot of waiting. Pousar keeps your dates in one place and puts your wait in context.
 
 YOUR TIMELINE
 - Record each milestone: submission, AOR, biometrics, medicals, background check, P1, P2, eCOPR and PR card.
@@ -85,7 +88,7 @@ Questions: support@northedge.app
 **What's new** (1.0.0)
 
 ```text
-First version of PR Timeline: your milestones, the processing times IRCC publishes, and community step times, in English and French.
+First version of Pousar: your milestones, the processing times IRCC publishes, and community step times, in English and French.
 ```
 
 ## French (needs a review by a native speaker)
@@ -93,19 +96,19 @@ First version of PR Timeline: your milestones, the processing times IRCC publish
 **Name** (30)
 
 ```text
-PR Timeline : suivi des étapes
+Pousar : suivi de votre RP
 ```
 
 **Subtitle** (30)
 
 ```text
-Dates et délais de votre RP
+Dates et délais au Canada
 ```
 
 **Keywords** (100)
 
 ```text
-résidence permanente,immigration,entrée express,AR,CRP,carte RP,délai de traitement,CEC,attente
+résidence permanente,immigration,entrée express,AR,CRP,carte,traitement,CEC,chronologie,étapes
 ```
 
 **Short description** (80)
@@ -117,9 +120,9 @@ Suivez les dates de votre demande de RP au Canada. Application indépendante.
 **Full description** (4000)
 
 ```text
-PR Timeline est une application indépendante. Elle n’est ni affiliée à Immigration, Réfugiés et Citoyenneté Canada (IRCC) ou au gouvernement du Canada, ni approuvée par eux.
+Pousar est une application indépendante. Elle n’est ni affiliée à Immigration, Réfugiés et Citoyenneté Canada (IRCC) ou au gouvernement du Canada, ni approuvée par eux.
 
-Demander la résidence permanente au Canada, c’est beaucoup attendre. PR Timeline réunit vos dates au même endroit et vous aide à situer votre attente.
+Demander la résidence permanente au Canada, c’est beaucoup attendre. Pousar réunit vos dates au même endroit et vous aide à situer votre attente.
 
 VOTRE CHRONOLOGIE
 - Consignez chaque étape : présentation de la demande, AR, données biométriques, examen médical, vérification des antécédents, P1, P2, CRP électronique et carte RP.
@@ -153,5 +156,5 @@ Questions : support@northedge.app
 **What's new** (1.0.0)
 
 ```text
-Première version de PR Timeline : vos étapes, les délais de traitement publiés par IRCC et les délais déclarés par la communauté, en français et en anglais.
+Première version de Pousar : vos étapes, les délais de traitement publiés par IRCC et les délais déclarés par la communauté, en français et en anglais.
 ```

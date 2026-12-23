@@ -1,4 +1,4 @@
-# nginx server for the PR Timeline website.
+# nginx server for the Pousar website.
 #
 # This file is a template: at container start the nginx image runs envsubst on
 # it and writes /etc/nginx/conf.d/default.conf. Only variables defined in the
@@ -11,6 +11,17 @@
 map $uri $not_found_page {
     ~^/fr(/|$)  /fr/404.html;
     default     /404.html;
+}
+
+# The site's address until December 2026. App builds made before then and old
+# links still open it: every page goes to the same path and query on the new
+# address. /healthz is left out, so the health check gets its 200 on any host.
+# https is written out because Traefik ends TLS and nginx only sees http.
+# $host is always lower case and without the port.
+map $host$uri $new_address {
+    ~^prcanada\.northedge\.app/healthz$  "";
+    ~^prcanada\.northedge\.app/          https://pousar.northedge.app$request_uri;
+    default                              "";
 }
 
 server {
@@ -49,6 +60,11 @@ server {
     add_header Strict-Transport-Security "max-age=31536000" always;
 
     error_page 404 $not_found_page;
+
+    # Before the rewrite below, so an old link needs only one redirect
+    if ($new_address) {
+        return 301 $new_address;
+    }
 
     # /privacy/ -> /privacy, /fr/ -> /fr, /fr/privacy/ -> /fr/privacy
     rewrite ^/(.+)/$ /$1 permanent;

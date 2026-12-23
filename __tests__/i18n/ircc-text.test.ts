@@ -87,10 +87,10 @@ describe("IRCC's own wording", () => {
 
 describe('French pages of the website', () => {
   it.each([
-    ['https://prcanada.northedge.app/privacy', 'https://prcanada.northedge.app/fr/privacy'],
-    ['https://prcanada.northedge.app/support', 'https://prcanada.northedge.app/fr/support'],
-    ['https://prcanada.northedge.app', 'https://prcanada.northedge.app/fr'],
-    ['https://prcanada.northedge.app/', 'https://prcanada.northedge.app/fr'],
+    ['https://pousar.northedge.app/privacy', 'https://pousar.northedge.app/fr/privacy'],
+    ['https://pousar.northedge.app/support', 'https://pousar.northedge.app/fr/support'],
+    ['https://pousar.northedge.app', 'https://pousar.northedge.app/fr'],
+    ['https://pousar.northedge.app/', 'https://pousar.northedge.app/fr'],
     ['https://example.app/privacy?x=1#top', 'https://example.app/fr/privacy?x=1#top'],
     ['https://example.app/fr/privacy', 'https://example.app/fr/privacy'],
     ['http://localhost:8080/support', 'http://localhost:8080/fr/support'],

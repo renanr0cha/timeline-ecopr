@@ -3,8 +3,8 @@
 Based on the code on 22 December 2026. If the app starts to collect something else, change these
 answers, `ios.privacyManifests` in `app.json` and the privacy policy together.
 
-- Privacy policy: `https://prcanada.northedge.app/privacy` (French: `/fr/privacy`)
-- Account deletion: `https://prcanada.northedge.app/delete-account` (French: `/fr/delete-account`)
+- Privacy policy: `https://pousar.northedge.app/privacy` (French: `/fr/privacy`)
+- Account deletion: `https://pousar.northedge.app/delete-account` (French: `/fr/delete-account`)
 
 ## What leaves the device
 
