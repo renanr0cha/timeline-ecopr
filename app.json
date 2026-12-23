@@ -56,7 +56,8 @@
           }
         }
       ],
-      "./plugins/with-dark-navigation-buttons"
+      "./plugins/with-dark-navigation-buttons",
+      "./plugins/with-dev-launcher-sdk-check"
     ],
     "ios": {
       "supportsTablet": false,
