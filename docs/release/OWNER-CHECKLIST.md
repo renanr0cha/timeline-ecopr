@@ -77,14 +77,14 @@ update. Commands and values are in the README ("Before the first update" and "Cr
 
 ## 5. Deploy the server and the site, then create the reviewer account
 
-- [ ] Site address: create the DNS record for `pousar.northedge.app`, then give the site's Coolify
-      application both domains, `https://pousar.northedge.app` and `https://prcanada.northedge.app`.
-      Keep the old one: it redirects, and builds made before the rename open it.
+- [x] Site address (set on 23 December 2026): the site's Coolify application has both domains,
+      `https://pousar.northedge.app` and `https://prcanada.northedge.app`. Keep the old one: it
+      redirects, and builds made before the rename open it.
 - [ ] Deploy both Coolify applications from the merged branch. There are no new migrations or
       variables.
-- [ ] Coolify, API application, **Environment Variables**: if `MAIL_FROM` has the old name before the
-      address, change it to `Pousar <the same address>` and restart. The code sets the name in the
-      subject and text of the emails; the sender's name comes only from this variable.
+- [x] Coolify, API application: `MAIL_FROM` shows the name Pousar (set on 23 December 2026).
+- [ ] `MAIL_FROM` still uses a personal Gmail address, which users see. Move it to an address
+      `@northedge.app` before launch.
 - [ ] Set up a mailbox or alias `app-review@northedge.app` (the address must start with `app-review`).
 - [ ] Coolify, API application, **Terminal**:
 
