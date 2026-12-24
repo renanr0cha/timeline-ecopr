@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pousar&nbsp;: suivez votre demande de RP au Canada, jour après jour</title>
-  <meta name="description" content="Pousar est une application indépendante pour les personnes qui demandent la résidence permanente au Canada&nbsp;: consignez les étapes de votre demande, consultez l’estimation du délai de traitement publiée par IRCC et comparez votre attente aux statistiques de la communauté.">
+  <title>Pousar&nbsp;: suivi de votre demande de résidence permanente au Canada</title>
+  <meta name="description" content="Suivez votre demande de résidence permanente, de l’AR à la carte de RP. Une application gratuite et indépendante, avec l’estimation publiée par IRCC. Bientôt offerte.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#0f172a">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Pousar">
   <meta property="og:locale" content="fr_CA">
   <meta property="og:url" content="https://pousar.northedge.app/fr">
-  <meta property="og:title" content="Pousar&nbsp;: suivez votre demande de RP au Canada, jour après jour">
-  <meta property="og:description" content="Pousar est une application indépendante pour les personnes qui demandent la résidence permanente au Canada&nbsp;: consignez les étapes de votre demande, consultez l’estimation du délai de traitement publiée par IRCC et comparez votre attente aux statistiques de la communauté.">
+  <meta property="og:title" content="Pousar&nbsp;: suivi de votre demande de résidence permanente au Canada">
+  <meta property="og:description" content="Suivez votre demande de résidence permanente, de l’AR à la carte de RP. Une application gratuite et indépendante, avec l’estimation publiée par IRCC. Bientôt offerte.">
   <meta property="og:image" content="https://pousar.northedge.app/img/og-fr.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -27,6 +27,77 @@
   <link rel="alternate" hreflang="en" href="https://pousar.northedge.app/">
   <link rel="alternate" hreflang="fr" href="https://pousar.northedge.app/fr">
   <link rel="alternate" hreflang="x-default" href="https://pousar.northedge.app/">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://northedge.app/#organization",
+      "name": "Northedge",
+      "url": "https://northedge.app/"
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://pousar.northedge.app/#app",
+      "name": "Pousar",
+      "url": "https://pousar.northedge.app/fr",
+      "description": "Suivez votre demande de résidence permanente, de l’AR à la carte de RP. Une application gratuite et indépendante, avec l’estimation publiée par IRCC. Bientôt offerte.",
+      "image": "https://pousar.northedge.app/img/og-fr.png",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "iOS, Android",
+      "inLanguage": [
+        "en",
+        "fr"
+      ],
+      "isAccessibleForFree": true,
+      "creativeWorkStatus": "Bientôt dans l’App Store et sur Google Play",
+      "publisher": {
+        "@id": "https://northedge.app/#organization"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://pousar.northedge.app/fr#questions",
+      "inLanguage": "fr-CA",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "L’application connaît-elle l’état de ma demande ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Non. Elle ne connaît que les dates que vous entrez. Elle n’est pas reliée à votre compte d’IRCC et n’envoie rien à votre sujet à IRCC. Pour connaître l’état de votre demande, utilisez votre propre compte d’IRCC."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "L’estimation d’IRCC est-elle une garantie ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Non. Les délais de traitement sont des estimations, et le traitement de votre demande peut prendre plus ou moins de temps. Rien dans l’application ne constitue un avis juridique ou en matière d’immigration."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Puis-je l’utiliser si je passe par le Québec ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Oui. Choisissez Travailleurs qualifiés sélectionnés par le Québec, ou indiquez le Québec comme endroit où vous prévoyez vivre. IRCC publie des estimations distinctes pour le Québec pour certains programmes, et l’application les utilise lorsqu’elles existent."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Quand pourrai-je la télécharger ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Elle n’est pas encore offerte dans les boutiques. Cette page contiendra les liens vers l’App Store et Google Play dès qu’elle le sera."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
 </head>
 <body class="home">
   <a class="skip" href="#main">Passer au contenu</a>
@@ -488,7 +559,7 @@
           <h2><span>Ni nom,</span> <span>ni numéro de demande,</span> <span>ni IUC.</span></h2>
           <ul>
             <li>Nous ne vous les demandons jamais.</li>
-            <li>Aucune publicité, aucun outil d’analyse, aucun pistage. Nous ne vendons pas vos données.</li>
+            <li>Aucune publicité, aucun outil d’analyse ni aucun pistage dans l’application. Nous ne vendons pas vos données.</li>
             <li>Vos notes ne sont jamais partagées. Vos dates ne servent aux statistiques que si vous dites oui, et seulement dans des chiffres combinés.</li>
             <li>Vous pouvez supprimer votre compte et toutes vos données dans l’application, en tout temps.</li>
           </ul>
@@ -556,6 +627,7 @@
         </ul>
       </nav>
       <p>Pousar est une application indépendante. Elle n’est ni affiliée à IRCC ou au gouvernement du Canada, ni approuvée par eux. Délais de traitement&nbsp;: <a href="https://www.canada.ca/fr/immigration-refugies-citoyennete/services/demande/verifier-delais-traitement.html">IRCC, Vérifier les délais de traitement</a>.</p>
+      <p>Une application de <a href="https://northedge.app">Northedge</a>. <a href="https://northedge.app/contact/?about=pousar">Un projet en tête&nbsp;? Parlons-en</a></p>
       <p>Publié par Renan Rocha, faisant affaire sous le nom de Northedge. Pour nous joindre&nbsp;: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
     </div>
   </footer>

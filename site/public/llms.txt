@@ -1,0 +1,35 @@
+# Pousar
+
+> Pousar is an independent app that helps people who applied for Canadian permanent residence follow their application day by day. It is free, for iPhone and Android, in English and French. It is coming soon to the App Store and Google Play and cannot be downloaded yet.
+
+Pousar was previously called PR Timeline. It is made by Northedge, an independent software studio in Canada (https://northedge.app). It is not affiliated with or endorsed by Immigration, Refugees and Citizenship Canada (IRCC) or the Government of Canada.
+
+### Who it is for
+
+People waiting for a decision on a Canadian permanent residence application: Canadian Experience Class, Federal Skilled Worker, Provincial Nominee, Quebec Skilled Worker, Atlantic Immigration Program, Caregivers, Spouse or partner, Parents or grandparents. Federal Skilled Trades applicants can keep a timeline too, but IRCC publishes no estimate for that program.
+
+### What it does
+
+- Keeps a timeline of the milestones you enter: submission, AOR, biometrics, medical exam, background check, P1, P2, eCOPR and PR card. It counts the days between them.
+- Shows the processing time IRCC publishes for your program and the month IRCC received your application. It checks for new figures every day and keeps earlier ones.
+- Shows the median number of days other users of the app reported for a step. A month appears only when at least 5 people have reported it.
+
+### What it does not do
+
+- It does not know the status of an application. It is not connected to an IRCC account and sends nothing about you to IRCC.
+- It never asks for a name, an application number or a UCI.
+- It gives no legal or immigration advice. Estimates are not guarantees.
+- The app has no ads, no purchases and no analytics. Dates are used in community statistics only if the user says yes.
+
+## Pages
+
+- [Pousar](https://pousar.northedge.app/): what the app does, with a sample application followed from the first day to the last
+- [Pousar en français](https://pousar.northedge.app/fr)
+- [Support and FAQ](https://pousar.northedge.app/support): estimates, community statistics, accounts
+- [Privacy policy](https://pousar.northedge.app/privacy): what is collected, where it is stored and for how long
+- [Delete your account](https://pousar.northedge.app/delete-account)
+
+## Contact
+
+- [Questions about the app](https://pousar.northedge.app/support): write to {{CONTACT_EMAIL}}
+- [Business enquiries](https://northedge.app/contact/?about=pousar): the contact page of Northedge

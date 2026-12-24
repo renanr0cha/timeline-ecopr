@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://pousar.northedge.app/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pousar.northedge.app/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://pousar.northedge.app/fr"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pousar.northedge.app/"/>
+  </url>
+  <url>
+    <loc>https://pousar.northedge.app/fr</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pousar.northedge.app/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://pousar.northedge.app/fr"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pousar.northedge.app/"/>
+  </url>
+  <url>
+    <loc>https://pousar.northedge.app/support</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pousar.northedge.app/support"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://pousar.northedge.app/fr/support"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pousar.northedge.app/support"/>
+  </url>
+  <url>
+    <loc>https://pousar.northedge.app/fr/support</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pousar.northedge.app/support"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://pousar.northedge.app/fr/support"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pousar.northedge.app/support"/>
+  </url>
+  <url>
+    <loc>https://pousar.northedge.app/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pousar.northedge.app/privacy"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://pousar.northedge.app/fr/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pousar.northedge.app/privacy"/>
+  </url>
+  <url>
+    <loc>https://pousar.northedge.app/fr/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pousar.northedge.app/privacy"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://pousar.northedge.app/fr/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pousar.northedge.app/privacy"/>
+  </url>
+  <url>
+    <loc>https://pousar.northedge.app/delete-account</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pousar.northedge.app/delete-account"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://pousar.northedge.app/fr/delete-account"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pousar.northedge.app/delete-account"/>
+  </url>
+  <url>
+    <loc>https://pousar.northedge.app/fr/delete-account</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pousar.northedge.app/delete-account"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://pousar.northedge.app/fr/delete-account"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pousar.northedge.app/delete-account"/>
+  </url>
+</urlset>
