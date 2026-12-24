@@ -2,7 +2,7 @@
 
 Static pages for https://pousar.northedge.app, served by nginx. No build step: edit the HTML in `public/` and the stylesheet `public/styles.css`. The home page (`/` and `/fr`) also loads `public/days.css` and `public/home.css`.
 
-nginx sends a Content-Security-Policy that allows only our own stylesheets and images: no script, no `<style>`, no `style=""`, no web font. All movement on the home page is CSS (scroll-driven animations, checkboxes and radio buttons with `:has()`). Where a browser does not know scroll-driven animations the page shows the finished timeline, and with reduced motion nothing slides or grows.
+nginx sends a Content-Security-Policy that allows only our own stylesheets and images: no script of ours, no `<style>`, no `style=""`, no web font. The one exception is the visit counter, when it is switched on (see below). All movement on the home page is CSS (scroll-driven animations, checkboxes and radio buttons with `:has()`). Where a browser does not know scroll-driven animations the page shows the finished timeline, and with reduced motion nothing slides or grows.
 
 ## The sample application
 
@@ -20,7 +20,19 @@ The cards on the page are HTML copies of the app's Home screen and use its exact
 
 `tools/` is not copied into the site's image.
 
-When the app is in the stores, replace the "Coming soon" text with the store links, in both languages: in the hero, in the last question and at the top of the footer.
+When the app is in the stores, replace the "Coming soon" text with the store links, in both languages: in the hero, in the last question and at the top of the footer. Then change what search engines and AI assistants read, too: the description and the JSON-LD block in the `<head>` of both home pages (add `installUrl`), and `public/llms.txt`.
+
+## Search engines and AI assistants
+
+- Each home page has a JSON-LD block in its `<head>` that names the app, its publisher and the questions of the page. The questions and answers must be the same as the visible ones: change both.
+- `public/llms.txt` describes the app in plain text for AI assistants. Keep it true: what the app does, what it does not do, and whether it can be downloaded.
+- `public/sitemap.xml` lists every page in both languages. Add new pages.
+- `public/robots.txt` lets everybody read everything and names the search and retrieval crawlers of the main assistants.
+- Business questions go to https://northedge.app/contact/?about=pousar, linked in every footer. Support for the app stays with `CONTACT_EMAIL`.
+
+## Counting visits
+
+`CF_BEACON_TOKEN` is the site token of Cloudflare Web Analytics, which sets no cookies. It is empty by default, and then the pages load nothing from Cloudflare. When it is set (a runtime environment variable in Coolify), nginx adds Cloudflare's tag to every page and allows its two hosts in the Content-Security-Policy. Only the token, not the whole snippet: the container refuses to start otherwise (`nginx/06-check-beacon-token.sh`). Section 12 of the privacy policy describes it.
 
 Every page exists in English and in French (Canadian French, in `public/fr/`):
 

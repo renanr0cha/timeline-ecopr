@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pousar: track your Canadian PR application, day by day</title>
-  <meta name="description" content="Pousar is an independent app for Canadian permanent-residence applicants: record your milestones, see the processing-time estimate IRCC publishes and compare with community statistics.">
+  <title>Pousar: Canada PR application tracker, day by day</title>
+  <meta name="description" content="Track your Canadian permanent residence application, from AOR to PR card. A free, independent app that counts the days and shows IRCC’s published estimate. Coming soon.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#0f172a">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Pousar">
   <meta property="og:locale" content="en_CA">
   <meta property="og:url" content="https://pousar.northedge.app/">
-  <meta property="og:title" content="Pousar: track your Canadian PR application, day by day">
-  <meta property="og:description" content="Pousar is an independent app for Canadian permanent-residence applicants: record your milestones, see the processing-time estimate IRCC publishes and compare with community statistics.">
+  <meta property="og:title" content="Pousar: Canada PR application tracker, day by day">
+  <meta property="og:description" content="Track your Canadian permanent residence application, from AOR to PR card. A free, independent app that counts the days and shows IRCC’s published estimate. Coming soon.">
   <meta property="og:image" content="https://pousar.northedge.app/img/og-en.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -27,6 +27,90 @@
   <link rel="alternate" hreflang="en" href="https://pousar.northedge.app/">
   <link rel="alternate" hreflang="fr" href="https://pousar.northedge.app/fr">
   <link rel="alternate" hreflang="x-default" href="https://pousar.northedge.app/">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://northedge.app/#organization",
+      "name": "Northedge",
+      "url": "https://northedge.app/"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://pousar.northedge.app/#website",
+      "name": "Pousar",
+      "url": "https://pousar.northedge.app/",
+      "inLanguage": [
+        "en-CA",
+        "fr-CA"
+      ],
+      "publisher": {
+        "@id": "https://northedge.app/#organization"
+      }
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://pousar.northedge.app/#app",
+      "name": "Pousar",
+      "url": "https://pousar.northedge.app/",
+      "description": "Track your Canadian permanent residence application, from AOR to PR card. A free, independent app that counts the days and shows IRCC’s published estimate. Coming soon.",
+      "image": "https://pousar.northedge.app/img/og-en.png",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "iOS, Android",
+      "inLanguage": [
+        "en",
+        "fr"
+      ],
+      "isAccessibleForFree": true,
+      "creativeWorkStatus": "Coming soon to the App Store and Google Play",
+      "publisher": {
+        "@id": "https://northedge.app/#organization"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://pousar.northedge.app/#questions",
+      "inLanguage": "en-CA",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does the app know the status of my application?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It only knows the dates you enter. It is not connected to your IRCC account and sends nothing about you to IRCC. For your status, use your own IRCC account."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is IRCC's estimate a guarantee?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Processing times are estimates, and your application can take more or less time. Nothing in the app is legal or immigration advice."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I use it if I applied through Quebec?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Choose Quebec Skilled Worker, or choose Quebec as the place you plan to live. IRCC publishes separate estimates for Quebec for some programs, and the app uses them when they exist."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "When can I download it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is not in the stores yet. This page will link to the App Store and Google Play when it is."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
 </head>
 <body class="home">
   <a class="skip" href="#main">Skip to content</a>
@@ -488,7 +572,7 @@
           <h2><span>No name.</span> <span>No application number.</span> <span>No UCI.</span></h2>
           <ul>
             <li>We never ask for any of them.</li>
-            <li>No ads, no analytics, no tracking. We do not sell your data.</li>
+            <li>No ads, no analytics and no tracking in the app. We do not sell your data.</li>
             <li>Your notes are never shared. Your dates are used in statistics only if you say yes, and only in combined figures.</li>
             <li>You can delete your account and all your data in the app at any time.</li>
           </ul>
@@ -556,6 +640,7 @@
         </ul>
       </nav>
       <p>Pousar is an independent app. It is not affiliated with or endorsed by IRCC or the Government of Canada. Processing times: <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-processing-times.html">IRCC, Check processing times</a>.</p>
+      <p>Made by <a href="https://northedge.app">Northedge</a>. <a href="https://northedge.app/contact/?about=pousar">Work with us</a></p>
       <p>Published by Renan Rocha, operating as Northedge. Contact: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
     </div>
   </footer>

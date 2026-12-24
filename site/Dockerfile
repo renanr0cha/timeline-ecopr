@@ -14,12 +14,18 @@ USER 101
 # a runtime environment variable of the same name (e.g. in Coolify). It must be
 # a plain address: nginx/05-check-contact-email.sh stops the container at start
 # if it contains anything else (a quote would break the generated config).
-# NGINX_ENVSUBST_FILTER limits the template substitution to this one variable,
+# CF_BEACON_TOKEN is the site token of Cloudflare Web Analytics. While it is
+# empty the pages load nothing from Cloudflare. Set it as a runtime environment
+# variable; nginx/06-check-beacon-token.sh stops the container if it is anything
+# but a plain token.
+# NGINX_ENVSUBST_FILTER limits the template substitution to these two variables,
 # so no other environment variable can end up in the config.
 ENV CONTACT_EMAIL=support@northedge.app \
-    NGINX_ENVSUBST_FILTER=CONTACT_EMAIL
+    CF_BEACON_TOKEN= \
+    NGINX_ENVSUBST_FILTER="CONTACT_EMAIL|CF_BEACON_TOKEN"
 
 COPY --chmod=755 nginx/05-check-contact-email.sh /docker-entrypoint.d/05-check-contact-email.sh
+COPY --chmod=755 nginx/06-check-beacon-token.sh /docker-entrypoint.d/06-check-beacon-token.sh
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY public/ /usr/share/nginx/site/
 
